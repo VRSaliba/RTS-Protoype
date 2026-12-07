@@ -8,7 +8,11 @@ const ActionSelectedEnum = preload("uid://nf7pc7tlapya")
 var combat_action_selected: ActionSelectedEnum.ActionSelected
 
 func _ready() -> void:
+	# PlayerUnit is always the human's team. Set it before super() so the base
+	# class registers the unit in the right team group.
+	team = Teams.Id.PLAYER
 	super()
+	# Legacy group, still used by the battle level until it gets its registry.
 	add_to_group("player_units")
 
 func _physics_process(delta: float) -> void:
@@ -41,11 +45,3 @@ func set_manual_move_target(ray: Dictionary) -> void:
 
 func reset_combat_action_selected() -> void:
 	combat_action_selected = ActionSelectedEnum.ActionSelected.NONE
-
-func find_new_random_attack_target() -> void:
-	var enemies = get_tree().get_nodes_in_group("enemy_units")
-	if enemies.size() > 0:
-		enemies.shuffle()
-		set_attack_target(enemies.front())
-	else:
-		clear_attack_target()

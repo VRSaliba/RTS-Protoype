@@ -1,3 +1,4 @@
+@tool
 class_name ProceduralLegs
 extends Node
 ## Procedural leg stepping for a model, driven by TwoBoneIK3D (Godot 4.6+).
@@ -15,137 +16,107 @@ extends Node
 ##
 ## All step sizes are fractions of each leg's own length, so they keep working
 ## if you rescale the model.
+##
+## Every leg has its own settings: open a leg in the `legs` list (see LegSetup).
+## The settings here belong to the whole unit: the body wobble, the turning pace
+## and pivot, and the ground layers.
 
-## One entry per leg.
+## The legs of this model. Each entry holds one leg's bones and every one of its
+## settings (see LegSetup). Give each entry a name (Resource > Name) so it is easy to
+## find. Legs that are next to each other must be in different gait groups.
 @export var legs: Array[LegSetup] = []
-## Leave empty to auto-find the Skeleton3D inside this model.
+## The Skeleton3D to drive. Leave empty to find the one inside this model
+## automatically.
 @export var skeleton: Skeleton3D
-## Leave empty to auto-find the ModelAnimator in this model.
+## The ModelAnimator of this model. Leave empty to find it automatically. It tells the
+## legs when to switch on (see Active States).
 @export var animator: ModelAnimator
-## IK is active while the animator is in one of these states.
+## The animation states during which the legs are driven procedurally. The IK fades in
+## when the unit enters one of these states (by default 'walk') and fades out in any
+## other (idle, attack, hurt...), where the normal animation takes over again.
 @export var active_states: PackedStringArray = ["walk"]
 
-@export_group("Stepping")
-## A planted foot steps once the body has carried it this far from its home
-## spot (fraction of the leg's length): how far the leg STRETCHES before it
-## moves. A full stride is about this plus the landing lead below.
-@export var step_trigger_ratio: float = 0.3
-## Targets are never placed farther than this fraction of the leg's length from
-## its hip. This is the furthest the leg can ever stretch.
-@export_range(0.5, 1.0) var max_reach_ratio: float = 0.97
+@export_group("Pace")
+## Turning only. How far a planted foot may be from its rest position (or outside its
+## zone) before the unit starts to slow its turn so the legs can catch up, as a
+## fraction of the leg length. The turn starts to slow once the worst foot reaches Lag
+## Slow Start times this value. Smaller = the legs keep up more tightly but turns are
+## slower; larger = faster turns, but feet can bunch up or stretch.
+@export var lag_limit_ratio: float = 0.7
+## Where the turn slowdown begins, as a fraction of the Lag Limit. 0.7 = once the most
+## lagging foot reaches 70% of the limit the turn starts to slow, falling to Min Pace
+## at 100%.
+@export_range(0.0, 0.95) var lag_slow_start: float = 0.7
+## The slowest the unit may turn because of its legs, as a fraction of its normal turn
+## speed, so a turn can always finish. 0.35 = never below 35%.
+@export_range(0.0, 1.0) var min_pace: float = 0.35
 
-@export_group("Step speed")
-## Speed of the foot's swing forward. 1 = automatic (follows the unit's speed),
-## 2 = twice as fast, 0.5 = half as fast.
-@export var horizontal_speed: float = 1.0
-## How fast the foot rises. 1 = it takes half of the swing to reach full height.
-@export var lift_speed: float = 1.0
-## How fast the foot comes back down. 1 = it takes half of the swing.
-@export var lower_speed: float = 1.0
-## How high the foot lifts mid-step (fraction of leg length).
-@export var step_height_ratio: float = 0.25
-## Limits, in seconds, for the automatic swing time (before horizontal_speed).
-@export var min_step_duration: float = 0.08
-@export var max_step_duration: float = 0.3
-
-@export_group("Landing")
-## How far AHEAD of its home spot the foot lands, as a multiplier of the
-## automatic value. 0 = lands right on the home spot, 2 = twice as far ahead.
-@export var landing_lead_scale: float = 1.0
-## The most the landing spot can lead the home spot (fraction of leg length).
-@export var landing_lead_max_ratio: float = 0.27
-## Moves every foot's home spot forward (+) or back (-) relative to the body
-## (fraction of leg length).
-@export var home_forward_ratio: float = 0.0
-## Moves every foot's home spot away from (+) or toward (-) the body's centre
-## line (fraction of leg length).
-@export var home_outward_ratio: float = 0.0
-
-@export_group("Leg zones")
-## Each leg may only roam inside its own zone along the body, so neighbouring
-## legs on the same side never cross. 1.0 = the zone reaches halfway to the
-## next leg; lower keeps the legs further apart.
-@export_range(0.1, 1.0) var zone_ratio: float = 0.9
-## Feet must stay at least this fraction of their normal sideways distance from
-## the body's centre line, so they never end up under the model (also while
-## turning). 0 = no limit.
-@export_range(0.0, 1.0) var min_lateral_ratio: float = 0.55
-## The same limit while the unit is TURNING: tighter, so the feet on the inside of
-## the turn stay well out from under the body.
-@export_range(0.0, 1.0) var min_lateral_ratio_turning: float = 0.8
-## The turning rate (radians per second) at which the tighter limit fully applies.
+@export_group("Turning")
+## On: the unit turns around the middle of its feet instead of around its own origin,
+## as insects do, so the legs on both sides swing evenly. Off: it turns around its
+## origin, and the legs behind it then sweep wider arcs than the ones in front.
+@export var turn_around_feet: bool = true
+## The turning rate, in radians per second, at which the per-leg turning settings (the
+## tighter sideways limit, the faster swings, the inner and outer strides) are fully
+## applied. Below it they blend in gradually. 1.0 is about 57 degrees per second.
 @export var turn_tighten_rate: float = 1.0
 
 @export_group("Ground")
-## Physics layers the feet can stand on. Put your floor and terrain on these
-## layers (and keep units off them), or feet may land on other units.
+## Which physics layers count as ground for the feet. Put the floor and terrain on
+## these layers and keep units off them. A CharacterBody3D that a foot ray hits is
+## ignored anyway, so feet don't try to stand on other units.
 @export_flags_3d_physics var ground_mask: int = 1
-## The ground ray starts this far above the landing spot (fraction of leg length)...
-@export var ground_ray_up_ratio: float = 0.6
-## ...and ends this far below it.
-@export var ground_ray_down_ratio: float = 1.0
-
-@export_group("Knee")
-## Only used for legs WITHOUT a pole bone: the pole starts at the knee's rest
-## position and is lifted along the leg's own bend direction (fraction of leg
-## length).
-@export var knee_push_ratio: float = 0.3
-## Keeps the knee bone's twist facing the pole, as it does in the rest pose.
-## Turn off if the leg meshes look twisted.
-@export var use_pole_twist: bool = true
 
 @export_group("Body wobble")
-## Makes the body sway while walking, like a beetle's alternating tripod gait:
-## the body leans and turns slightly toward the side of the legs that are
-## holding it up, then the other side, and bobs a little with every step.
+## Makes the body sway while walking, like a beetle's alternating tripod gait: it leans
+## and turns toward the side of the three legs holding it up, then toward the other
+## side, and bobs with every step. It follows the real steps of the legs, so it speeds
+## up and slows down with them and fades out when the unit stops.
 @export var wobble_enabled: bool = true
-## The bone that moves the whole body (the root of the body in the skeleton).
+## The skeleton bone that moves the whole body (the root of the body). The wobble is
+## applied to this bone; the leg hips follow it, and the IK keeps planted feet fixed on
+## the ground.
 @export var body_bone: String = "HeadBase"
-## Optional. The abdomen's bone, which sways against the body for a looser feel.
+## Optional. The abdomen's bone. It turns the opposite way to the body for a looser,
+## more natural feel. Leave empty for none.
 @export var abdomen_bone: String = "BackLegsBase"
-## Sideways lean in degrees. Positive leans toward the side with two supporting
-## legs; negative the other way.
+## Sideways lean in degrees, toward the side that has two supporting legs. Negative
+## leans the other way. Larger = heavier rocking.
 @export var wobble_roll_degrees: float = 4.0
-## Turning of the body left and right in degrees. Positive turns the head away
-## from the side of the front supporting leg; flip the sign if it looks wrong.
+## How much the body turns left and right with each step, in degrees. Positive turns
+## the head away from the side of the front supporting leg. Flip the sign if it looks
+## wrong.
 @export var wobble_yaw_degrees: float = 3.0
-## How much the abdomen turns the opposite way, in degrees.
+## How much the abdomen turns the opposite way to the body, in degrees.
 @export var wobble_abdomen_yaw_degrees: float = 4.0
-## Sideways shift of the body toward the leaning side (fraction of leg length).
+## Sideways shift of the body toward the leaning side, as a fraction of the average leg
+## length.
 @export var wobble_sway_ratio: float = 0.03
-## Up and down bob with every step (fraction of leg length). Negative makes the
-## body dip instead of rise.
+## Up and down bob with every step, as a fraction of the average leg length. Positive =
+## the body rises as a leg swings; negative = it dips, which looks heavier.
 @export var wobble_bob_ratio: float = 0.02
-## How quickly the wobble follows the legs. Higher = snappier, lower = smoother.
+## How quickly the wobble follows the legs. Higher = snappier; lower = smoother, with
+## more inertia.
 @export var wobble_smoothing: float = 20.0
 
-@export_group("Finger lag")
-## While walking, the fingers (the foot's tip bones) lag behind the foot's up and
-## down movement, on a single axis: they tilt DOWN while the foot rises (first
-## half of a step), UP while it comes back down (second half), then settle.
-@export var finger_lag_enabled: bool = true
-## How far the fingers tilt down while the foot rises, in degrees.
-@export var finger_down_degrees: float = 12.0
-## How far the fingers tilt up while the foot comes down, in degrees.
-@export var finger_up_degrees: float = 12.0
-## Seconds the fingers take to tilt all the way down.
-@export var finger_down_time: float = 0.12
-## Seconds the fingers take to tilt all the way up.
-@export var finger_up_time: float = 0.12
-## Seconds the fingers take to settle back to normal once the foot has landed.
-@export var finger_return_time: float = 0.15
-## Flips the tilt direction (down becomes up).
-@export var finger_lag_invert: bool = false
-
 @export_group("Blend")
-## How fast the IK fades in and out when switching to or from walking.
+## How fast the IK, the foot alignment, the finger lag and the wobble fade in and out
+## when the unit starts or stops walking, in 1/seconds. 8 means roughly 0.12 seconds to
+## switch.
 @export var blend_speed: float = 8.0
 
 @export_group("Debug")
-## Prints the skeleton's bones and the IK setup once.
+## On: prints the skeleton's bone names and, for every leg, the bones it found and how
+## far the automatic fit moved it and what limits it ended up with (in model units),
+## once when the legs first switch on.
 @export var debug_print: bool = false
-## Shows a sphere on every ankle target (big) and every pole (small).
+## On: shows a big sphere on every ankle target (where the IK is sending the ankle) and
+## a small sphere on every pole (where each knee points to).
 @export var debug_show_targets: bool = false
+## On: shows a small sphere on every foot's rest position (its home), including any
+## automatic fit, offsets or manual home. It is the centre that the limits are measured
+## from.
+@export var debug_show_homes: bool = false
 
 
 class Foot:
@@ -163,6 +134,14 @@ class Foot:
 	var leg_skel: float = 1.0   # leg length in skeleton units
 	var z_back_room: float = 1.0   # how far behind its home spot the foot may go (skeleton units)
 	var z_front_room: float = 1.0  # ...and how far ahead
+	var side_room: float = 1.0     # how far to the side (skeleton units)
+	var hip_skel: Vector3          # the hip at rest, skeleton space
+	var ankle_rest_skel: Vector3   # the ankle at rest, skeleton space
+	var setup: LegSetup            # this leg's own settings
+	var lateral_ratio: float = 0.55  # the sideways limit in use right now
+	var home_marker: Node3D        # debug sphere
+	var fit_z: float = 0.0         # how far the automatic fit moved the home spot forward (skeleton units)
+	var fit_out: float = 0.0       # ...and outward
 	var planted: Vector3        # world position of the foot tip on the ground
 	var normal: Vector3 = Vector3.UP
 	var tip_bone: int = -1          # the finger bone
@@ -191,7 +170,6 @@ var _was_active: bool = false
 var _debug_printed: bool = false
 var _debug_lines: Array[String] = []
 var _angular_velocity: float = 0.0  # the unit's turning rate, rad/s
-var _lateral_ratio: float = 0.55    # the sideways limit in use right now
 var _turn: int = 0                  # the gait group whose turn it is to step
 var _wobble: BodyWobbleModifier
 var _fingers: FingerLagModifier
@@ -204,6 +182,12 @@ var _prev_yaw: float = 0.0
 
 
 func _ready() -> void:
+	if Engine.is_editor_hint():
+		# In the editor this node only lists the model's bones for the legs' bone fields.
+		_register_bone_names()
+		set_process(false)
+		set_physics_process(false)
+		return
 	var root: Node = owner if owner != null else get_parent()
 	if skeleton == null:
 		skeleton = _find_skeleton(root)
@@ -221,6 +205,22 @@ func _ready() -> void:
 	_build()
 
 
+func _register_bone_names() -> void:
+	var found := skeleton if skeleton != null else _find_skeleton(owner if owner != null else get_parent())
+	if found == null:
+		return
+	var names := PackedStringArray()
+	for i in found.get_bone_count():
+		names.append(found.get_bone_name(i))
+	LegSetup.bone_names = names
+	for leg in legs:
+		if leg != null:
+			var fixed := leg.sanitize()
+			if not fixed.is_empty():
+				print("[ProceduralLegs] '%s' had impossible values and was reset to the defaults for: %s. Save the scene to keep the fix." % [leg.resource_name, ", ".join(fixed)])
+			leg.notify_property_list_changed()
+
+
 func _build() -> void:
 	var world_scale := skeleton.global_transform.basis.get_scale().x
 	var valid_legs: Array[LegSetup] = []
@@ -228,6 +228,9 @@ func _build() -> void:
 	var pole_twist: Array[Vector3] = []
 	
 	for leg in legs:
+		var fixed := leg.sanitize()
+		if not fixed.is_empty():
+			push_warning("ProceduralLegs: leg '%s' had impossible values and was reset to the defaults for: %s." % [leg.resource_name, ", ".join(fixed)])
 		var root_id := skeleton.find_bone(leg.root_bone)
 		var end_id := skeleton.find_bone(leg.end_bone)
 		if root_id < 0 or end_id < 0:
@@ -254,6 +257,7 @@ func _build() -> void:
 		
 		var foot := Foot.new()
 		foot.group = leg.gait_group
+		foot.setup = leg
 		foot.root_bone = root_id
 		foot.end_bone = end_id
 		foot.tip_bone = tip_id
@@ -261,6 +265,8 @@ func _build() -> void:
 		foot.leg_skel = upper + lower
 		foot.home_skel = tip_rest.origin
 		foot.side = signf(tip_rest.origin.x) if absf(tip_rest.origin.x) > 0.001 else 1.0
+		foot.hip_skel = hip_rest.origin
+		foot.ankle_rest_skel = ankle_rest.origin
 		foot.foot_vec_skel = tip_rest.origin - ankle_rest.origin
 		foot.ankle_basis_skel = ankle_rest.basis.orthonormalized()
 		
@@ -275,13 +281,13 @@ func _build() -> void:
 			var along := clampf((knee_rest.origin - hip_rest.origin).dot(chord) / maxf(chord.length_squared(), 0.0001), 0.0, 1.0)
 			var bend := knee_rest.origin - (hip_rest.origin + chord * along)
 			var bend_dir := bend.normalized() if bend.length() > 0.001 else Vector3.UP
-			foot.pole_skel = knee_rest.origin + bend_dir * (upper + lower) * knee_push_ratio
+			foot.pole_skel = knee_rest.origin + bend_dir * (upper + lower) * foot.setup.knee_push_ratio
 		
 		# Which side of the knee bone faces the pole in the rest pose, in the knee
 		# bone's own space. It is made perpendicular to the lower leg, so it never
 		# lines up with the bone's own direction.
 		var twist := Vector3.ZERO
-		if use_pole_twist:
+		if foot.setup.use_pole_twist:
 			var lower_dir := (ankle_rest.origin - knee_rest.origin).normalized()
 			var toward_pole := foot.pole_skel - knee_rest.origin
 			toward_pole -= lower_dir * toward_pole.dot(lower_dir)
@@ -349,25 +355,110 @@ func _build() -> void:
 	_replant()
 
 
+# Works out, for every leg, where its stance should be and how far it may go.
 # Legs on the same side are ordered along the body (skeleton +Z is forward).
-# Each leg gets room up to the middle of the gap to its neighbours.
 func _compute_zones() -> void:
+	var world_scale := maxf(skeleton.global_transform.basis.get_scale().x, 0.0001)
+	var speed := _nominal_speed()
+	
+	# 1) Fit each leg's rest position so it can make the stride the unit needs.
 	for foot in _feet:
+		var leg := foot.leg_skel
+		var radius := foot.setup.reach_safety_ratio * leg
+		var want := foot.setup.fit_half_stride_ratio * leg
+		var swing := foot.setup.max_step_duration / maxf(foot.setup.horizontal_speed, 0.05)
+		if foot.setup.fit_from_speed and speed > 0.0:
+			# While one group swings the other is planted, so a planted foot moves
+			# (speed x swing time) relative to the body: half on each side of home.
+			want = speed * swing * 0.5 * 1.15 / world_scale
+		var d := foot.ankle_rest_skel - foot.hip_skel
+		var outward := _offset_outward(foot) * leg
+		var forward := _offset_forward(foot) * leg
+		foot.fit_out = 0.0
+		foot.fit_z = 0.0
+		if not foot.setup.auto_fit_homes or _has_manual_home(foot):
+			continue
+		
+		var dx := absf(d.x) + outward
+		var room := _stride_room(radius, dx, d.y)
+		if room < want:
+			# Spread too wide to take that stride: bring the foot inward.
+			var needed := sqrt(maxf(radius * radius - d.y * d.y - want * want, 0.0))
+			foot.fit_out = -minf(dx - needed, absf(d.x) * 0.35)
+			room = _stride_room(radius, dx + foot.fit_out, d.y)
+		var dz := d.z + forward
+		var behind := room + dz
+		var ahead := room - dz
+		if behind < want and ahead < want:
+			foot.fit_z = (ahead - behind) * 0.5
+		elif behind < want:
+			foot.fit_z = want - behind
+		elif ahead < want:
+			foot.fit_z = -(want - ahead)
+	
+	# 2) How far each leg may go ahead of / behind its rest position, and sideways.
+	for foot in _feet:
+		var leg := foot.leg_skel
+		var radius := foot.setup.reach_safety_ratio * leg
+		var d := foot.ankle_rest_skel - foot.hip_skel
+		var moved := _home_skel(foot) - foot.home_skel
+		var room := _stride_room(radius, d.x + moved.x, d.y)
+		var reach_ahead := maxf(room - (d.z + moved.z), leg * 0.02)
+		var reach_behind := maxf(room + (d.z + moved.z), leg * 0.02)
+		
+		# Never run into the neighbouring legs on the same side.
 		var back_gap := INF
 		var front_gap := INF
 		for other in _feet:
 			if other == foot or other.side != foot.side:
 				continue
-			var gap := other.home_skel.z - foot.home_skel.z
+			var gap := _home_skel(other).z - _home_skel(foot).z
 			if gap > 0.0:
 				front_gap = minf(front_gap, gap)
 			elif gap < 0.0:
 				back_gap = minf(back_gap, -gap)
-		# Outermost legs have no neighbour on that side: half a leg of room.
-		foot.z_front_room = foot.leg_skel * 0.5 if front_gap == INF else front_gap * 0.5 * zone_ratio
-		foot.z_back_room = foot.leg_skel * 0.5 if back_gap == INF else back_gap * 0.5 * zone_ratio
-		_debug_lines.append("zone side %+.0f z %.2f: %.2f back, %.2f ahead" % [
-			foot.side, foot.home_skel.z, foot.z_back_room, foot.z_front_room])
+		var end_zone := foot.setup.end_zone_ratio
+		var zone := foot.setup.zone_ratio
+		var free_ahead := leg * end_zone if front_gap == INF else front_gap * 0.5 * zone
+		var free_behind := leg * end_zone if back_gap == INF else back_gap * 0.5 * zone
+		
+		# Limits set on the leg are used exactly; otherwise they are worked out.
+		var ahead_set := foot.setup.ahead_limit_ratio
+		var behind_set := foot.setup.behind_limit_ratio
+		foot.z_front_room = ahead_set * leg if ahead_set >= 0.0 else minf(free_ahead, reach_ahead)
+		foot.z_back_room = behind_set * leg if behind_set >= 0.0 else minf(free_behind, reach_behind)
+		foot.side_room = foot.setup.sideways_limit_ratio * leg
+
+
+func _offset_forward(foot: Foot) -> float:
+	return foot.setup.home_forward_offset_ratio if foot.setup != null else 0.0
+
+
+func _offset_outward(foot: Foot) -> float:
+	return foot.setup.home_outward_offset_ratio if foot.setup != null else 0.0
+
+
+func _has_manual_home(foot: Foot) -> bool:
+	return foot.setup != null and foot.setup.use_manual_home
+
+
+# How far a foot can still move along the body's axis, either way, when the
+# ankle is `across` away sideways and `down` below the hip, without the leg
+# stretching past `radius`.
+func _stride_room(radius: float, across: float, down: float) -> float:
+	return sqrt(maxf(radius * radius - across * across - down * down, 0.0))
+
+
+# The unit's normal walking speed (from its stats), or 0 if it has none.
+func _nominal_speed() -> float:
+	if _unit != null and "unit_data" in _unit and _unit.unit_data != null and _unit.unit_data.base_stats != null:
+		return _unit.unit_data.base_stats.movement_speed
+	return 0.0
+
+
+# Half of a foot's usual stride, in world units. Sets how fast it must swing.
+func _half_stride_world(foot: Foot) -> float:
+	return (foot.z_front_room + foot.z_back_room) * 0.5 * skeleton.global_transform.basis.get_scale().x
 
 
 # The fingers follow the two halves of a step: while the foot rises they tilt
@@ -375,6 +466,10 @@ func _compute_zones() -> void:
 # back. Each tilt takes the time set in the inspector. One axis only.
 func _update_fingers(delta: float) -> void:
 	for foot in _feet:
+		if not foot.setup.finger_lag_enabled:
+			foot.finger_pos = 0.0
+			_fingers.set_angle(foot.tip_bone, 0.0)
+			continue
 		if foot.stepping:
 			var rise := clampf(foot.step_time / foot.lift_time, 0.0, 1.0)
 			var fall := clampf((foot.step_duration - foot.step_time) / foot.lower_time, 0.0, 1.0)
@@ -386,18 +481,18 @@ func _update_fingers(delta: float) -> void:
 		else:
 			foot.finger_phase = 0.0
 		
-		var time := finger_return_time
+		var time := foot.setup.finger_return_time
 		if foot.finger_phase < 0.0:
-			time = finger_down_time
+			time = foot.setup.finger_down_time
 		elif foot.finger_phase > 0.0:
-			time = finger_up_time
+			time = foot.setup.finger_up_time
 		foot.finger_pos = move_toward(foot.finger_pos, foot.finger_phase, delta / maxf(time, 0.001))
 		
 		var amount := absf(foot.finger_pos)
 		var eased := amount * amount * (3.0 - 2.0 * amount)
-		var degrees := finger_up_degrees if foot.finger_pos > 0.0 else finger_down_degrees
+		var degrees := foot.setup.finger_up_degrees if foot.finger_pos > 0.0 else foot.setup.finger_down_degrees
 		var angle := signf(foot.finger_pos) * eased * deg_to_rad(degrees)
-		_fingers.set_angle(foot.tip_bone, -angle if finger_lag_invert else angle)
+		_fingers.set_angle(foot.tip_bone, -angle if foot.setup.finger_lag_invert else angle)
 
 
 func _setup_wobble() -> void:
@@ -446,6 +541,45 @@ func _update_wobble(delta: float) -> void:
 			Basis(Vector3.UP, _wobble_lean * deg_to_rad(wobble_abdomen_yaw_degrees)))
 
 
+## How fast the unit may turn right now, as a fraction of its normal turn speed:
+## 1 while the legs keep up, falling to 0 as a planted foot lags too far behind.
+## The unit uses this, so it never turns faster than its legs can follow.
+func get_pace() -> float:
+	if _feet.is_empty() or _blend <= 0.001:
+		return 1.0
+	var worst := 0.0
+	for foot in _feet:
+		if not foot.stepping:
+			worst = maxf(worst, _foot_lag(foot))
+	var pace := clampf(1.0 - (worst - lag_slow_start) / maxf(1.0 - lag_slow_start, 0.001), 0.0, 1.0)
+	return maxf(pace, min_pace)
+
+
+# 1.0 = the foot has reached the lag limit (too far from home or out of its zone).
+func _foot_lag(foot: Foot) -> float:
+	var offset := foot.planted - _home_world(foot)
+	offset.y = 0.0
+	var lag := offset.length() / maxf(foot.reach * lag_limit_ratio, 0.0001)
+	
+	var pos := skeleton.global_transform.affine_inverse() * foot.planted
+	var inside := _constrain_skel(foot, pos)
+	var over := Vector2(inside.x - pos.x, inside.z - pos.z).length()
+	return maxf(lag, over / maxf(foot.leg_skel * 0.3, 0.0001))
+
+
+## The point the unit should turn around, in the unit's own space: the middle
+## of its feet (ground level).
+func get_turn_pivot_local() -> Vector3:
+	if not turn_around_feet or _feet.is_empty() or _unit == null:
+		return Vector3.ZERO
+	var sum := Vector3.ZERO
+	for foot in _feet:
+		sum += _unit.to_local(_home_world(foot))
+	var pivot := sum / float(_feet.size())
+	pivot.y = 0.0
+	return pivot
+
+
 func _physics_process(delta: float) -> void:
 	if _unit == null:
 		return
@@ -454,7 +588,26 @@ func _physics_process(delta: float) -> void:
 	_angular_velocity = lerpf(_angular_velocity, rate, 0.5)
 	_prev_yaw = yaw
 	var turning := clampf(absf(_angular_velocity) / maxf(turn_tighten_rate, 0.01), 0.0, 1.0)
-	_lateral_ratio = lerpf(min_lateral_ratio, maxf(min_lateral_ratio, min_lateral_ratio_turning), turning)
+	for foot in _feet:
+		var normal_limit := foot.setup.min_lateral_ratio
+		var turning_limit := foot.setup.min_lateral_ratio_turning
+		foot.lateral_ratio = lerpf(normal_limit, maxf(normal_limit, turning_limit), turning)
+
+
+# Debug view: a small sphere on every foot's rest position.
+func _update_home_markers() -> void:
+	for foot in _feet:
+		if not debug_show_homes:
+			if foot.home_marker != null:
+				foot.home_marker.visible = false
+			continue
+		if foot.home_marker == null:
+			foot.home_marker = Node3D.new()
+			foot.home_marker.top_level = true
+			foot.home_marker.add_child(_make_debug_sphere(0.04))
+			add_child(foot.home_marker)
+		foot.home_marker.visible = true
+		foot.home_marker.global_position = _home_world(foot)
 
 
 func _make_debug_sphere(radius: float) -> MeshInstance3D:
@@ -469,6 +622,8 @@ func _make_debug_sphere(radius: float) -> MeshInstance3D:
 func _process(delta: float) -> void:
 	if _feet.is_empty():
 		return
+	_compute_zones()
+	_update_home_markers()
 	var active := _wants_active()
 	_blend = move_toward(_blend, 1.0 if active else 0.0, delta * blend_speed)
 	_ik.influence = _blend
@@ -479,7 +634,7 @@ func _process(delta: float) -> void:
 	_ik.active = _blend > 0.001
 	_aligner.active = _blend > 0.001
 	_fingers.influence = _blend
-	_fingers.active = finger_lag_enabled and _blend > 0.001
+	_fingers.active = _blend > 0.001
 	
 	if active and not _was_active:
 		_replant()  # start walking with every foot at its home position
@@ -522,8 +677,11 @@ func _replant() -> void:
 
 # The foot's home spot in skeleton space, with the home offsets applied.
 func _home_skel(foot: Foot) -> Vector3:
-	var shift := Vector3(foot.side * home_outward_ratio, 0.0, home_forward_ratio) * foot.leg_skel
-	return foot.home_skel + shift
+	if _has_manual_home(foot):
+		return foot.setup.manual_home
+	var outward := _offset_outward(foot) * foot.leg_skel + foot.fit_out
+	var forward := _offset_forward(foot) * foot.leg_skel + foot.fit_z
+	return foot.home_skel + Vector3(foot.side * outward, 0.0, forward)
 
 
 func _home_world(foot: Foot) -> Vector3:
@@ -534,7 +692,7 @@ func _home_world(foot: Foot) -> Vector3:
 # not past the middle of the gap to the neighbouring legs.
 func _constrain_skel(foot: Foot, pos: Vector3) -> Vector3:
 	var home := _home_skel(foot)
-	var min_x := absf(home.x) * _lateral_ratio
+	var min_x := absf(home.x) * foot.lateral_ratio
 	if foot.side * pos.x < min_x:
 		pos.x = foot.side * min_x
 	pos.z = clampf(pos.z, home.z - foot.z_back_room, home.z + foot.z_front_room)
@@ -564,7 +722,7 @@ func _apply_foot(foot: Foot) -> void:
 	# rather than left under the body.
 	var tip := foot.tip
 	var tip_skel := skeleton.global_transform.affine_inverse() * tip
-	var min_x := absf(_home_skel(foot).x) * _lateral_ratio
+	var min_x := absf(_home_skel(foot).x) * foot.lateral_ratio
 	if foot.side * tip_skel.x < min_x:
 		tip_skel.x = foot.side * min_x
 		tip = skeleton.global_transform * tip_skel
@@ -580,7 +738,7 @@ func _apply_foot(foot: Foot) -> void:
 func _clamp_to_reach(foot: Foot, pos: Vector3) -> Vector3:
 	var hip := skeleton.global_transform * skeleton.get_bone_global_pose(foot.root_bone).origin
 	var offset := pos - hip
-	var max_length := foot.reach * max_reach_ratio
+	var max_length := foot.reach * foot.setup.max_reach_ratio
 	if offset.length() > max_length:
 		return hip + offset.normalized() * max_length
 	return pos
@@ -592,8 +750,8 @@ func _clamp_to_reach(foot: Foot, pos: Vector3) -> Vector3:
 func _ground_hit(foot: Foot, pos: Vector3) -> Dictionary:
 	var exclude: Array[RID] = [_unit.get_rid()]
 	var query := PhysicsRayQueryParameters3D.create(
-		pos + Vector3.UP * foot.reach * ground_ray_up_ratio,
-		pos - Vector3.UP * foot.reach * ground_ray_down_ratio,
+		pos + Vector3.UP * foot.reach * foot.setup.ground_ray_up_ratio,
+		pos - Vector3.UP * foot.reach * foot.setup.ground_ray_down_ratio,
 		ground_mask, exclude)
 	var hit := _unit.get_world_3d().direct_space_state.intersect_ray(query)
 	if hit.is_empty() or hit["collider"] is CharacterBody3D:
@@ -624,7 +782,7 @@ func _update_steps(delta: float) -> void:
 		var rise := clampf(foot.step_time / foot.lift_time, 0.0, 1.0)
 		var fall := clampf((foot.step_duration - foot.step_time) / foot.lower_time, 0.0, 1.0)
 		var height := minf(rise, fall)
-		pos.y += height * height * (3.0 - 2.0 * height) * step_height_ratio * foot.reach
+		pos.y += height * height * (3.0 - 2.0 * height) * foot.setup.step_height_ratio * foot.reach
 		foot.tip = pos
 		foot.normal = foot.step_from_normal.slerp(foot.step_to_normal, eased)
 		if t >= 1.0:
@@ -663,15 +821,18 @@ func _update_steps(delta: float) -> void:
 	for foot in _feet:
 		if foot.group != _turn or foot.stepping or not foot.needs_step or foot.stepped_this_round:
 			continue
-		_begin_step(foot, _home_world(foot), velocity, foot.reach * step_trigger_ratio)
+		_begin_step(foot, _home_world(foot), velocity, _half_stride_world(foot))
 		foot.stepped_this_round = true
 
 
-# Far enough from its home spot, or carried out of its zone, that it should step.
+# True when a planted foot has gone past one of its limits: too far ahead or
+# behind its rest position (per leg), too far to the side, or under the body.
 func _needs_step(foot: Foot) -> bool:
-	var offset := foot.planted - _home_world(foot)
-	offset.y = 0.0
-	return offset.length() > foot.reach * step_trigger_ratio or _outside_zone(foot)
+	if _outside_zone(foot):
+		return true
+	var pos := skeleton.global_transform.affine_inverse() * foot.planted
+	var sideways := absf(pos.x - _home_skel(foot).x)
+	return sideways > foot.side_room + foot.leg_skel * 0.02
 
 
 func _begin_step(foot: Foot, home: Vector3, velocity: Vector3, trigger: float) -> void:
@@ -682,16 +843,27 @@ func _begin_step(foot: Foot, home: Vector3, velocity: Vector3, trigger: float) -
 	from_centre.y = 0.0
 	var foot_velocity := velocity + Vector3.UP.cross(from_centre) * _angular_velocity
 	var speed := foot_velocity.length()
-	var duration := max_step_duration
+	var max_duration := foot.setup.max_step_duration
+	var duration := max_duration
 	if speed > 0.01:
 		# One group is planted while the other swings, so a swing should take
 		# about as long as a planted foot needs to cover a stride.
-		duration = clampf(2.0 * trigger / speed * 0.9, min_step_duration, max_step_duration)
-	duration /= maxf(horizontal_speed, 0.05)
+		duration = clampf(2.0 * trigger / speed * 0.9, foot.setup.min_step_duration, max_duration)
+	duration /= maxf(foot.setup.horizontal_speed, 0.05)
+	var turning := clampf(absf(_angular_velocity) / maxf(turn_tighten_rate, 0.01), 0.0, 1.0)
+	duration /= lerpf(1.0, maxf(foot.setup.turn_step_speed, 0.1), turning)
 	
 	# Land slightly ahead of the home spot along the foot's own direction of
 	# travel, so the foot can trail behind it during the stance.
-	var lead := (foot_velocity * duration * 0.5 * landing_lead_scale).limit_length(foot.reach * landing_lead_max_ratio)
+	# While turning, the legs on the inside of the turn take shorter steps and
+	# land closer to the body; the outside legs take longer ones.
+	var inner := foot.side * signf(_angular_velocity) > 0.0
+	var inner_scale := foot.setup.turn_inner_stride_scale
+	var outer_scale := foot.setup.turn_outer_stride_scale
+	var stride_scale := lerpf(1.0, inner_scale if inner else outer_scale, turning)
+	var lead_scale := foot.setup.landing_lead_scale
+	var lead_max := foot.setup.landing_lead_max_ratio
+	var lead := (foot_velocity * duration * 0.5 * lead_scale * stride_scale).limit_length(foot.reach * lead_max)
 	
 	# Where the body will be when the step ends (it moves and turns meanwhile).
 	# The landing spot is worked out in that future skeleton space, and kept
@@ -702,6 +874,8 @@ func _begin_step(foot: Foot, home: Vector3, velocity: Vector3, trigger: float) -
 		unit_now.origin + velocity * duration)
 	var skeleton_after := unit_after * unit_now.affine_inverse() * skeleton.global_transform
 	var landing_skel := _home_skel(foot) + skeleton_after.basis.inverse() * lead
+	if inner:
+		landing_skel.x -= foot.side * foot.setup.turn_inner_pull_ratio * foot.leg_skel * turning
 	landing_skel = _constrain_skel(foot, landing_skel)
 	var landing := skeleton_after * landing_skel
 	
@@ -709,8 +883,8 @@ func _begin_step(foot: Foot, home: Vector3, velocity: Vector3, trigger: float) -
 	foot.stepping = true
 	foot.step_time = 0.0
 	foot.step_duration = duration
-	foot.lift_time = maxf(duration * 0.5 / maxf(lift_speed, 0.05), 0.001)
-	foot.lower_time = maxf(duration * 0.5 / maxf(lower_speed, 0.05), 0.001)
+	foot.lift_time = maxf(duration * 0.5 / maxf(foot.setup.lift_speed, 0.05), 0.001)
+	foot.lower_time = maxf(duration * 0.5 / maxf(foot.setup.lower_speed, 0.05), 0.001)
 	foot.step_from = foot.planted
 	foot.step_to = hit["position"]
 	foot.step_from_normal = foot.normal
@@ -727,6 +901,9 @@ func _print_debug() -> void:
 	print("[ProceduralLegs] skeleton bones: ", bones)
 	for line in _debug_lines:
 		print("[ProceduralLegs] ", line)
+	for foot in _feet:
+		print("[ProceduralLegs] side %+.0f home z %.2f | fit forward %.2f, outward %.2f | may go %.2f ahead, %.2f behind, %.2f sideways (skeleton units)" % [
+			foot.side, _home_skel(foot).z, foot.fit_z, foot.fit_out, foot.z_front_room, foot.z_back_room, foot.side_room])
 
 
 func _find_unit() -> CharacterBody3D:

@@ -1,0 +1,20 @@
+[gd_scene format=3 uid="uid://bwx4np8cy5ppf"]
+
+[ext_resource type="PackedScene" uid="uid://p34l07qi7va1" path="res://Scenes/Units/base_unit.tscn" id="1_3hdac"]
+[ext_resource type="Script" uid="uid://cbb0t3l7hv4jv" path="res://Scripts/Units/ai_unit.gd" id="2_njici"]
+
+[sub_resource type="ViewportTexture" id="ViewportTexture_l573w"]
+viewport_path = NodePath("SubViewport")
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_ring"]
+albedo_color = Color(0.65707064, 0, 0.07196129, 1)
+
+[node name="Ai Unit" unique_id=562399450 instance=ExtResource("1_3hdac")]
+script = ExtResource("2_njici")
+scan_interval = 0.5
+
+[node name="Health Bar" parent="." index="3" unique_id=1307685597]
+texture = SubResource("ViewportTexture_l573w")
+
+[node name="Selected Mesh" parent="." index="4" unique_id=1465411022]
+surface_material_override/0 = SubResource("StandardMaterial3D_ring")

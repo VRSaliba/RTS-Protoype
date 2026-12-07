@@ -10,14 +10,16 @@ config_version=5
 
 [application]
 
-config/name="Prototype"
+config/name="RTS Prototype"
 run/main_scene="uid://cejfrpisuro32"
 config/features=PackedStringArray("4.7", "Forward Plus")
+config/icon="uid://dvj7k1ionkibs"
 
 [autoload]
 
 GlobalSignals="*uid://dv2kl3j5qaqdm"
 Dialogic="*uid://ds2q0uclmolvu"
+Diplomacy="*uid://ch4i1m7eas1um"
 
 [dialogic]
 
@@ -29,6 +31,7 @@ layout/style_directory={}
 
 window/size/viewport_width=1920
 window/size/viewport_height=1080
+window/size/mode=2
 window/stretch/mode="viewport"
 window/stretch/aspect="expand"
 

@@ -21,6 +21,13 @@ class_name BaseUnit
 @export var hurt_interrupts_attack: bool = true
 ## How long a dead unit stays on screen after its death animation ends.
 @export var corpse_linger_time: float = 1.0
+## Which team this unit fights for. Who it attacks, who it protects and who it
+## ignores is decided by the Diplomacy autoload, never by this script.
+## Enemy is the default, so existing enemy scenes keep working untouched.
+@export var team: Teams.Id = Teams.Id.ENEMY
+## How far this unit looks for hostile targets when it picks a new one, in
+## meters. 0 means the whole map (the old behaviour).
+@export var aggro_radius: float = 0.0
 
 enum UnitState {IDLE, MOVING, ATTACKING, USING_SKILL, DEAD}
 var current_state: UnitState = UnitState.IDLE
@@ -40,6 +47,10 @@ var paused: bool = false
 # Change this one during play (health, speed), never the shared resource.
 var base_stats: UnitBaseStats
 var current_model: UnitModel
+# Extra velocity this frame that makes the unit turn around the middle of its
+# feet instead of around its own origin.
+var _turn_shift: Vector3 = Vector3.ZERO
+var legs: ProceduralLegs  # the model's leg stepping, if it has any
 # Time spent standing idle, and when the next look-around is due.
 var _idle_time: float = 0.0
 var _next_idle_look: float = 15.0
@@ -64,6 +75,7 @@ func _ready() -> void:
 	# adjust movement to avoid other units
 	attack_cooldown_timer.timeout.connect(on_attack_cooldown_timer_timeout)
 	damage_taken.connect(check_unit_dead)
+	Diplomacy.relations_changed.connect(_on_relations_changed)
 	
 	if unit_data == null or unit_data.base_stats == null:
 		push_error("BaseUnit '%s' needs a Unit Data with Base Stats." % name)
@@ -82,6 +94,7 @@ func _ready() -> void:
 	
 	_next_idle_look = randf_range(idle_look_min_time, maxf(idle_look_min_time, idle_look_max_time))
 	add_to_group("all_units")
+	add_to_group(Teams.group_name(team))
 
 func _physics_process(_delta: float) -> void:
 	health_bar.state_label.text = UnitState.find_key(current_state)
@@ -107,6 +120,9 @@ func set_attack_target(new_attack_target: BaseUnit) -> void:
 	if not is_instance_valid(new_attack_target) or new_attack_target.current_state == UnitState.DEAD:
 		clear_attack_target()
 		return
+	# Never attack a unit this team is allied with (this includes its own team).
+	if Diplomacy.is_allied(team, new_attack_target.team):
+		return
 	attack_target = new_attack_target
 	change_state(UnitState.ATTACKING)
 
@@ -129,12 +145,13 @@ func state_moving() -> void:
 		can_attack = false
 		if not paused:
 			var direction = global_position.direction_to(next_path_pos)
-			velocity = _steer(direction)
+			velocity = _steer(direction, global_position.distance_to(next_path_pos))
 			
 			if nav_agent.is_navigation_finished():
 				clear_move_target()
 				velocity = Vector3.ZERO
 			
+			velocity += _turn_shift
 			move_and_slide()
 
 func state_attacking() -> void:
@@ -144,13 +161,14 @@ func state_attacking() -> void:
 		can_attack = false
 		if not paused:
 			var direction = global_position.direction_to(next_path_pos)
-			velocity = _steer(direction)
+			velocity = _steer(direction, global_position.distance_to(next_path_pos))
 			
 			if nav_agent.is_navigation_finished() or _in_attack_range():
 				if attack_cooldown_timer.is_stopped() and current_action != &"hurt" and not attack_hit_pending:
 					can_attack = true
 				velocity = Vector3.ZERO
 			
+			velocity += _turn_shift
 			move_and_slide()
 	else:
 		find_new_random_attack_target()
@@ -162,16 +180,28 @@ func state_attacking() -> void:
 ## instead of snapping to the path. If it has to turn the stat turn_in_place_angle or more
 ## it turns on the spot first. Only the flat (ground) part of the direction is
 ## used for turning, so a path point below the unit can't flip the heading.
-func _steer(direction: Vector3) -> Vector3:
+func _steer(direction: Vector3, distance: float) -> Vector3:
 	is_turning = false
+	_turn_shift = Vector3.ZERO
 	var flat := Vector3(direction.x, 0.0, direction.z)
 	if flat.length() < 0.01:
 		return Vector3.ZERO
 	
 	var target_yaw := atan2(flat.x, flat.z)
 	var difference := angle_difference(rotation.y, target_yaw)
-	var step := base_stats.turn_speed * get_physics_process_delta_time()
+	# The unit never turns faster than its legs can follow.
+	var pace := legs.get_pace() if legs else 1.0
+	var turn_rate := base_stats.turn_speed * pace
+	var delta := maxf(get_physics_process_delta_time(), 0.0001)
+	var step := turn_rate * delta
+	var yaw_before := rotation.y
 	rotation.y += clampf(difference, -step, step)
+	
+	# Insects turn around the middle of their legs, not around the middle of the
+	# body, so the feet on either side swing evenly. Turning about the unit's own
+	# origin instead would make the legs behind it sweep wide arcs and bunch up.
+	var pivot := legs.get_turn_pivot_local() if legs else Vector3.ZERO
+	_turn_shift = (Basis(Vector3.UP, yaw_before) * pivot - Basis(Vector3.UP, rotation.y) * pivot) / delta
 	is_turning = absf(difference) > deg_to_rad(3.0)
 	
 	var limit := deg_to_rad(base_stats.turn_in_place_angle)
@@ -181,7 +211,13 @@ func _steer(direction: Vector3) -> Vector3:
 	
 	var facing := global_transform.basis.z
 	facing.y = 0.0
-	var result := facing.normalized() * base_stats.movement_speed * factor
+	var speed := base_stats.movement_speed * factor
+	# Never move faster than the unit can still turn toward the point it is
+	# heading for. Otherwise a point behind it, or close to it, sits inside the
+	# unit's turning circle and it just circles around it forever.
+	var bearing := maxf(sin(absf(difference)), 0.05)
+	speed = minf(speed, turn_rate * distance * 0.8 / (2.0 * bearing))
+	var result := facing.normalized() * speed
 	# Keep the vertical part of the path direction, so the unit settles on the ground.
 	result.y = direction.normalized().y * base_stats.movement_speed
 	return result
@@ -249,6 +285,16 @@ func _on_animator_event(event: String) -> void:
 			_apply_attack_hit()
 
 ## Radius of this unit's body (from its model).
+func _find_legs(node: Node) -> ProceduralLegs:
+	for child in node.get_children():
+		if child is ProceduralLegs:
+			return child
+		var found := _find_legs(child)
+		if found:
+			return found
+	return null
+
+
 func get_body_radius() -> float:
 	return current_model.radius if current_model else 0.4
 
@@ -284,8 +330,12 @@ func get_attack_cooldown() -> float:
 	return maxf(base_stats.attack_cooldown, 0.01)
 
 func deal_damage() -> void:
-	if attack_target:
-		attack_target.take_damage(base_stats.attack)
+	if is_instance_valid(attack_target):
+		var victim := attack_target
+		victim.take_damage(base_stats.attack)
+		# Only a hit that connected counts as aggression. This is what can make
+		# a neutral team turn hostile.
+		Diplomacy.report_attack(team, victim.team)
 		damage_dealt.emit()
 	else:
 		find_new_random_attack_target()
@@ -318,6 +368,8 @@ func check_unit_dead() -> void:
 # The unit stays in the scene while its death animation plays, so switch off
 # everything that would make it behave like a living unit.
 func _on_death_started() -> void:
+	# Dead units must not be picked as targets while the death animation plays.
+	remove_from_group(Teams.group_name(team))
 	velocity = Vector3.ZERO
 	can_attack = false
 	set_selected_false()
@@ -340,8 +392,45 @@ func on_attack_cooldown_timer_timeout() -> void:
 	can_attack = true
 	_end_attack_slowdown()
 
+## Picks a random target among the living units this team is hostile to
+## (within aggro_radius, if it is above 0). With none available, the unit
+## drops its target and goes idle.
 func find_new_random_attack_target() -> void:
-	pass
+	var candidates := get_hostile_units()
+	if candidates.is_empty():
+		clear_attack_target()
+		return
+	candidates.shuffle()
+	set_attack_target(candidates.front())
+
+## Every living unit that this unit's team is hostile to right now.
+func get_hostile_units() -> Array[BaseUnit]:
+	var result: Array[BaseUnit] = []
+	for other_team in Diplomacy.teams_hostile_to(team):
+		for node in get_tree().get_nodes_in_group(Teams.group_name(other_team)):
+			var other := node as BaseUnit
+			if other == null or other.current_state == UnitState.DEAD:
+				continue
+			if aggro_radius > 0.0:
+				var offset := other.global_position - global_position
+				offset.y = 0.0
+				if offset.length() > aggro_radius:
+					continue
+			result.append(other)
+	return result
+
+## Whether the unit may keep attacking this target after the relations changed.
+## Player units keep manual orders unless the target became an ally.
+## AI units override this to stop as soon as the target is no longer hostile.
+func _may_keep_attacking(target: BaseUnit) -> bool:
+	return not Diplomacy.is_allied(team, target.team)
+
+func _on_relations_changed() -> void:
+	# Only interrupt units that are actually attacking (not mid-skill, moving...).
+	if current_state != UnitState.ATTACKING:
+		return
+	if is_instance_valid(attack_target) and not _may_keep_attacking(attack_target):
+		clear_attack_target()
 
 func pause() -> void:
 	paused = true
@@ -387,6 +476,7 @@ func _adopt_existing_model() -> void:
 
 func _apply_model(model: UnitModel) -> void:
 	current_model = model
+	legs = _find_legs(model)
 	animator = model.animator
 	action_playing = false
 	current_action = &""
