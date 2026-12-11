@@ -2,9 +2,9 @@
 
 [ext_resource type="PackedScene" uid="uid://ijkkcyei2ilp" path="res://Resources/3d models/K-buto/Trab_Final_Animacao_Export.glb" id="1_o3crp"]
 [ext_resource type="Script" uid="uid://cnpwu5d1mhh0y" path="res://Scripts/Units/unit_model.gd" id="2_riey3"]
-[ext_resource type="Script" uid="uid://ctmbvrnpv0tf4" path="res://Scripts/Units/model_animator.gd" id="3_criip"]
-[ext_resource type="Script" uid="uid://crd1e4ffqqbve" path="res://Scripts/Units/leg_setup.gd" id="4_legsetup"]
-[ext_resource type="Script" uid="uid://dm08xg0va7i3l" path="res://Scripts/Units/procedural_legs.gd" id="5_legs"]
+[ext_resource type="Script" uid="uid://ctmbvrnpv0tf4" path="res://Scripts/Units/3D Models/model_animator.gd" id="3_criip"]
+[ext_resource type="Script" uid="uid://crd1e4ffqqbve" path="res://Scripts/Units/3D Models/leg_setup.gd" id="4_legsetup"]
+[ext_resource type="Script" uid="uid://dm08xg0va7i3l" path="res://Scripts/Units/3D Models/procedural_legs.gd" id="5_legs"]
 
 [sub_resource type="Resource" id="Resource_legFrontL"]
 script = ExtResource("4_legsetup")

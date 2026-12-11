@@ -1,0 +1,7 @@
+[gd_resource type="Resource" script_class="PassiveThickSkin" format=3 uid="uid://d0h0tcp4rgugg"]
+
+[ext_resource type="Script" uid="uid://bv4rvdmeqqxrs" path="res://Scripts/Units/Skills/passive_thick_skin.gd" id="1_te74s"]
+
+[resource]
+script = ExtResource("1_te74s")
+metadata/_custom_type_script = "uid://bv4rvdmeqqxrs"

@@ -68,6 +68,29 @@ var attack_slowdown_active: bool = false
 # Counts swings so a cancelled swing's fallback timer can't affect a later one.
 var swing_serial: int = 0
 
+# --- Skills ------------------------------------------------------------------
+# Skill data, cooldown and mana live in this component (made in _ready()).
+var skills: SkillComponent
+# The unit chosen for a CHOOSE_UNIT skill.
+var skill_target: BaseUnit
+# The aimed point of a CHOOSE_AREA skill.
+var skill_point: Vector3 = Vector3.ZERO
+# Units this unit's pending skill currently marks with the selection ring.
+var _skill_highlighted: Array[BaseUnit] = []
+# How many pending skills (of any unit) currently mark THIS unit.
+var _skill_highlight_count: int = 0
+# True from the moment a skill is queued until it is completely over.
+var _skill_active: bool = false
+# True once the cast animation has started (the unit stands still, waiting for
+# the moment the effect happens).
+var _skill_casting: bool = false
+var _skill_effect_done: bool = false
+var _skill_anim_done: bool = false
+# Makes a cancelled cast's fallback timer harmless to a later cast.
+var _skill_serial: int = 0
+# The animation event that marks the moment a skill's effect happens.
+const SKILL_CAST_EVENT: String = "cast"
+
 # The selection ring meshes were designed for a capsule of this radius.
 const RING_BASE_RADIUS: float = 0.4
 
@@ -83,6 +106,13 @@ func _ready() -> void:
 		return
 	# Every unit gets its own copy of its stats, so units never share health.
 	base_stats = unit_data.base_stats.duplicate() as UnitBaseStats
+	
+	# Skills. This runs before the health bar below is set up, so a passive that
+	# changes the unit's stats (more health, for example) is already counted.
+	skills = SkillComponent.new()
+	skills.name = "SkillComponent"
+	add_child(skills)
+	skills.setup(self)
 	
 	if unit_data.model_scene:
 		set_model(unit_data.model_scene)
@@ -134,6 +164,9 @@ func change_state(new_state: UnitState) -> void:
 	# A dead unit lingers during its death animation; it must never act again.
 	if current_state == UnitState.DEAD:
 		return
+	# Any other order (move, attack...) cancels a skill that has not finished.
+	if current_state == UnitState.USING_SKILL and new_state != UnitState.USING_SKILL and _skill_active:
+		_reset_skill_flags()
 	current_state = new_state
 
 func state_idle() -> void:
@@ -155,7 +188,7 @@ func state_moving() -> void:
 			move_and_slide()
 
 func state_attacking() -> void:
-	if attack_target:
+	if is_instance_valid(attack_target) and attack_target.current_state != UnitState.DEAD:
 		nav_agent.target_position = attack_target.position
 		var next_path_pos := nav_agent.get_next_path_position()
 		can_attack = false
@@ -222,10 +255,179 @@ func _steer(direction: Vector3, distance: float) -> Vector3:
 	result.y = direction.normalized().y * base_stats.movement_speed
 	return result
 
+## Queues the active skill. `target` is the unit chosen for a CHOOSE_UNIT skill and
+## `point` the aimed ground point of a CHOOSE_AREA skill; automatic skills need
+## neither. The unit walks to a chosen target if it is out of range, plays the
+## animation and applies the effect. Like attack orders, nothing happens while the
+## battle is paused. Returns false when the skill cannot be used (cooldown, mana,
+## nobody to affect...). SkillComponent's get_use_block_reason() tells why.
+func use_active_skill(target: BaseUnit = null, point: Vector3 = Vector3.ZERO) -> bool:
+	if current_state == UnitState.DEAD or skills == null or _skill_active:
+		return false
+	if not skills.can_use_active(target, point):
+		return false
+	var skill: ActiveSkillData = skills.active_skill
+	# Changing state first, so it cannot cancel the skill that is about to start.
+	change_state(UnitState.USING_SKILL)
+	skill_target = target if skill.needs_unit_choice() else null
+	skill_point = SkillTargeting.clamp_aim_point(skill, self, point)
+	_skill_active = true
+	_skill_casting = false
+	_skill_effect_done = false
+	_skill_anim_done = false
+	return true
+
+func is_using_skill() -> bool:
+	return _skill_active
+
 func state_using_skill() -> void:
-	# When you implement skills, trigger the animation with:
-	#   _play_action(&"special")
-	pass
+	if not _skill_active:
+		_end_skill()
+		return
+	# Until the effect happens, keep showing who the skill would affect.
+	if not _skill_effect_done:
+		_update_skill_highlights()
+	if _skill_casting:
+		# Standing still while the cast animation plays.
+		velocity = Vector3.ZERO
+		return
+	if paused:
+		return
+	
+	var skill: ActiveSkillData = skills.active_skill
+	if skill.needs_unit_choice():
+		if not SkillTargeting.is_valid_choice(skill, self, skill_target):
+			_end_skill()
+			return
+		if not _in_skill_range(skill_target):
+			# Walk toward the target, the same way an attack does.
+			nav_agent.target_position = skill_target.position
+			var next_path_pos := nav_agent.get_next_path_position()
+			var direction := global_position.direction_to(next_path_pos)
+			velocity = _steer(direction, global_position.distance_to(next_path_pos))
+			velocity += _turn_shift
+			move_and_slide()
+			return
+	_begin_skill_cast()
+
+# True when the target is within the skill's cast_range (measured from the edge
+# of both bodies, on the ground).
+func _in_skill_range(target: BaseUnit) -> bool:
+	var offset := target.global_position - global_position
+	offset.y = 0.0
+	var reach: float = get_body_radius() + target.get_body_radius() + skills.active_skill.cast_range
+	return offset.length() <= reach
+
+func _begin_skill_cast() -> void:
+	# Time has passed since the skill was queued, so check again.
+	if not skills.can_use_active(skill_target, skill_point):
+		_end_skill()
+		return
+	var skill: ActiveSkillData = skills.active_skill
+	_skill_casting = true
+	velocity = Vector3.ZERO
+	
+	if animator and animator.has_state(skill.animation_state):
+		_play_action(skill.animation_state)
+		# Preferred: the animation fires a "cast" event at the right moment.
+		if animator.has_event(skill.animation_state, SKILL_CAST_EVENT):
+			return
+		# Fallback for models without that event: wait a fixed delay.
+		_apply_skill_effect_after(skill.effect_delay)
+	else:
+		# No animation to wait for: the skill takes effect at once.
+		_skill_anim_done = true
+		_apply_skill_effect()
+
+# Waits `delay` seconds of battle time (not counting pauses), then applies the effect.
+func _apply_skill_effect_after(delay: float) -> void:
+	var my_serial: int = _skill_serial
+	var waited: float = 0.0
+	while waited < delay:
+		await get_tree().physics_frame
+		if not is_inside_tree() or current_state == UnitState.DEAD or my_serial != _skill_serial:
+			return
+		if not paused:
+			waited += get_physics_process_delta_time()
+	if my_serial != _skill_serial:
+		return
+	_apply_skill_effect()
+
+# The moment the skill takes effect: pays the cost, runs the skill's own code,
+# starts the cooldown.
+func _apply_skill_effect() -> void:
+	if not _skill_active or _skill_effect_done or current_state == UnitState.DEAD:
+		return
+	var skill: ActiveSkillData = skills.active_skill
+	# Who is affected is decided now, at the moment the skill fires.
+	var result: SkillTargeting.Result = SkillTargeting.resolve(skill, self, skill_target, skill_point)
+	if result.units.is_empty() and not skill.needs_area_aim():
+		# Nobody left to affect (the target died, or nobody is in range any more):
+		# nothing happens and nothing is spent. An aimed area may be empty.
+		_end_skill()
+		return
+	_skill_effect_done = true
+	_clear_skill_highlights()
+	skills.commit_active_use(result.units, result.point)
+	_try_finish_skill()
+
+# The skill is over once its effect has happened AND its animation has ended.
+func _try_finish_skill() -> void:
+	if _skill_active and _skill_effect_done and _skill_anim_done:
+		_end_skill()
+
+func _end_skill() -> void:
+	_reset_skill_flags()
+	if current_state != UnitState.USING_SKILL:
+		return
+	# Back to what the unit was doing before: keep attacking, or stand idle.
+	if is_instance_valid(attack_target) and attack_target.current_state != UnitState.DEAD:
+		change_state(UnitState.ATTACKING)
+	else:
+		change_state(UnitState.IDLE)
+
+func _reset_skill_flags() -> void:
+	_skill_active = false
+	_skill_casting = false
+	_skill_effect_done = false
+	_skill_anim_done = false
+	skill_target = null
+	_clear_skill_highlights()
+	_skill_serial += 1
+
+# --- Skill highlights: the selection ring on every unit a pending skill affects ---
+
+func _update_skill_highlights() -> void:
+	var result: SkillTargeting.Result = SkillTargeting.resolve(
+			skills.active_skill, self, skill_target, skill_point)
+	for unit in _skill_highlighted.duplicate():
+		if not is_instance_valid(unit) or not result.units.has(unit):
+			_skill_highlighted.erase(unit)
+			if is_instance_valid(unit):
+				unit.remove_skill_highlight()
+	for unit in result.units:
+		if not _skill_highlighted.has(unit):
+			_skill_highlighted.append(unit)
+			unit.add_skill_highlight()
+
+func _clear_skill_highlights() -> void:
+	for unit in _skill_highlighted:
+		if is_instance_valid(unit):
+			unit.remove_skill_highlight()
+	_skill_highlighted.clear()
+
+## Shows this unit's selection ring because a skill will affect it. Several skills
+## can mark the same unit; the ring stays until all of them let go.
+func add_skill_highlight() -> void:
+	_skill_highlight_count += 1
+	_refresh_selected_visual()
+
+func remove_skill_highlight() -> void:
+	_skill_highlight_count = maxi(_skill_highlight_count - 1, 0)
+	_refresh_selected_visual()
+
+func _refresh_selected_visual() -> void:
+	selected_mesh.visible = selected or _skill_highlight_count > 0
 
 func state_dead() -> void:
 	pass
@@ -283,6 +485,8 @@ func _on_animator_event(event: String) -> void:
 		attack_hit_pending = false
 		if current_state != UnitState.DEAD:
 			_apply_attack_hit()
+	elif event == SKILL_CAST_EVENT and _skill_casting and not _skill_effect_done:
+		_apply_skill_effect()
 
 ## Radius of this unit's body (from its model).
 func _find_legs(node: Node) -> ProceduralLegs:
@@ -330,30 +534,57 @@ func get_attack_cooldown() -> float:
 	return maxf(base_stats.attack_cooldown, 0.01)
 
 func deal_damage() -> void:
-	if is_instance_valid(attack_target):
-		var victim := attack_target
-		victim.take_damage(base_stats.attack)
-		# Only a hit that connected counts as aggression. This is what can make
-		# a neutral team turn hostile.
-		Diplomacy.report_attack(team, victim.team)
-		damage_dealt.emit()
+	if is_instance_valid(attack_target) and attack_target.current_state != UnitState.DEAD:
+		hit_unit(attack_target, base_stats.attack)
 	else:
 		find_new_random_attack_target()
 
-func take_damage(incoming_attack_stat: int) -> void:
+## Damages `victim` with an attack value of `amount` (the victim's defense is
+## subtracted). Normal attacks and skills should both use this, because it also
+## reports the aggression (which can make a neutral team turn hostile) and lets
+## passives react.
+func hit_unit(victim: BaseUnit, amount: int) -> void:
+	if not is_instance_valid(victim) or victim.current_state == UnitState.DEAD:
+		return
+	victim.take_damage(amount, self)
+	# Only a hit that connected counts as aggression.
+	Diplomacy.report_attack(team, victim.team)
+	if skills:
+		skills.notify_damage_dealt(victim, amount)
+	damage_dealt.emit()
+
+## Restores health, never above the maximum.
+func heal(amount: float) -> void:
+	if current_state == UnitState.DEAD or amount <= 0.0:
+		return
+	base_stats.current_health_points = minf(
+			base_stats.current_health_points + amount, base_stats.max_health_points)
+	health_bar.progress_bar.value = base_stats.current_health_points
+
+func take_damage(incoming_attack_stat: int, attacker: BaseUnit = null) -> void:
 	if current_state == UnitState.DEAD:
 		return
 	#print("self base stats: " + str(base_stats))
 	#print("enemy base stats: " + str(enemy_unit_target.base_stats))
-	base_stats.current_health_points -= incoming_attack_stat - base_stats.defense
+	var damage_taken_amount := incoming_attack_stat - base_stats.defense
+	base_stats.current_health_points -= damage_taken_amount
 	health_bar.progress_bar.value = base_stats.current_health_points
 	if base_stats.current_health_points > 0:
 		var can_flinch := animator != null and animator.has_state(&"hurt")
 		var mid_swing := current_action == &"attack"
+		# A skill being cast is either cancelled by the hit or, if it cannot be
+		# interrupted, finishes without the unit flinching.
+		if _skill_casting:
+			if skills.active_skill.interruptible:
+				_end_skill()
+			else:
+				can_flinch = false
 		if can_flinch and (hurt_interrupts_attack or not mid_swing):
 			if attack_hit_pending:
 				_cancel_pending_attack()
 			_play_action(&"hurt")
+	if skills:
+		skills.notify_damage_taken(attacker, damage_taken_amount)
 	damage_taken.emit()
 
 func check_unit_dead() -> void:
@@ -370,6 +601,9 @@ func check_unit_dead() -> void:
 func _on_death_started() -> void:
 	# Dead units must not be picked as targets while the death animation plays.
 	remove_from_group(Teams.group_name(team))
+	_reset_skill_flags()
+	if skills:
+		skills.notify_death()
 	velocity = Vector3.ZERO
 	can_attack = false
 	set_selected_false()
@@ -445,11 +679,11 @@ func resume() -> void:
 
 func set_selected_true() -> void:
 	selected = true
-	selected_mesh.visible = true
+	_refresh_selected_visual()
 
 func set_selected_false() -> void:
 	selected = false
-	selected_mesh.visible = false
+	_refresh_selected_visual()
 
 # --- Model -------------------------------------------------------------------
 
@@ -558,6 +792,9 @@ func _play_action(state: StringName, speed: float = 1.0) -> void:
 
 func _on_action_finished(state: StringName) -> void:
 	action_playing = false
+	if _skill_active and _skill_casting and state == skills.active_skill.animation_state:
+		_skill_anim_done = true
+		_try_finish_skill()
 	current_action = &""
 	if state == &"attack" and attack_hit_pending \
 			and animator and animator.has_event(&"attack", "hit"):

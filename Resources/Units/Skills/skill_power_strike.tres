@@ -1,0 +1,7 @@
+[gd_resource type="Resource" script_class="SkillPowerStrike" format=3 uid="uid://bdm0gn2waqs18"]
+
+[ext_resource type="Script" uid="uid://ncn2n8ekejj0" path="res://Scripts/Units/Skills/skill_power_strike.gd" id="1_yun3v"]
+
+[resource]
+script = ExtResource("1_yun3v")
+metadata/_custom_type_script = "uid://ncn2n8ekejj0"

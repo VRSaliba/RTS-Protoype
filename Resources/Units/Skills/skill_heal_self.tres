@@ -1,0 +1,7 @@
+[gd_resource type="Resource" script_class="SkillHealSelf" format=3 uid="uid://d0fehx3qfvucx"]
+
+[ext_resource type="Script" uid="uid://xr3cfq0g8dgo" path="res://Scripts/Units/Skills/skill_heal_self.gd" id="1_fvgsu"]
+
+[resource]
+script = ExtResource("1_fvgsu")
+metadata/_custom_type_script = "uid://xr3cfq0g8dgo"

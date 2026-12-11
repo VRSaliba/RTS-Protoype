@@ -220,51 +220,34 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.5987725, 0.80426407, 5.3452
 unit_data = ExtResource("3_5f3p6")
 team = 0
 
-[node name="Ai Unit" parent="." unique_id=562399450 instance=ExtResource("2_sk5k4")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5.5535846, 0.8042636, 6.4581594)
-detects_threats = true
-threat_radius = 8.0
-warning_time = 2.0
-unit_data = ExtResource("5_xgxfi")
-team = 1
-
 [node name="Ai Unit2" parent="." unique_id=384499397 instance=ExtResource("2_sk5k4")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.2259803, 0.8042636, -7.852749)
-detects_threats = true
-threat_radius = 8.0
-warning_time = 2.0
+warning_time = 5.0
 unit_data = ExtResource("5_xgxfi")
 team = 2
 
 [node name="Ai Unit3" parent="." unique_id=1345342503 instance=ExtResource("2_sk5k4")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5.980723, 0.80426455, -7.4199038)
-detects_threats = true
-threat_radius = 8.0
-warning_time = 2.0
+warning_time = 5.0
 unit_data = ExtResource("5_xgxfi")
 team = 2
 
 [node name="Ai Unit5" parent="." unique_id=1335974532 instance=ExtResource("2_sk5k4")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.7034693, 0.80426455, -7.4199038)
-detects_threats = true
-threat_radius = 8.0
-warning_time = 2.0
+warning_time = 5.0
 unit_data = ExtResource("5_xgxfi")
 team = 2
 
 [node name="Ai Unit6" parent="." unique_id=1419797625 instance=ExtResource("2_sk5k4")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.7034693, 0.80426455, -4.0878124)
-detects_threats = true
-threat_radius = 8.0
-warning_time = 2.0
+threat_radius = 4.0
+warning_time = 5.0
 unit_data = ExtResource("5_xgxfi")
 team = 2
 
 [node name="Ai Unit4" parent="." unique_id=1150206210 instance=ExtResource("2_sk5k4")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 32.161064, 0.8042636, 0.09794569)
-detects_threats = true
-threat_radius = 8.0
-warning_time = 2.0
+warning_time = 5.0
 unit_data = ExtResource("5_xgxfi")
 team = 2
 aggro_radius = 15.0

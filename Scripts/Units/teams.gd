@@ -16,6 +16,11 @@ enum Id { PLAYER, ALLY, NEUTRAL, ENEMY }
 ## ALLIED:  friendly, never attacks them.
 enum Stance { HOSTILE, NEUTRAL, ALLIED }
 
+## Why a team was provoked.
+## ATTACK: one of its units was hit.
+## THREAT: someone stood too close to one of its units for too long.
+enum Provocation { ATTACK, THREAT }
+
 ## Name of the scene-tree group every unit of this team belongs to,
 ## e.g. "team_player", "team_enemy".
 static func group_name(team: Id) -> StringName:

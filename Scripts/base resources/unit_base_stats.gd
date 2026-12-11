@@ -3,7 +3,12 @@ class_name UnitBaseStats
 
 @export var max_health_points: float
 @export var current_health_points: float
+## The unit's CURRENT mana. It is spent by skills and refilled by mana_regen.
 @export var mana_points: float
+## The most mana the unit can hold. Leave it at 0 to use the starting
+## mana_points as the maximum.
+@export var max_mana_points: float
+## Mana regained per second.
 @export var mana_regen: float
 @export var movement_speed: float
 ## Seconds the unit must wait after a hit connects before it can attack again.
@@ -12,6 +17,7 @@ class_name UnitBaseStats
 @export var attack_speed: float = 1.0
 @export var attack: int
 @export var defense: int
+## Fraction taken off skill cooldowns (0.2 = 20% shorter, capped at 0.9).
 @export var skill_cooldown_reduction: float
 
 @export_group("Movement")

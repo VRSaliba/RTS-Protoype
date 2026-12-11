@@ -5,4 +5,9 @@ extends Resource
 @export var icon: Texture2D
 @export var model_scene: PackedScene
 @export var base_stats: UnitBaseStats
-@export var skills: Array[SkillData]
+
+@export_group("Skills")
+## Used with the Skill button.
+@export var active_skill: ActiveSkillData
+## Always on.
+@export var passive_skill: PassiveSkillData

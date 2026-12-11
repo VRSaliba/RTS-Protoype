@@ -17,6 +17,11 @@ extends Node
 ## Units listen to this to pick new targets, drop old ones and refresh detection.
 signal relations_changed
 
+## Emitted once for every team that has just turned hostile because it was
+## provoked (not when an existing grudge is merely refreshed). Every unit of
+## `provoked_team` can react to it, not only the one that was hit or threatened.
+signal team_provoked(provoked_team: Teams.Id, aggressor_team: Teams.Id, reason: Teams.Provocation)
+
 const H := Teams.Stance.HOSTILE
 const N := Teams.Stance.NEUTRAL
 const A := Teams.Stance.ALLIED
@@ -47,6 +52,11 @@ var hit_memory_time: float = 10.0
 ## Diplomacy.threat_detection_enabled = true
 ## (Individual units can also opt out, see AIUnit.detects_threats.)
 var threat_detection_enabled: bool = false
+## Which teams' units take part in threat detection (when the switch above is
+## on). Enemy units are provoked by neutral units that come too close, and
+## neutral units by anyone who is not their ally. Add or remove teams at any time,
+## for example: Diplomacy.threat_detecting_teams.erase(Teams.Id.ENEMY)
+var threat_detecting_teams: Array[Teams.Id] = [Teams.Id.NEUTRAL, Teams.Id.ENEMY]
 
 ## Set this from the battle level in pause_game()/unpause_game(), so that grudge
 ## timers do not run while the battle is paused.
@@ -114,7 +124,7 @@ func report_attack(attacker_team: Teams.Id, victim_team: Teams.Id) -> void:
 	var key := _key(victim_team, attacker_team)
 	# Already at war: every new hit keeps the grudge fresh.
 	if _grudges.has(key):
-		_provoke(victim_team, attacker_team)
+		_provoke(victim_team, attacker_team, Teams.Provocation.ATTACK)
 		return
 	
 	var entry: Array = _hit_log.get(key, [0, _game_time])
@@ -125,7 +135,7 @@ func report_attack(attacker_team: Teams.Id, victim_team: Teams.Id) -> void:
 	_hit_log[key] = entry
 	
 	if int(entry[0]) >= provoke_hit_threshold:
-		_provoke(victim_team, attacker_team)
+		_provoke(victim_team, attacker_team, Teams.Provocation.ATTACK)
 
 ## Call this when `threat_team` does something threatening to `victim_team`
 ## without hitting it (for example walking into a neutral's warning radius).
@@ -133,7 +143,7 @@ func report_attack(attacker_team: Teams.Id, victim_team: Teams.Id) -> void:
 func report_threat(threat_team: Teams.Id, victim_team: Teams.Id) -> void:
 	if BASE[victim_team][threat_team] != Teams.Stance.NEUTRAL:
 		return
-	_provoke(victim_team, threat_team)
+	_provoke(victim_team, threat_team, Teams.Provocation.THREAT)
 
 ## Wipes every grudge and hit. Call it at the start of each battle, because
 ## autoloads survive scene changes.
@@ -147,10 +157,12 @@ func reset() -> void:
 
 # --- Internals ---------------------------------------------------------------
 
-func _provoke(victim_team: Teams.Id, aggressor_team: Teams.Id) -> void:
+func _provoke(victim_team: Teams.Id, aggressor_team: Teams.Id, reason: Teams.Provocation) -> void:
 	var changed := false
+	var provoked_teams: Array[Teams.Id] = []
 	var ends_at := _game_time + calm_down_time
 	for victim: Teams.Id in bloc_of(victim_team):
+		var victim_changed := false
 		for aggressor: Teams.Id in bloc_of(aggressor_team):
 			# Teams that are already allied (or the same team) never fight.
 			if BASE[victim][aggressor] == Teams.Stance.ALLIED:
@@ -163,10 +175,15 @@ func _provoke(victim_team: Teams.Id, aggressor_team: Teams.Id) -> void:
 				var key := _key(pair[0], pair[1])
 				if not _grudges.has(key):
 					changed = true
+					victim_changed = true
 				_grudges[key] = ends_at
+		if victim_changed:
+			provoked_teams.append(victim)
 	_hit_log.erase(_key(victim_team, aggressor_team))
 	if changed:
 		relations_changed.emit()
+		for provoked_team in provoked_teams:
+			team_provoked.emit(provoked_team, aggressor_team, reason)
 
 func _expire_grudges() -> void:
 	var expired: Array = []

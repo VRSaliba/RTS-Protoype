@@ -3,7 +3,7 @@
 [ext_resource type="PackedScene" uid="uid://p34l07qi7va1" path="res://Scenes/Units/base_unit.tscn" id="1_3hdac"]
 [ext_resource type="Script" uid="uid://cbb0t3l7hv4jv" path="res://Scripts/Units/ai_unit.gd" id="2_njici"]
 
-[sub_resource type="ViewportTexture" id="ViewportTexture_l573w"]
+[sub_resource type="ViewportTexture" id="ViewportTexture_3hdac"]
 viewport_path = NodePath("SubViewport")
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_ring"]
@@ -12,9 +12,28 @@ albedo_color = Color(0.65707064, 0, 0.07196129, 1)
 [node name="Ai Unit" unique_id=562399450 instance=ExtResource("1_3hdac")]
 script = ExtResource("2_njici")
 scan_interval = 0.5
+detects_threats = true
+threat_radius = 8.0
+warning_time = 2.0
+show_warning_icon = true
+warning_icon_texture = null
+warning_icon_height = 1.8
+warning_icon_scale = 1.0
+warning_color_start = Color(1, 0.8, 0.1, 1)
+warning_color_end = Color(1, 0.1, 0.1, 1)
+trigger_jump_height = 0.4
+trigger_jump_duration = 0.25
+trigger_icon_linger = 0.7
+alert_on_attack = false
+show_threat_zone = true
+neutral_zone_ring_color = Color(0.3, 0.85, 1, 1)
+enemy_zone_ring_color = Color(1, 0.25, 0.2, 1)
+zone_fill_alpha = 0.15
+zone_ring_width = 0.15
+zone_height_offset = -0.65
 
 [node name="Health Bar" parent="." index="3" unique_id=1307685597]
-texture = SubResource("ViewportTexture_l573w")
+texture = SubResource("ViewportTexture_3hdac")
 
 [node name="Selected Mesh" parent="." index="4" unique_id=1465411022]
 surface_material_override/0 = SubResource("StandardMaterial3D_ring")
