@@ -16,6 +16,8 @@ class_name UnitBaseStats
 ## How fast the attack animation plays (1.0 = normal). Does not change the cooldown.
 @export var attack_speed: float = 1.0
 @export var attack: int
+## Reduces damage taken: damage = attack * 100 / (defense + 100).
+## 0 = full damage, 100 = half, 300 = a quarter. Below 0 counts as 0.
 @export var defense: int
 ## Fraction taken off skill cooldowns (0.2 = 20% shorter, capped at 0.9).
 @export var skill_cooldown_reduction: float

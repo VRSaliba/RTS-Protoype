@@ -7,9 +7,6 @@ const ActionSelectedEnum = preload("uid://nf7pc7tlapya")
 @onready var turn_timer: Timer = $Timer
 var turn_duration: float = 5.0
 
-@onready var player_units_node: Node = $"Player Units"
-@onready var enemy_units_node: Node = $"Enemy Units"
-
 @onready var camera_origin: Node3D = $"Camera Position"
 
 @onready var tween_node: Tween

@@ -125,7 +125,7 @@ func notify_damage_dealt(victim: BaseUnit, amount: int) -> void:
 	if passive_skill:
 		passive_skill.on_damage_dealt(unit, victim, amount)
 
-func notify_damage_taken(attacker: BaseUnit, amount: int) -> void:
+func notify_damage_taken(attacker: BaseUnit, amount: float) -> void:
 	if passive_skill:
 		passive_skill.on_damage_taken(unit, attacker, amount)
 

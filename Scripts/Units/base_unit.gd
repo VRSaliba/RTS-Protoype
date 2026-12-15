@@ -605,10 +605,10 @@ func deal_damage() -> void:
 	else:
 		find_new_random_attack_target()
 
-## Damages `victim` with an attack value of `amount` (the victim's defense is
-## subtracted). Normal attacks and skills should both use this, because it also
-## reports the aggression (which can make a neutral team turn hostile) and lets
-## passives react.
+## Damages `victim` with an attack value of `amount` (the victim's defense
+## reduces it, see take_damage). Normal attacks and skills should both use this,
+## because it also reports the aggression (which can make a neutral team turn
+## hostile) and lets passives react.
 func hit_unit(victim: BaseUnit, amount: int) -> void:
 	if not is_instance_valid(victim) or victim.current_state == UnitState.DEAD:
 		return
@@ -632,7 +632,10 @@ func take_damage(incoming_attack_stat: int, attacker: BaseUnit = null) -> void:
 		return
 	#print("self base stats: " + str(base_stats))
 	#print("enemy base stats: " + str(enemy_unit_target.base_stats))
-	var damage_taken_amount := incoming_attack_stat - base_stats.defense
+	# Every point of defense counts for less than the one before: 0 takes full
+	# damage, 100 takes half, 300 a quarter. Damage is never negative.
+	var defense := maxf(base_stats.defense, 0.0)
+	var damage_taken_amount := maxf(incoming_attack_stat * 100.0 / (defense + 100.0), 0.0)
 	base_stats.current_health_points -= damage_taken_amount
 	health_bar.progress_bar.value = base_stats.current_health_points
 	if base_stats.current_health_points > 0:
@@ -684,8 +687,14 @@ func free_after_death() -> void:
 		await death_animation_finished
 		if not is_inside_tree():
 			return
-	if corpse_linger_time > 0.0:
-		await get_tree().create_timer(corpse_linger_time).timeout
+	# Time only counts while the battle is not paused.
+	var waited: float = 0.0
+	while waited < corpse_linger_time:
+		await get_tree().physics_frame
+		if not is_inside_tree():
+			return
+		if not paused:
+			waited += get_physics_process_delta_time()
 	queue_free()
 
 func on_attack_cooldown_timer_timeout() -> void:
@@ -735,11 +744,13 @@ func _on_relations_changed() -> void:
 func pause() -> void:
 	paused = true
 	velocity = Vector3.ZERO
+	attack_cooldown_timer.paused = true
 	if animator:
 		animator.set_paused(true)
 
 func resume() -> void:
 	paused = false
+	attack_cooldown_timer.paused = false
 	if animator:
 		animator.set_paused(false)
 

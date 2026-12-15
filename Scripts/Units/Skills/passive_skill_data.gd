@@ -22,7 +22,7 @@ func on_damage_dealt(_unit: BaseUnit, _victim: BaseUnit, _amount: int) -> void:
 
 ## The unit was damaged. `attacker` can be null. `amount` is the damage taken
 ## after defense.
-func on_damage_taken(_unit: BaseUnit, _attacker: BaseUnit, _amount: int) -> void:
+func on_damage_taken(_unit: BaseUnit, _attacker: BaseUnit, _amount: float) -> void:
 	pass
 
 ## The unit just died.
