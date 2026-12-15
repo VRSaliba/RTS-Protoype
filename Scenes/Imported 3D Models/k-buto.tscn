@@ -103,7 +103,7 @@ script = ExtResource("2_riey3")
 radius = 0.7
 height = 1.4
 
-[node name="Plane" parent="." index="1" unique_id=417525301]
+[node name="Plane" parent="." index="1" unique_id=1807191638]
 visible = false
 
 [node name="ModelAnimator" type="Node" parent="." index="3" unique_id=1046947680]

@@ -28,6 +28,10 @@ class_name BaseUnit
 ## How far this unit looks for hostile targets when it picks a new one, in
 ## meters. 0 means the whole map (the old behaviour).
 @export var aggro_radius: float = 0.0
+## Walk around other units instead of into them. It uses the unit's
+## NavigationAgent3D avoidance: its radius, max neighbors, neighbor distance and
+## time horizon settings tune how it behaves.
+@export var avoid_other_units: bool = true
 
 enum UnitState {IDLE, MOVING, ATTACKING, USING_SKILL, DEAD}
 var current_state: UnitState = UnitState.IDLE
@@ -50,6 +54,16 @@ var current_model: UnitModel
 # Extra velocity this frame that makes the unit turn around the middle of its
 # feet instead of around its own origin.
 var _turn_shift: Vector3 = Vector3.ZERO
+
+# --- Avoiding other units ----------------------------------------------------
+# Units that are moving give way to units that are standing still.
+const AVOIDANCE_PRIORITY_MOVING: float = 0.5
+const AVOIDANCE_PRIORITY_STANDING: float = 1.0
+# A state asked to move during this physics frame.
+var _moved_this_frame: bool = false
+# A desired velocity was sent to the avoidance and its safe velocity is awaited.
+var _avoidance_pending: bool = false
+var _avoidance_turn_shift: Vector3 = Vector3.ZERO
 var legs: ProceduralLegs  # the model's leg stepping, if it has any
 # Time spent standing idle, and when the next look-around is due.
 var _idle_time: float = 0.0
@@ -95,7 +109,9 @@ const SKILL_CAST_EVENT: String = "cast"
 const RING_BASE_RADIUS: float = 0.4
 
 func _ready() -> void:
-	# adjust movement to avoid other units
+	# Movement avoids other units: the avoidance result comes back through this signal.
+	nav_agent.avoidance_enabled = avoid_other_units
+	nav_agent.velocity_computed.connect(_on_avoidance_velocity_computed)
 	attack_cooldown_timer.timeout.connect(on_attack_cooldown_timer_timeout)
 	damage_taken.connect(check_unit_dead)
 	Diplomacy.relations_changed.connect(_on_relations_changed)
@@ -129,12 +145,16 @@ func _ready() -> void:
 func _physics_process(_delta: float) -> void:
 	health_bar.state_label.text = UnitState.find_key(current_state)
 	is_turning = false
+	_moved_this_frame = false
 	match current_state:
 		UnitState.IDLE: state_idle()
 		UnitState.MOVING: state_moving()
 		UnitState.ATTACKING: state_attacking()
 		UnitState.USING_SKILL: state_using_skill()
 		UnitState.DEAD: state_dead()
+	# Nobody asked to move: tell the avoidance this unit is standing still.
+	if not _moved_this_frame:
+		_report_standing()
 	_update_idle_look(get_physics_process_delta_time())
 	_update_animation()
 
@@ -184,8 +204,7 @@ func state_moving() -> void:
 				clear_move_target()
 				velocity = Vector3.ZERO
 			
-			velocity += _turn_shift
-			move_and_slide()
+			_move_with_avoidance()
 
 func state_attacking() -> void:
 	if is_instance_valid(attack_target) and attack_target.current_state != UnitState.DEAD:
@@ -201,12 +220,60 @@ func state_attacking() -> void:
 					can_attack = true
 				velocity = Vector3.ZERO
 			
-			velocity += _turn_shift
-			move_and_slide()
+			_move_with_avoidance()
 	else:
 		find_new_random_attack_target()
 	if can_attack:
 		attack()
+
+## Moves the unit with the velocity a state has just worked out (in `velocity`).
+## With avoidance on, that velocity is only what the unit WANTS: it is sent to the
+## NavigationAgent3D, and the corrected "safe" velocity that comes back in
+## _on_avoidance_velocity_computed() is what actually moves the unit.
+func _move_with_avoidance() -> void:
+	_moved_this_frame = true
+	if not nav_agent.avoidance_enabled or current_state == UnitState.DEAD:
+		velocity += _turn_shift
+		move_and_slide()
+		return
+	var desired := velocity
+	if desired.length() < 0.05:
+		# Standing still, or turning on the spot: nobody pushes this unit around.
+		_report_standing()
+		velocity = _turn_shift
+		move_and_slide()
+		return
+	_avoidance_pending = true
+	_avoidance_turn_shift = _turn_shift
+	nav_agent.avoidance_priority = AVOIDANCE_PRIORITY_MOVING
+	nav_agent.max_speed = maxf(base_stats.movement_speed, 0.1)
+	nav_agent.velocity = desired
+
+## A unit that is not walking still has to tell the avoidance where it is
+## (velocity zero), so walking units go around it. It also gets the highest
+## priority, so the others give way to it.
+func _report_standing() -> void:
+	_avoidance_pending = false
+	if nav_agent.avoidance_enabled and current_state != UnitState.DEAD:
+		nav_agent.avoidance_priority = AVOIDANCE_PRIORITY_STANDING
+		nav_agent.velocity = Vector3.ZERO
+
+## The avoidance has worked out a velocity that steers clear of the other units.
+## The unit keeps FACING the way _steer turned it (toward its path), so when the
+## safe velocity points somewhere else the unit sidesteps while still looking at
+## where it is going, instead of turning to walk that way.
+func _on_avoidance_velocity_computed(safe_velocity: Vector3) -> void:
+	if not _avoidance_pending or current_state == UnitState.DEAD:
+		return
+	_avoidance_pending = false
+	if paused:
+		return
+	# Dodging never makes the unit faster than its normal walking speed.
+	var flat := Vector3(safe_velocity.x, 0.0, safe_velocity.z)
+	if flat.length() > base_stats.movement_speed:
+		flat = flat.normalized() * base_stats.movement_speed
+	velocity = Vector3(flat.x, safe_velocity.y, flat.z) + _avoidance_turn_shift
+	move_and_slide()
 
 ## Turns the unit toward `direction` at the stat turn_speed and returns the velocity to
 ## move with. The unit moves the way it is FACING, so it curves through corners
@@ -305,8 +372,7 @@ func state_using_skill() -> void:
 			var next_path_pos := nav_agent.get_next_path_position()
 			var direction := global_position.direction_to(next_path_pos)
 			velocity = _steer(direction, global_position.distance_to(next_path_pos))
-			velocity += _turn_shift
-			move_and_slide()
+			_move_with_avoidance()
 			return
 	_begin_skill_cast()
 
@@ -739,6 +805,7 @@ func _fit_to_model(model: UnitModel) -> void:
 	model_holder.position.y = -half_height
 	
 	nav_agent.radius = model.radius
+	nav_agent.height = model.height
 	health_bar.position.y = half_height + model.health_bar_gap
 	_fit_ring(selected_mesh, model)
 

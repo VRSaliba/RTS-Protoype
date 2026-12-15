@@ -4,4 +4,5 @@
 
 [resource]
 script = ExtResource("1_yun3v")
+target_mode = 0
 metadata/_custom_type_script = "uid://ncn2n8ekejj0"
