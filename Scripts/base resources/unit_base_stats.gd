@@ -28,11 +28,17 @@ class_name UnitBaseStats
 ## If the unit has to turn by this many degrees or more to face where it is
 ## going, it turns on the spot first. Below it, the unit moves while turning.
 @export_range(0.0, 180.0) var turn_in_place_angle: float = 90.0
+## Once it turns on the spot, the unit starts walking when its path is this close to
+## straight ahead, in degrees. Keep it below Turn In Place Angle.
+@export_range(0.0, 180.0) var turn_in_place_end_angle: float = 20.0
 ## Movement speed while turning, as a fraction of normal speed. It scales from
 ## 1.0 (facing the right way) down to this value (right at turn_in_place_angle).
 @export_range(0.0, 1.0) var min_turn_move_ratio: float = 0.5
 
 @export_group("Combat")
+## Ranged units stop and attack as soon as their target is in range. Melee units (off)
+## each take a spot of their own around the target.
+@export var is_ranged: bool = false
 ## How far past touching (the two body radii) the unit can still strike.
 @export var attack_range_margin: float = 0.6
 ## FALLBACK only: used when the attack animation has no "hit" event.

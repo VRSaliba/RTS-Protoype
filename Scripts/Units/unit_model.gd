@@ -29,16 +29,6 @@ extends Node3D
 func _ready() -> void:
 	rotation_degrees.y += yaw_offset_degrees
 	if animator == null:
-		animator = _find_animator(self)
+		animator = find_children("*", "ModelAnimator", true, false).pop_front()
 	if animator == null:
 		push_warning("UnitModel '%s' has no ModelAnimator." % name)
-
-
-func _find_animator(node: Node) -> ModelAnimator:
-	for child in node.get_children():
-		if child is ModelAnimator:
-			return child
-		var found := _find_animator(child)
-		if found:
-			return found
-	return null

@@ -158,11 +158,9 @@ func reset() -> void:
 # --- Internals ---------------------------------------------------------------
 
 func _provoke(victim_team: Teams.Id, aggressor_team: Teams.Id, reason: Teams.Provocation) -> void:
-	var changed := false
 	var provoked_teams: Array[Teams.Id] = []
 	var ends_at := _game_time + calm_down_time
 	for victim: Teams.Id in bloc_of(victim_team):
-		var victim_changed := false
 		for aggressor: Teams.Id in bloc_of(aggressor_team):
 			# Teams that are already allied (or the same team) never fight.
 			if BASE[victim][aggressor] == Teams.Stance.ALLIED:
@@ -173,28 +171,24 @@ func _provoke(victim_team: Teams.Id, aggressor_team: Teams.Id, reason: Teams.Pro
 				if BASE[pair[0]][pair[1]] == Teams.Stance.HOSTILE:
 					continue
 				var key := _key(pair[0], pair[1])
-				if not _grudges.has(key):
-					changed = true
-					victim_changed = true
+				if not _grudges.has(key) and not provoked_teams.has(victim):
+					provoked_teams.append(victim)
 				_grudges[key] = ends_at
-		if victim_changed:
-			provoked_teams.append(victim)
 	_hit_log.erase(_key(victim_team, aggressor_team))
-	if changed:
-		relations_changed.emit()
-		for provoked_team in provoked_teams:
-			team_provoked.emit(provoked_team, aggressor_team, reason)
+	if provoked_teams.is_empty():
+		return
+	relations_changed.emit()
+	for provoked_team in provoked_teams:
+		team_provoked.emit(provoked_team, aggressor_team, reason)
 
 func _expire_grudges() -> void:
-	var expired: Array = []
-	for key: int in _grudges:
-		if _game_time >= float(_grudges[key]):
-			expired.append(key)
-	if expired.is_empty():
-		return
-	for key: int in expired:
-		_grudges.erase(key)
-	relations_changed.emit()
+	var changed := false
+	for key: int in _grudges.keys():
+		if _game_time >= _grudges[key]:
+			_grudges.erase(key)
+			changed = true
+	if changed:
+		relations_changed.emit()
 
 func _key(from: Teams.Id, to: Teams.Id) -> int:
 	return int(from) * 10 + int(to)

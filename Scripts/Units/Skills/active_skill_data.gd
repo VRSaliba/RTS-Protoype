@@ -3,18 +3,14 @@ class_name ActiveSkillData
 extends SkillData
 ## A skill the player uses with the Skill button.
 ##
-## To make a new skill: create a script that `extends ActiveSkillData`, give it a
-## class_name, and override execute(). Then create a .tres of it (FileSystem >
-## right click > New Resource), fill in the numbers and drop it in a UnitData's
-## "Active Skill" slot. Put @tool on the first line of your script too, so the
-## inspector can hide the settings that do not apply to the chosen target mode.
-##
-## Every unit works with its OWN COPY of its skill, so a skill script may keep
-## its own variables (counters and so on) without affecting other units.
+## To make a new skill: FileSystem > right click > Create New > Resource >
+## ActiveSkillData. Choose how it is targeted, add what it does to its Effects list, and
+## drop it in a UnitData's "Active Skill" slot. No code is needed. For something no effect
+## can do yet, make a new kind of effect (see SkillEffect).
 ##
 ## "Ally" means any unit allied with the caster: its own team, and teams allied
-## with it (for the player: the Ally team). "Enemy" means any attackable unit,
-## hostile or neutral. Using a skill on a neutral can provoke it, like attacking.
+## with it (for the player: the Ally team). "Enemy" in the targeting settings means any
+## attackable unit, hostile or neutral. Each effect then decides who it really affects.
 
 ## How the skill gets its targets.
 ## CHOOSE_UNIT: the player picks one unit, like with the attack button.
@@ -49,11 +45,18 @@ enum AreaShape { CIRCLE, CONE, RECTANGLE }
 @export var auto_order: AutoOrder = AutoOrder.CLOSEST
 ## AUTO_UNITS only: how many units are picked (1 = a single target).
 @export_range(1, 20, 1, "or_greater") var auto_count: int = 1
-## Only units within this distance of the caster are considered (measured from
-## the edge of both bodies, in meters). 0 = no limit.
-@export var auto_range: float = 0.0
 
-@export_group("Area")
+@export_group("Range")
+## Off: the skill reaches any distance.
+@export_custom(PROPERTY_HINT_GROUP_ENABLE, "") var has_range: bool = true
+## How far the skill reaches, in meters.
+## CHOOSE_UNIT: measured between the edges of both bodies. Farther away, the unit walks
+## toward its target first.
+## CHOOSE_AREA with a CIRCLE: the farthest the player can aim from the caster.
+## Automatic modes: only units this close are picked (edge to edge).
+@export_range(0.0, 50.0, 0.1, "or_greater", "suffix:m") var cast_range: float = 3.0
+
+@export_group("Size")
 @export var area_shape: AreaShape = AreaShape.CIRCLE:
 	set(value):
 		area_shape = value
@@ -68,37 +71,37 @@ enum AreaShape { CIRCLE, CONE, RECTANGLE }
 ## RECTANGLE: the full width.
 @export var area_width: float = 2.0
 
-@export_group("Affects (areas)")
-## Which units inside an area are affected.
-@export var affects_self: bool = false
-## Allied units other than the caster (own team and allied teams).
-@export var affects_allies: bool = false
-@export var affects_enemies: bool = true
-
-@export_group("Use")
-## Seconds before the skill can be used again. It starts when the effect happens.
+@export_group("Cooldown")
+## Off: the skill can be used again right away.
+@export_custom(PROPERTY_HINT_GROUP_ENABLE, "") var has_cooldown: bool = true
+## Seconds before the skill can be used again. It starts when the effects happen.
 ## The unit's skill_cooldown_reduction stat makes it shorter.
-@export var cooldown: float = 5.0
+@export_range(0.0, 120.0, 0.1, "or_greater", "suffix:s") var cooldown: float = 5.0
+
+@export_group("Cost")
+## Off: the skill is free.
+@export_custom(PROPERTY_HINT_GROUP_ENABLE, "") var has_cost: bool = false
 ## Mana the skill costs. It is taken from the unit's mana_points (a unit stat) when
 ## the skill takes effect, and the skill can only be used while the unit has at
 ## least this much.
-@export var mana_cost: float = 0.0
-## CHOOSE_UNIT: how far the chosen unit may be, from the edge of both bodies, in
-## meters. Farther away, the unit walks toward it first.
-## CHOOSE_AREA with a CIRCLE: the farthest the player can aim from the caster.
-@export var cast_range: float = 3.0
+@export var mana_cost: float = 10.0
 
 @export_group("Animation")
 ## Animation state played on the model. It must be a key in that model's
 ## ModelAnimator animation_map (for example "special").
 @export var animation_state: StringName = &"special"
-## The effect happens when the animation fires an event named "cast". Models
+## The effects happen when the animation fires an event named "cast". Models
 ## whose animation has no such event use this delay instead, in seconds after
-## the animation starts. With no animation at all the effect is instant.
+## the animation starts. With no animation at all the effects are instant.
 @export var effect_delay: float = 0.4
 ## If true, taking damage while casting cancels the skill (no effect, no cost,
 ## no cooldown). Otherwise the unit finishes casting and does not flinch.
 @export var interruptible: bool = false
+
+@export_group("")
+## What the skill does, in this order. Every effect has its own strength, duration,
+## chance, and choice of who it affects.
+@export var effects: Array[SkillEffect]
 
 # --- Helpers -----------------------------------------------------------------
 
@@ -113,8 +116,44 @@ func needs_unit_choice() -> bool:
 func needs_area_aim() -> bool:
 	return target_mode == TargetMode.CHOOSE_AREA
 
-## Hides the settings that do not apply to the chosen target mode. (Needs @tool
-## on this script and on the skill scripts that extend it.)
+## How far the skill reaches, in meters (infinite when its range is off).
+func get_range() -> float:
+	return cast_range if has_range else INF
+
+func get_cooldown() -> float:
+	return cooldown if has_cooldown else 0.0
+
+func get_mana_cost() -> float:
+	return mana_cost if has_cost else 0.0
+
+## Whether any effect is for `unit` when the skill targets it.
+func can_affect(caster: BaseUnit, unit: BaseUnit) -> bool:
+	return effects.any(func(effect: SkillEffect) -> bool: return effect.is_for(caster, unit))
+
+## Everyone the effects would be applied to if the skill hit `targets`.
+func get_affected_units(caster: BaseUnit, targets: Array[BaseUnit]) -> Array[BaseUnit]:
+	var result: Array[BaseUnit] = []
+	for effect in effects:
+		for unit in effect.get_affected_units(caster, targets):
+			if not result.has(unit):
+				result.append(unit)
+	return result
+
+## Whether at least one effect would do something. An aimed area may hit nobody.
+func is_useful(caster: BaseUnit, targets: Array[BaseUnit]) -> bool:
+	if get_affected_units(caster, targets).is_empty():
+		return needs_area_aim()
+	for effect in effects:
+		if effect.get_affected_units(caster, targets).any(effect.is_useful_for):
+			return true
+	return false
+
+## Applies every effect to the units it is for.
+func execute(caster: BaseUnit, targets: Array[BaseUnit]) -> void:
+	for effect in effects:
+		effect.apply(caster, targets)
+
+## Hides the settings that do not apply to the chosen target mode.
 func _validate_property(property: Dictionary) -> void:
 	var automatic: bool = target_mode == TargetMode.AUTO_UNITS or target_mode == TargetMode.AUTO_AREA
 	var hide: bool = false
@@ -123,11 +162,15 @@ func _validate_property(property: Dictionary) -> void:
 			hide = target_mode != TargetMode.CHOOSE_UNIT
 		"auto_side":
 			hide = not automatic
-		"auto_order", "auto_range":
+		"auto_order":
 			hide = not automatic or auto_side == AutoSide.SELF
 		"auto_count":
 			hide = target_mode != TargetMode.AUTO_UNITS or auto_side == AutoSide.SELF
-		"area_shape", "affects_self", "affects_allies", "affects_enemies":
+		"has_range", "cast_range":
+			# Cones and rectangles start at the caster, so only their size matters.
+			hide = (automatic and auto_side == AutoSide.SELF) \
+					or (target_mode == TargetMode.CHOOSE_AREA and area_shape != AreaShape.CIRCLE)
+		"area_shape":
 			hide = not is_area()
 		"area_radius":
 			hide = not is_area() or area_shape != AreaShape.CIRCLE
@@ -137,25 +180,5 @@ func _validate_property(property: Dictionary) -> void:
 			hide = not is_area() or area_shape != AreaShape.CONE
 		"area_width":
 			hide = not is_area() or area_shape != AreaShape.RECTANGLE
-		"cast_range":
-			hide = not (target_mode == TargetMode.CHOOSE_UNIT \
-					or (target_mode == TargetMode.CHOOSE_AREA and area_shape == AreaShape.CIRCLE))
 	if hide:
 		property.usage = PROPERTY_USAGE_NO_EDITOR
-
-# --- Override these in your skill --------------------------------------------
-
-## OVERRIDE for extra conditions (for example "only if someone is hurt").
-## Cooldown, mana and having targets are already checked before this.
-## `targets` are the units the skill would affect right now. It is empty before
-## the player has chosen or aimed in the CHOOSE modes.
-func can_use(_caster: BaseUnit, _targets: Array[BaseUnit]) -> bool:
-	return true
-
-## OVERRIDE: what the skill does, to every unit in `targets`. `point` is the
-## center of the effect on the ground: the aimed point, the picked unit's
-## position, or the caster's position.
-## Useful helpers on the caster: caster.hit_unit(victim, damage) to hurt someone
-## (it also counts as aggression, so it can provoke neutrals) and unit.heal(amount).
-func execute(_caster: BaseUnit, _targets: Array[BaseUnit], _point: Vector3) -> void:
-	pass

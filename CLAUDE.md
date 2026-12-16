@@ -40,18 +40,28 @@ $p.WaitForExit(90000); Get-Content "$env:TEMP\gd_out.txt","$env:TEMP\gd_err.txt"
   (`is_hostile`, `is_allied`, `get_stance`) how teams relate; never compare teams to
   decide who fights. Neutral teams can be provoked into temporary grudges.
 - **Finding units:** use the groups from `Teams.group_name(team)`, or `all_units`.
-  `player_units` and `enemy_units` are legacy groups; don't use them in new code.
 - **Unit data:** a `UnitData` holds the model, stats and skills. Each unit duplicates its
-  stats and skills in `_ready()`, so change `unit.base_stats`, never the shared resource.
+  stats and skills in `_ready()`, so use `unit.base_stats`, never the shared resource.
 - **States:** change state with `change_state()`. Dead units stay in the scene during
-  their death animation, so check for `UnitState.DEAD` as well as `is_instance_valid()`.
+  their death animation, so check units with `BaseUnit.is_alive()`, not just `is_instance_valid()`.
 - **Damage and healing:** use `hit_unit()` and `heal()`. `hit_unit()` also applies
   defense, reports aggression to `Diplomacy` and triggers passives.
 - **Pause:** it is custom, not `get_tree().paused`. The level calls `pause()` and
   `resume()` on units. Anything that counts time must stop while `paused` is true.
-- **Skills:** extend `ActiveSkillData` (override `execute()`, start the file with `@tool`)
-  or `PassiveSkillData`, then make a `.tres` and put it in a `UnitData`.
-  `SkillTargeting.resolve()` is the only place that decides who a skill affects.
+- **Skills:** a skill is a `.tres` made in the inspector (`ActiveSkillData` or
+  `PassiveSkillData`) and put in a `UnitData`. What it does is its list of `SkillEffect`s
+  (`DamageEffect`, `HealEffect`, `StatEffect`), each with its own strength, duration,
+  chance and choice of who it affects. For something new, extend `SkillEffect` (start the
+  file with `@tool`), not the skill classes. Units share effects, so effects never store
+  battle state. `SkillTargeting.resolve()` is the only place that decides who a skill hits.
+- **Acting by itself:** a unit picks targets and uses its skill by itself when
+  `_acts_by_itself()` is true: always for AI units, and for the whole player team while the
+  Auto button is on (`PlayerUnit.auto_mode`). That behaviour lives in `BaseUnit`, so both
+  share it. `SkillAutoCast` decides when a skill is worth using.
+- **Lasting effects:** `StatusComponent` (`unit.statuses`) runs effects that stay on a unit
+  and works changed stats out again from their normal values. Change stats with a
+  `StatEffect`, because writing to `unit.base_stats` can be overwritten. Current health and
+  mana are the exception.
 - **Models:** the scene root uses `UnitModel`, with a `ModelAnimator` that maps generic
   states (`walk`, `attack`, `hurt`...) to animations. Animations fire `hit` and `cast`
   events; without them, units fall back to a fixed delay.
@@ -64,6 +74,10 @@ $p.WaitForExit(90000); Get-Content "$env:TEMP\gd_out.txt","$env:TEMP\gd_err.txt"
 
 - Tabs, static types, snake_case files, `class_name` on reusable scripts.
 - Code, comments and notes are in English.
+- Write the simplest code that solves the current task. Reuse existing project code and
+  Godot's built-in features first, and don't add systems or options for possible future
+  needs. Prefer clear code over clever or shorter code. Never drop safety checks, such as
+  `UnitState.DEAD`, to make code shorter.
 - `##` comments document classes and exported variables for the inspector, in plain
   language. Keep them up to date when behaviour changes.
 - Put tunable numbers in `@export` variables or `.tres` files, not in the code.

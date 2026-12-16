@@ -1,30 +1,43 @@
+@tool
 class_name PassiveSkillData
 extends SkillData
-## A skill that is always on. It does nothing by itself: the unit calls the
-## functions below when the matching thing happens. Override only what you need.
+## A skill that is always on: when its trigger happens, it applies its effects.
 ##
-## Every unit works with its OWN COPY of its skill, so a passive may keep its own
-## variables (for example a stack counter). Set them up in on_equipped().
+## To make a new passive: FileSystem > right click > Create New > Resource >
+## PassiveSkillData. Choose the trigger, add what it does to its Effects list, and drop it
+## in a UnitData's "Passive Skill" slot. No code is needed.
 
-## Once, when the battle starts. The unit's stats are already its own copy, so
-## changing them here (unit.base_stats.defense += 3) affects only this unit.
-func on_equipped(_unit: BaseUnit) -> void:
-	pass
+## When the effects are applied.
+## BATTLE_START: once. Use a stat effect without a duration for a permanent bonus.
+## DAMAGE_DEALT: the unit damaged someone, who becomes the target.
+## DAMAGE_TAKEN: the unit was damaged. The attacker becomes the target.
+## INTERVAL:     again and again, every few seconds.
+## BATTLE_START and INTERVAL have no target, so only effects on the caster work with them.
+## Damage over time and damage from passives trigger nothing.
+enum Trigger { BATTLE_START, DAMAGE_DEALT, DAMAGE_TAKEN, INTERVAL }
 
-## Every physics frame, but not while the battle is paused.
-func on_tick(_unit: BaseUnit, _delta: float) -> void:
-	pass
+@export_group("Trigger")
+@export var trigger: Trigger = Trigger.BATTLE_START:
+	set(value):
+		trigger = value
+		notify_property_list_changed()
+## INTERVAL only: seconds of battle time between one time and the next.
+@export_range(0.1, 60.0, 0.1, "or_greater", "suffix:s") var interval: float = 1.0
 
-## The unit damaged someone (a normal attack or a skill). `amount` is the
-## attack value sent to the victim, before the victim's defense.
-func on_damage_dealt(_unit: BaseUnit, _victim: BaseUnit, _amount: int) -> void:
-	pass
+@export_group("")
+## What the skill does, in this order. Every effect has its own strength, duration,
+## chance, and choice of who it affects.
+@export var effects: Array[SkillEffect]
 
-## The unit was damaged. `attacker` can be null. `amount` is the damage taken
-## after defense.
-func on_damage_taken(_unit: BaseUnit, _attacker: BaseUnit, _amount: float) -> void:
-	pass
+## Applies every effect. `target` is the other unit involved, if there is one, and
+## `event_damage` the damage that triggered the passive.
+func apply_effects(unit: BaseUnit, target: BaseUnit = null, event_damage: float = 0.0) -> void:
+	var targets: Array[BaseUnit] = []
+	if BaseUnit.is_alive(target):
+		targets.append(target)
+	for effect in effects:
+		effect.apply(unit, targets, event_damage, true)
 
-## The unit just died.
-func on_death(_unit: BaseUnit) -> void:
-	pass
+func _validate_property(property: Dictionary) -> void:
+	if property.name == "interval" and trigger != Trigger.INTERVAL:
+		property.usage = PROPERTY_USAGE_NO_EDITOR

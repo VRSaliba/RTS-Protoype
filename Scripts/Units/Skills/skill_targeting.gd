@@ -6,9 +6,13 @@ extends RefCounted
 ##
 ## Distances are measured on the ground (height is ignored).
 
-## The affected units, and the center of the effect on the ground.
 class Result:
+	## The units the skill hits.
+	var targets: Array[BaseUnit] = []
+	## Everyone its effects are applied to. This can leave out targets that no effect is
+	## for, and include the caster.
 	var units: Array[BaseUnit] = []
+	## The center of the skill on the ground.
 	var point: Vector3 = Vector3.ZERO
 
 ## `chosen_unit` is used by CHOOSE_UNIT, `aim_point` by CHOOSE_AREA. The other
@@ -17,36 +21,44 @@ static func resolve(skill: ActiveSkillData, caster: BaseUnit, chosen_unit: BaseU
 		aim_point: Vector3) -> Result:
 	var result := Result.new()
 	result.point = caster.global_position
+	# Whether the skill has somebody to hit or somewhere to happen.
+	var found: bool = true
 	match skill.target_mode:
 		ActiveSkillData.TargetMode.CHOOSE_UNIT:
-			if is_valid_choice(skill, caster, chosen_unit):
-				result.units.append(chosen_unit)
+			found = is_valid_choice(skill, caster, chosen_unit)
+			if found:
+				result.targets.append(chosen_unit)
 				result.point = chosen_unit.global_position
 		ActiveSkillData.TargetMode.CHOOSE_AREA:
 			var point := clamp_aim_point(skill, caster, aim_point)
 			result.point = point
-			result.units = units_in_area(skill, caster, point)
+			result.targets = units_in_area(skill, caster, point)
 		ActiveSkillData.TargetMode.AUTO_UNITS:
-			result.units = _pick_auto_units(skill, caster, skill.auto_count)
-			if not result.units.is_empty():
-				result.point = result.units[0].global_position
+			result.targets = _pick_auto_units(skill, caster, skill.auto_count)
+			found = not result.targets.is_empty()
+			if found:
+				result.point = result.targets[0].global_position
 		ActiveSkillData.TargetMode.AUTO_AREA:
 			var centers: Array[BaseUnit] = _pick_auto_units(skill, caster, 1)
-			if not centers.is_empty():
+			found = not centers.is_empty()
+			if found:
 				result.point = centers[0].global_position
-				result.units = units_in_area(skill, caster, result.point)
+				result.targets = units_in_area(skill, caster, result.point)
+	if found:
+		result.units = skill.get_affected_units(caster, result.targets)
 	return result
 
-## Whether `unit` is a valid pick for a CHOOSE_UNIT skill (alive, on the right side).
+## Whether `unit` is a valid pick for a CHOOSE_UNIT skill (alive, on the right side,
+## and somebody the skill has an effect for).
 static func is_valid_choice(skill: ActiveSkillData, caster: BaseUnit, unit: BaseUnit) -> bool:
-	if not is_instance_valid(unit) or unit.current_state == BaseUnit.UnitState.DEAD:
+	if not BaseUnit.is_alive(unit) or not skill.can_affect(caster, unit):
 		return false
 	var allied: bool = Diplomacy.is_allied(caster.team, unit.team)
 	if skill.choose_side == ActiveSkillData.ChooseSide.ALLY:
 		return allied
 	return not allied
 
-## For CHOOSE_AREA circles the aimed point cannot be farther than cast_range from
+## For CHOOSE_AREA circles the aimed point cannot be farther than the skill's range from
 ## the caster. Other shapes start at the caster, so nothing is limited.
 static func clamp_aim_point(skill: ActiveSkillData, caster: BaseUnit, point: Vector3) -> Vector3:
 	if skill.target_mode != ActiveSkillData.TargetMode.CHOOSE_AREA \
@@ -54,9 +66,9 @@ static func clamp_aim_point(skill: ActiveSkillData, caster: BaseUnit, point: Vec
 		return point
 	var origin := _flat(caster.global_position)
 	var offset := _flat(point) - origin
-	if offset.length() <= skill.cast_range:
+	if offset.length() <= skill.get_range():
 		return point
-	var limited := origin + offset.normalized() * skill.cast_range
+	var limited := origin + offset.normalized() * skill.get_range()
 	return Vector3(limited.x, point.y, limited.y)
 
 ## The direction cones and rectangles point in, on the ground. Falls back to the
@@ -69,23 +81,18 @@ static func area_direction(from: Vector3, point: Vector3, fallback_forward: Vect
 		offset = Vector2(0.0, -1.0)
 	return offset.normalized()
 
-## Every living unit inside the skill's area that the "Affects" settings allow.
+## Every living unit inside the skill's area that it has an effect for. The caster is left
+## out: effects reach it through their "Affects Caster" setting.
 static func units_in_area(skill: ActiveSkillData, caster: BaseUnit, point: Vector3) -> Array[BaseUnit]:
 	var result: Array[BaseUnit] = []
-	var direction := area_direction(caster.global_position, point, -caster.global_transform.basis.z)
-	for unit in _living_units(caster):
-		if _affected_by_settings(skill, caster, unit) and _inside_shape(skill, caster, point, direction, unit):
+	var direction := area_direction(caster.global_position, point, caster.global_transform.basis.z)
+	for unit in living_units(caster):
+		if unit != caster and skill.can_affect(caster, unit) \
+				and _inside_shape(skill, caster, point, direction, unit):
 			result.append(unit)
 	return result
 
 # --- Internals ---------------------------------------------------------------
-
-static func _affected_by_settings(skill: ActiveSkillData, caster: BaseUnit, unit: BaseUnit) -> bool:
-	if unit == caster:
-		return skill.affects_self
-	if Diplomacy.is_allied(caster.team, unit.team):
-		return skill.affects_allies
-	return skill.affects_enemies
 
 static func _inside_shape(skill: ActiveSkillData, caster: BaseUnit, point: Vector3,
 		direction: Vector2, unit: BaseUnit) -> bool:
@@ -114,47 +121,37 @@ static func _inside_shape(skill: ActiveSkillData, caster: BaseUnit, point: Vecto
 
 # Automatic picks for AUTO_UNITS (and for the center unit of AUTO_AREA).
 static func _pick_auto_units(skill: ActiveSkillData, caster: BaseUnit, count: int) -> Array[BaseUnit]:
-	var picked: Array[BaseUnit] = []
 	if skill.auto_side == ActiveSkillData.AutoSide.SELF:
-		picked.append(caster)
-		return picked
+		return [caster]
 	
 	var candidates: Array[BaseUnit] = []
 	var want_allies: bool = skill.auto_side == ActiveSkillData.AutoSide.ALLY
-	for unit in _living_units(caster):
+	for unit in living_units(caster):
 		if unit == caster:
 			continue
 		if Diplomacy.is_allied(caster.team, unit.team) != want_allies:
 			continue
-		if skill.auto_range > 0.0 and _edge_distance(caster, unit) > skill.auto_range:
+		if caster.edge_distance_to(unit) > skill.get_range():
+			continue
+		# The middle of an area may be anyone, but single targets must be worth picking.
+		if not skill.is_area() and not skill.can_affect(caster, unit):
 			continue
 		candidates.append(unit)
 	
 	var furthest: bool = skill.auto_order == ActiveSkillData.AutoOrder.FURTHEST
 	candidates.sort_custom(func(a: BaseUnit, b: BaseUnit) -> bool:
-		var distance_a := _edge_distance(caster, a)
-		var distance_b := _edge_distance(caster, b)
+		var distance_a := caster.edge_distance_to(a)
+		var distance_b := caster.edge_distance_to(b)
 		return distance_a > distance_b if furthest else distance_a < distance_b)
 	
-	for unit in candidates:
-		if picked.size() >= count:
-			break
-		picked.append(unit)
-	return picked
+	return candidates.slice(0, count)
 
-static func _living_units(caster: BaseUnit) -> Array[BaseUnit]:
+## Every living unit of every team, the caster included.
+static func living_units(caster: BaseUnit) -> Array[BaseUnit]:
 	var result: Array[BaseUnit] = []
 	for team: Teams.Id in Teams.Id.values():
-		for node in caster.get_tree().get_nodes_in_group(Teams.group_name(team)):
-			var unit := node as BaseUnit
-			if unit != null and unit.current_state != BaseUnit.UnitState.DEAD:
-				result.append(unit)
+		result.append_array(caster.get_living_units(team))
 	return result
-
-# Ground distance from the edge of one body to the edge of the other.
-static func _edge_distance(a: BaseUnit, b: BaseUnit) -> float:
-	var distance := (_flat(a.global_position) - _flat(b.global_position)).length()
-	return maxf(distance - a.get_body_radius() - b.get_body_radius(), 0.0)
 
 static func _flat(position: Vector3) -> Vector2:
 	return Vector2(position.x, position.z)

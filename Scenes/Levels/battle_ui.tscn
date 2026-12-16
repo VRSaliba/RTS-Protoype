@@ -62,6 +62,16 @@ size_flags_vertical = 4
 focus_mode = 0
 text = "Skill"
 
+[node name="Auto Button" type="Button" parent="MarginContainer/VBoxContainer/HBoxContainer"]
+custom_minimum_size = Vector2(85, 50)
+layout_mode = 2
+size_flags_horizontal = 4
+size_flags_vertical = 4
+tooltip_text = "Your units attack and use their skills by themselves."
+focus_mode = 0
+toggle_mode = true
+text = "Auto: Off"
+
 [node name="VBoxContainer2" type="VBoxContainer" parent="MarginContainer" unique_id=163512295]
 layout_mode = 2
 size_flags_horizontal = 4
@@ -75,3 +85,4 @@ text = "00:00.000"
 [connection signal="pressed" from="MarginContainer/VBoxContainer/HBoxContainer/Move Button" to="." method="_on_move_button_pressed"]
 [connection signal="pressed" from="MarginContainer/VBoxContainer/HBoxContainer/Attack Button" to="." method="_on_attack_button_pressed"]
 [connection signal="pressed" from="MarginContainer/VBoxContainer/HBoxContainer/Skill Button" to="." method="_on_skill_button_pressed"]
+[connection signal="toggled" from="MarginContainer/VBoxContainer/HBoxContainer/Auto Button" to="." method="_on_auto_button_toggled"]

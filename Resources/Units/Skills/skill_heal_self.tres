@@ -1,7 +1,16 @@
-[gd_resource type="Resource" script_class="SkillHealSelf" format=3 uid="uid://d0fehx3qfvucx"]
+[gd_resource type="Resource" script_class="ActiveSkillData" format=3 uid="uid://d0fehx3qfvucx"]
 
-[ext_resource type="Script" uid="uid://xr3cfq0g8dgo" path="res://Scripts/Units/Skills/skill_heal_self.gd" id="1_fvgsu"]
+[ext_resource type="Script" uid="uid://c36qxocnjc4dj" path="res://Scripts/Units/Skills/active_skill_data.gd" id="1_skill"]
+[ext_resource type="Script" uid="uid://bpowbesq6bltw" path="res://Scripts/Units/Skills/skill_effect.gd" id="2_effect"]
+[ext_resource type="Script" uid="uid://cclr0phpfnkrg" path="res://Scripts/Units/Skills/heal_effect.gd" id="3_heal"]
+
+[sub_resource type="Resource" id="Resource_effect1"]
+script = ExtResource("3_heal")
+flat_amount = 30.0
+affects_caster = true
+metadata/_custom_type_script = "uid://cclr0phpfnkrg"
 
 [resource]
-script = ExtResource("1_fvgsu")
-metadata/_custom_type_script = "uid://xr3cfq0g8dgo"
+script = ExtResource("1_skill")
+effects = Array[ExtResource("2_effect")]([SubResource("Resource_effect1")])
+metadata/_custom_type_script = "uid://c36qxocnjc4dj"

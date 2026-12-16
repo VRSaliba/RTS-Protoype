@@ -123,11 +123,13 @@ class Foot:
 	var target: Node3D          # where the ankle should go (world)
 	var pole: Node3D            # the pole the knee bends toward (world)
 	var root_bone: int          # hip
+	var middle_bone: int        # knee
 	var end_bone: int           # ankle: last bone of the IK
 	var home_skel: Vector3      # rest position of the foot tip, skeleton space
 	var foot_vec_skel: Vector3  # rest vector ankle -> foot tip, skeleton space
 	var ankle_basis_skel: Basis # rest orientation of the ankle bone, skeleton space
 	var pole_skel: Vector3      # pole position, skeleton space
+	var pole_twist: Vector3     # which side of the knee bone faces the pole, in the knee's own space (zero = not used)
 	var reach: float            # hip -> knee -> ankle length, world units
 	var group: int = 0
 	var side: float = 1.0       # +1 or -1: which side of the body the leg is on
@@ -168,7 +170,6 @@ var _feet: Array[Foot] = []
 var _blend: float = 0.0
 var _was_active: bool = false
 var _debug_printed: bool = false
-var _debug_lines: Array[String] = []
 var _angular_velocity: float = 0.0  # the unit's turning rate, rad/s
 var _turn: int = 0                  # the gait group whose turn it is to step
 var _wobble: BodyWobbleModifier
@@ -190,23 +191,21 @@ func _ready() -> void:
 		return
 	var root: Node = owner if owner != null else get_parent()
 	if skeleton == null:
-		skeleton = _find_skeleton(root)
+		skeleton = _find_in(root, "Skeleton3D")
 	if animator == null:
-		animator = _find_animator(root)
+		animator = _find_in(root, "ModelAnimator")
 	_unit = _find_unit()
 	if skeleton == null or _unit == null or legs.is_empty():
 		push_warning("ProceduralLegs: needs a Skeleton3D, a CharacterBody3D parent and legs.")
-		set_process(false)
-		return
-	if not ClassDB.class_exists("TwoBoneIK3D"):
-		push_error("ProceduralLegs: this Godot version has no TwoBoneIK3D (it needs 4.6 or newer).")
 		set_process(false)
 		return
 	_build()
 
 
 func _register_bone_names() -> void:
-	var found := skeleton if skeleton != null else _find_skeleton(owner if owner != null else get_parent())
+	var found: Skeleton3D = skeleton
+	if found == null:
+		found = _find_in(owner if owner != null else get_parent(), "Skeleton3D")
 	if found == null:
 		return
 	var names := PackedStringArray()
@@ -222,143 +221,141 @@ func _register_bone_names() -> void:
 
 
 func _build() -> void:
-	var world_scale := skeleton.global_transform.basis.get_scale().x
-	var valid_legs: Array[LegSetup] = []
-	var middle_names: Array[String] = []
-	var pole_twist: Array[Vector3] = []
-	
 	for leg in legs:
-		var fixed := leg.sanitize()
-		if not fixed.is_empty():
-			push_warning("ProceduralLegs: leg '%s' had impossible values and was reset to the defaults for: %s." % [leg.resource_name, ", ".join(fixed)])
-		var root_id := skeleton.find_bone(leg.root_bone)
-		var end_id := skeleton.find_bone(leg.end_bone)
-		if root_id < 0 or end_id < 0:
-			push_error("ProceduralLegs: bone '%s' or '%s' not found in the skeleton." % [leg.root_bone, leg.end_bone])
-			continue
-		var middle_id := skeleton.get_bone_parent(end_id)
-		if middle_id < 0 or skeleton.get_bone_parent(middle_id) != root_id:
-			push_error("ProceduralLegs: '%s' must be the parent of the parent of '%s' (hip -> knee -> ankle)." % [leg.root_bone, leg.end_bone])
-			continue
-		var tip_id := skeleton.find_bone(leg.tip_bone) if leg.tip_bone != "" else -1
-		if tip_id < 0:
-			var kids := skeleton.get_bone_children(end_id)
-			if kids.is_empty():
-				push_error("ProceduralLegs: '%s' has no foot bone below it." % leg.end_bone)
-				continue
-			tip_id = kids[0]
-		
-		var hip_rest := skeleton.get_bone_global_rest(root_id)
-		var knee_rest := skeleton.get_bone_global_rest(middle_id)
-		var ankle_rest := skeleton.get_bone_global_rest(end_id)
-		var tip_rest := skeleton.get_bone_global_rest(tip_id)
-		var upper := (knee_rest.origin - hip_rest.origin).length()
-		var lower := (ankle_rest.origin - knee_rest.origin).length()
-		
-		var foot := Foot.new()
-		foot.group = leg.gait_group
-		foot.setup = leg
-		foot.root_bone = root_id
-		foot.end_bone = end_id
-		foot.tip_bone = tip_id
-		foot.reach = (upper + lower) * world_scale
-		foot.leg_skel = upper + lower
-		foot.home_skel = tip_rest.origin
-		foot.side = signf(tip_rest.origin.x) if absf(tip_rest.origin.x) > 0.001 else 1.0
-		foot.hip_skel = hip_rest.origin
-		foot.ankle_rest_skel = ankle_rest.origin
-		foot.foot_vec_skel = tip_rest.origin - ankle_rest.origin
-		foot.ankle_basis_skel = ankle_rest.basis.orthonormalized()
-		
-		# Where the knee should point: the rig's own pole bone if there is one.
-		var pole_id := skeleton.find_bone(leg.pole_bone) if leg.pole_bone != "" else -1
-		if leg.pole_bone != "" and pole_id < 0:
-			push_warning("ProceduralLegs: pole bone '%s' not found, using the knee's rest position." % leg.pole_bone)
-		if pole_id >= 0:
-			foot.pole_skel = skeleton.get_bone_global_rest(pole_id).origin
-		else:
-			var chord := ankle_rest.origin - hip_rest.origin
-			var along := clampf((knee_rest.origin - hip_rest.origin).dot(chord) / maxf(chord.length_squared(), 0.0001), 0.0, 1.0)
-			var bend := knee_rest.origin - (hip_rest.origin + chord * along)
-			var bend_dir := bend.normalized() if bend.length() > 0.001 else Vector3.UP
-			foot.pole_skel = knee_rest.origin + bend_dir * (upper + lower) * foot.setup.knee_push_ratio
-		
-		# Which side of the knee bone faces the pole in the rest pose, in the knee
-		# bone's own space. It is made perpendicular to the lower leg, so it never
-		# lines up with the bone's own direction.
-		var twist := Vector3.ZERO
-		if foot.setup.use_pole_twist:
-			var lower_dir := (ankle_rest.origin - knee_rest.origin).normalized()
-			var toward_pole := foot.pole_skel - knee_rest.origin
-			toward_pole -= lower_dir * toward_pole.dot(lower_dir)
-			if toward_pole.length() > 0.001:
-				twist = knee_rest.basis.orthonormalized().inverse() * toward_pole.normalized()
-		
-		valid_legs.append(leg)
-		_feet.append(foot)
-		middle_names.append(skeleton.get_bone_name(middle_id))
-		pole_twist.append(twist)
-		_debug_lines.append("%s -> %s -> %s (foot %s) | reach %.2f | pole (skeleton space) %s" % [
-			leg.root_bone, skeleton.get_bone_name(middle_id), leg.end_bone,
-			skeleton.get_bone_name(tip_id), foot.reach, foot.pole_skel])
-	
+		var foot := _create_foot(leg)
+		if foot != null:
+			_feet.append(foot)
 	_compute_zones()
 	
-	# One TwoBoneIK3D handles every leg; the FootAligner is added after it so it
-	# runs after the IK.
 	var leg_total := 0.0
 	for foot in _feet:
 		leg_total += foot.leg_skel
 	_leg_skel_average = leg_total / maxf(float(_feet.size()), 1.0)
+	
+	# Skeleton modifiers run in the order they are added: the body wobble, the IK
+	# (one TwoBoneIK3D handles every leg), the foot alignment, then the fingers.
 	_setup_wobble()
-	
 	_ik = TwoBoneIK3D.new()
-	_ik.name = "LegIK"
-	skeleton.add_child(_ik)
+	_add_modifier(_ik, "LegIK")
 	_aligner = FootAligner.new()
-	_aligner.name = "FootAligner"
-	skeleton.add_child(_aligner)
+	_add_modifier(_aligner, "FootAligner")
 	_fingers = FingerLagModifier.new()
-	_fingers.name = "FingerLag"
-	skeleton.add_child(_fingers)  # after the IK and the aligner
-	_fingers.influence = 0.0
-	_fingers.active = false
+	_add_modifier(_fingers, "FingerLag")
 	
-	_ik.setting_count = valid_legs.size()
-	for i in valid_legs.size():
+	_ik.setting_count = _feet.size()
+	for i in _feet.size():
 		var foot := _feet[i]
-		
-		var target := Node3D.new()
-		target.name = "AnkleTarget%d" % i
-		target.top_level = true  # lives in world space, not carried by the unit
-		add_child(target)
-		foot.target = target
-		var pole := Node3D.new()
-		pole.name = "Pole%d" % i
-		pole.top_level = true
-		add_child(pole)
-		foot.pole = pole
+		foot.target = _add_marker("AnkleTarget%d" % i)
+		foot.pole = _add_marker("Pole%d" % i)
 		if debug_show_targets:
-			target.add_child(_make_debug_sphere(0.05))
-			pole.add_child(_make_debug_sphere(0.025))
+			foot.target.add_child(_make_debug_sphere(0.05))
+			foot.pole.add_child(_make_debug_sphere(0.025))
 		
-		_ik.set_root_bone_name(i, valid_legs[i].root_bone)
-		_ik.set_middle_bone_name(i, middle_names[i])
-		_ik.set_end_bone_name(i, valid_legs[i].end_bone)
-		_ik.set_target_node(i, _ik.get_path_to(target))
-		_ik.set_pole_node(i, _ik.get_path_to(pole))
-		if pole_twist[i] != Vector3.ZERO and _ik.has_method("set_pole_direction_vector"):
-			_ik.set_pole_direction_vector(i, pole_twist[i])
+		_ik.set_root_bone_name(i, skeleton.get_bone_name(foot.root_bone))
+		_ik.set_middle_bone_name(i, skeleton.get_bone_name(foot.middle_bone))
+		_ik.set_end_bone_name(i, skeleton.get_bone_name(foot.end_bone))
+		_ik.set_target_node(i, _ik.get_path_to(foot.target))
+		_ik.set_pole_node(i, _ik.get_path_to(foot.pole))
+		if foot.pole_twist != Vector3.ZERO:
+			_ik.set_pole_direction_vector(i, foot.pole_twist)
 	
-	_ik.influence = 0.0
-	_aligner.influence = 0.0
 	_replant()
+
+
+# Reads one leg's bones and rest pose from the skeleton. Returns null (after
+# reporting why) when the leg's bones are not set up correctly.
+func _create_foot(leg: LegSetup) -> Foot:
+	var fixed := leg.sanitize()
+	if not fixed.is_empty():
+		push_warning("ProceduralLegs: leg '%s' had impossible values and was reset to the defaults for: %s." % [leg.resource_name, ", ".join(fixed)])
+	var root_id := skeleton.find_bone(leg.root_bone)
+	var end_id := skeleton.find_bone(leg.end_bone)
+	if root_id < 0 or end_id < 0:
+		push_error("ProceduralLegs: bone '%s' or '%s' not found in the skeleton." % [leg.root_bone, leg.end_bone])
+		return null
+	var middle_id := skeleton.get_bone_parent(end_id)
+	if middle_id < 0 or skeleton.get_bone_parent(middle_id) != root_id:
+		push_error("ProceduralLegs: '%s' must be the parent of the parent of '%s' (hip -> knee -> ankle)." % [leg.root_bone, leg.end_bone])
+		return null
+	var tip_id := skeleton.find_bone(leg.tip_bone) if leg.tip_bone != "" else -1
+	if tip_id < 0:
+		var kids := skeleton.get_bone_children(end_id)
+		if kids.is_empty():
+			push_error("ProceduralLegs: '%s' has no foot bone below it." % leg.end_bone)
+			return null
+		tip_id = kids[0]
+	
+	var hip := skeleton.get_bone_global_rest(root_id).origin
+	var knee_rest := skeleton.get_bone_global_rest(middle_id)
+	var knee := knee_rest.origin
+	var ankle_rest := skeleton.get_bone_global_rest(end_id)
+	var ankle := ankle_rest.origin
+	var tip := skeleton.get_bone_global_rest(tip_id).origin
+	
+	var foot := Foot.new()
+	foot.setup = leg
+	foot.group = leg.gait_group
+	foot.root_bone = root_id
+	foot.middle_bone = middle_id
+	foot.end_bone = end_id
+	foot.tip_bone = tip_id
+	foot.leg_skel = (knee - hip).length() + (ankle - knee).length()
+	foot.reach = foot.leg_skel * _world_scale()
+	foot.home_skel = tip
+	foot.side = signf(tip.x) if absf(tip.x) > 0.001 else 1.0
+	foot.hip_skel = hip
+	foot.ankle_rest_skel = ankle
+	foot.foot_vec_skel = tip - ankle
+	foot.ankle_basis_skel = ankle_rest.basis.orthonormalized()
+	foot.pole_skel = _pole_position(leg, hip, knee, ankle, foot.leg_skel)
+	
+	if leg.use_pole_twist:
+		# Made perpendicular to the lower leg, so it never lines up with the bone's
+		# own direction.
+		var lower_dir := (ankle - knee).normalized()
+		var toward_pole := foot.pole_skel - knee
+		toward_pole -= lower_dir * toward_pole.dot(lower_dir)
+		if toward_pole.length() > 0.001:
+			foot.pole_twist = knee_rest.basis.orthonormalized().inverse() * toward_pole.normalized()
+	return foot
+
+
+# Where the knee should point, in skeleton space: the rig's own pole bone if there
+# is one, otherwise the way the knee bends in the rest pose.
+func _pole_position(leg: LegSetup, hip: Vector3, knee: Vector3, ankle: Vector3, leg_length: float) -> Vector3:
+	if leg.pole_bone != "":
+		var pole_id := skeleton.find_bone(leg.pole_bone)
+		if pole_id >= 0:
+			return skeleton.get_bone_global_rest(pole_id).origin
+		push_warning("ProceduralLegs: pole bone '%s' not found, using the knee's rest position." % leg.pole_bone)
+	var chord := ankle - hip
+	var along := clampf((knee - hip).dot(chord) / maxf(chord.length_squared(), 0.0001), 0.0, 1.0)
+	var bend := knee - (hip + chord * along)
+	var bend_dir := bend.normalized() if bend.length() > 0.001 else Vector3.UP
+	return knee + bend_dir * leg_length * leg.knee_push_ratio
+
+
+# Modifiers start switched off; _process() fades them in while the unit walks.
+func _add_modifier(modifier: SkeletonModifier3D, modifier_name: String) -> void:
+	modifier.name = modifier_name
+	modifier.influence = 0.0
+	modifier.active = false
+	skeleton.add_child(modifier)
+
+
+# An empty node that lives in world space, so the unit does not carry it along.
+func _add_marker(marker_name: String) -> Node3D:
+	var marker := Node3D.new()
+	marker.name = marker_name
+	marker.top_level = true
+	add_child(marker)
+	return marker
 
 
 # Works out, for every leg, where its stance should be and how far it may go.
 # Legs on the same side are ordered along the body (skeleton +Z is forward).
 func _compute_zones() -> void:
-	var world_scale := maxf(skeleton.global_transform.basis.get_scale().x, 0.0001)
+	var world_scale := maxf(_world_scale(), 0.0001)
 	var speed := _nominal_speed()
 	
 	# 1) Fit each leg's rest position so it can make the stride the unit needs.
@@ -372,11 +369,11 @@ func _compute_zones() -> void:
 			# (speed x swing time) relative to the body: half on each side of home.
 			want = speed * swing * 0.5 * 1.15 / world_scale
 		var d := foot.ankle_rest_skel - foot.hip_skel
-		var outward := _offset_outward(foot) * leg
-		var forward := _offset_forward(foot) * leg
+		var outward := foot.setup.home_outward_offset_ratio * leg
+		var forward := foot.setup.home_forward_offset_ratio * leg
 		foot.fit_out = 0.0
 		foot.fit_z = 0.0
-		if not foot.setup.auto_fit_homes or _has_manual_home(foot):
+		if not foot.setup.auto_fit_homes or foot.setup.use_manual_home:
 			continue
 		
 		var dx := absf(d.x) + outward
@@ -430,18 +427,6 @@ func _compute_zones() -> void:
 		foot.side_room = foot.setup.sideways_limit_ratio * leg
 
 
-func _offset_forward(foot: Foot) -> float:
-	return foot.setup.home_forward_offset_ratio if foot.setup != null else 0.0
-
-
-func _offset_outward(foot: Foot) -> float:
-	return foot.setup.home_outward_offset_ratio if foot.setup != null else 0.0
-
-
-func _has_manual_home(foot: Foot) -> bool:
-	return foot.setup != null and foot.setup.use_manual_home
-
-
 # How far a foot can still move along the body's axis, either way, when the
 # ankle is `across` away sideways and `down` below the hip, without the leg
 # stretching past `radius`.
@@ -456,9 +441,14 @@ func _nominal_speed() -> float:
 	return 0.0
 
 
-# Half of a foot's usual stride, in world units. Sets how fast it must swing.
-func _half_stride_world(foot: Foot) -> float:
-	return (foot.z_front_room + foot.z_back_room) * 0.5 * skeleton.global_transform.basis.get_scale().x
+# World units per skeleton unit.
+func _world_scale() -> float:
+	return skeleton.global_transform.basis.get_scale().x
+
+
+# How strongly the turning settings apply right now: 0 = not turning, 1 = fully.
+func _turn_amount() -> float:
+	return clampf(absf(_angular_velocity) / maxf(turn_tighten_rate, 0.01), 0.0, 1.0)
 
 
 # The fingers follow the two halves of a step: while the foot rises they tilt
@@ -488,8 +478,7 @@ func _update_fingers(delta: float) -> void:
 			time = foot.setup.finger_up_time
 		foot.finger_pos = move_toward(foot.finger_pos, foot.finger_phase, delta / maxf(time, 0.001))
 		
-		var amount := absf(foot.finger_pos)
-		var eased := amount * amount * (3.0 - 2.0 * amount)
+		var eased := smoothstep(0.0, 1.0, absf(foot.finger_pos))
 		var degrees := foot.setup.finger_up_degrees if foot.finger_pos > 0.0 else foot.setup.finger_down_degrees
 		var angle := signf(foot.finger_pos) * eased * deg_to_rad(degrees)
 		_fingers.set_angle(foot.tip_bone, -angle if foot.setup.finger_lag_invert else angle)
@@ -502,10 +491,7 @@ func _setup_wobble() -> void:
 		return
 	_abdomen_bone = skeleton.find_bone(abdomen_bone) if abdomen_bone != "" else -1
 	_wobble = BodyWobbleModifier.new()
-	_wobble.name = "BodyWobble"
-	skeleton.add_child(_wobble)  # added before the IK, so it runs before it
-	_wobble.influence = 0.0
-	_wobble.active = false
+	_add_modifier(_wobble, "BodyWobble")
 
 
 # The wobble follows the gait: while one tripod swings, the other holds the body
@@ -561,7 +547,7 @@ func _foot_lag(foot: Foot) -> float:
 	offset.y = 0.0
 	var lag := offset.length() / maxf(foot.reach * lag_limit_ratio, 0.0001)
 	
-	var pos := skeleton.global_transform.affine_inverse() * foot.planted
+	var pos := skeleton.to_local(foot.planted)
 	var inside := _constrain_skel(foot, pos)
 	var over := Vector2(inside.x - pos.x, inside.z - pos.z).length()
 	return maxf(lag, over / maxf(foot.leg_skel * 0.3, 0.0001))
@@ -587,7 +573,7 @@ func _physics_process(delta: float) -> void:
 	var rate := angle_difference(_prev_yaw, yaw) / maxf(delta, 0.0001)
 	_angular_velocity = lerpf(_angular_velocity, rate, 0.5)
 	_prev_yaw = yaw
-	var turning := clampf(absf(_angular_velocity) / maxf(turn_tighten_rate, 0.01), 0.0, 1.0)
+	var turning := _turn_amount()
 	for foot in _feet:
 		var normal_limit := foot.setup.min_lateral_ratio
 		var turning_limit := foot.setup.min_lateral_ratio_turning
@@ -626,15 +612,12 @@ func _process(delta: float) -> void:
 	_update_home_markers()
 	var active := _wants_active()
 	_blend = move_toward(_blend, 1.0 if active else 0.0, delta * blend_speed)
-	_ik.influence = _blend
-	_aligner.influence = _blend
+	for modifier: SkeletonModifier3D in [_ik, _aligner, _fingers]:
+		modifier.influence = _blend
+		modifier.active = _blend > 0.001
 	if _wobble:
 		_wobble.influence = _blend
 		_wobble.active = wobble_enabled and _blend > 0.001
-	_ik.active = _blend > 0.001
-	_aligner.active = _blend > 0.001
-	_fingers.influence = _blend
-	_fingers.active = _blend > 0.001
 	
 	if active and not _was_active:
 		_replant()  # start walking with every foot at its home position
@@ -677,15 +660,15 @@ func _replant() -> void:
 
 # The foot's home spot in skeleton space, with the home offsets applied.
 func _home_skel(foot: Foot) -> Vector3:
-	if _has_manual_home(foot):
+	if foot.setup.use_manual_home:
 		return foot.setup.manual_home
-	var outward := _offset_outward(foot) * foot.leg_skel + foot.fit_out
-	var forward := _offset_forward(foot) * foot.leg_skel + foot.fit_z
+	var outward := foot.setup.home_outward_offset_ratio * foot.leg_skel + foot.fit_out
+	var forward := foot.setup.home_forward_offset_ratio * foot.leg_skel + foot.fit_z
 	return foot.home_skel + Vector3(foot.side * outward, 0.0, forward)
 
 
 func _home_world(foot: Foot) -> Vector3:
-	return skeleton.global_transform * _home_skel(foot)
+	return skeleton.to_global(_home_skel(foot))
 
 
 # Keeps a spot (skeleton space) inside the foot's zone: not under the body and
@@ -702,7 +685,7 @@ func _constrain_skel(foot: Foot, pos: Vector3) -> Vector3:
 # True when a planted foot has been carried outside its zone by the body
 # moving or turning, so it has to step now.
 func _outside_zone(foot: Foot) -> bool:
-	var pos := skeleton.global_transform.affine_inverse() * foot.planted
+	var pos := skeleton.to_local(foot.planted)
 	var margin := foot.leg_skel * 0.02
 	var constrained := _constrain_skel(foot, pos)
 	return absf(constrained.x - pos.x) > margin or absf(constrained.z - pos.z) > margin
@@ -721,13 +704,13 @@ func _apply_foot(foot: Foot) -> void:
 	# Hard safety limit: a foot that is still waiting for its turn is dragged out
 	# rather than left under the body.
 	var tip := foot.tip
-	var tip_skel := skeleton.global_transform.affine_inverse() * tip
+	var tip_skel := skeleton.to_local(tip)
 	var min_x := absf(_home_skel(foot).x) * foot.lateral_ratio
 	if foot.side * tip_skel.x < min_x:
 		tip_skel.x = foot.side * min_x
-		tip = skeleton.global_transform * tip_skel
+		tip = skeleton.to_global(tip_skel)
 	foot.target.global_position = _clamp_to_reach(foot, tip - foot_world)
-	foot.pole.global_position = skeleton.global_transform * foot.pole_skel
+	foot.pole.global_position = skeleton.to_global(foot.pole_skel)
 	
 	var ortho := skeleton_basis.orthonormalized()
 	_aligner.set_foot(foot.end_bone, ortho.inverse() * tilt * ortho * foot.ankle_basis_skel)
@@ -775,14 +758,14 @@ func _update_steps(delta: float) -> void:
 			continue
 		foot.step_time += delta
 		var t := clampf(foot.step_time / foot.step_duration, 0.0, 1.0)
-		var eased := t * t * (3.0 - 2.0 * t)
+		var eased := smoothstep(0.0, 1.0, t)
 		var pos := foot.step_from.lerp(foot.step_to, eased)
 		# Height: rises for lift_time from the start and comes back down during
 		# the last lower_time, so lifting and lowering have their own speeds.
 		var rise := clampf(foot.step_time / foot.lift_time, 0.0, 1.0)
 		var fall := clampf((foot.step_duration - foot.step_time) / foot.lower_time, 0.0, 1.0)
-		var height := minf(rise, fall)
-		pos.y += height * height * (3.0 - 2.0 * height) * foot.setup.step_height_ratio * foot.reach
+		var height := smoothstep(0.0, 1.0, minf(rise, fall))
+		pos.y += height * foot.setup.step_height_ratio * foot.reach
 		foot.tip = pos
 		foot.normal = foot.step_from_normal.slerp(foot.step_to_normal, eased)
 		if t >= 1.0:
@@ -821,7 +804,7 @@ func _update_steps(delta: float) -> void:
 	for foot in _feet:
 		if foot.group != _turn or foot.stepping or not foot.needs_step or foot.stepped_this_round:
 			continue
-		_begin_step(foot, _home_world(foot), velocity, _half_stride_world(foot))
+		_begin_step(foot, velocity)
 		foot.stepped_this_round = true
 
 
@@ -830,16 +813,16 @@ func _update_steps(delta: float) -> void:
 func _needs_step(foot: Foot) -> bool:
 	if _outside_zone(foot):
 		return true
-	var pos := skeleton.global_transform.affine_inverse() * foot.planted
+	var pos := skeleton.to_local(foot.planted)
 	var sideways := absf(pos.x - _home_skel(foot).x)
 	return sideways > foot.side_room + foot.leg_skel * 0.02
 
 
-func _begin_step(foot: Foot, home: Vector3, velocity: Vector3, trigger: float) -> void:
+func _begin_step(foot: Foot, velocity: Vector3) -> void:
 	# How fast this foot's home spot is travelling: the unit's own movement plus
 	# the swing from turning. Turning moves feet sideways, along arcs around the
 	# body, instead of back to front.
-	var from_centre := home - _unit.global_position
+	var from_centre := _home_world(foot) - _unit.global_position
 	from_centre.y = 0.0
 	var foot_velocity := velocity + Vector3.UP.cross(from_centre) * _angular_velocity
 	var speed := foot_velocity.length()
@@ -848,9 +831,10 @@ func _begin_step(foot: Foot, home: Vector3, velocity: Vector3, trigger: float) -
 	if speed > 0.01:
 		# One group is planted while the other swings, so a swing should take
 		# about as long as a planted foot needs to cover a stride.
-		duration = clampf(2.0 * trigger / speed * 0.9, foot.setup.min_step_duration, max_duration)
+		var stride := (foot.z_front_room + foot.z_back_room) * _world_scale()
+		duration = clampf(stride / speed * 0.9, foot.setup.min_step_duration, max_duration)
 	duration /= maxf(foot.setup.horizontal_speed, 0.05)
-	var turning := clampf(absf(_angular_velocity) / maxf(turn_tighten_rate, 0.01), 0.0, 1.0)
+	var turning := _turn_amount()
 	duration /= lerpf(1.0, maxf(foot.setup.turn_step_speed, 0.1), turning)
 	
 	# Land slightly ahead of the home spot along the foot's own direction of
@@ -899,9 +883,11 @@ func _print_debug() -> void:
 	for b in skeleton.get_bone_count():
 		bones.append(skeleton.get_bone_name(b))
 	print("[ProceduralLegs] skeleton bones: ", bones)
-	for line in _debug_lines:
-		print("[ProceduralLegs] ", line)
 	for foot in _feet:
+		print("[ProceduralLegs] %s -> %s -> %s (foot %s) | reach %.2f | pole (skeleton space) %s" % [
+			skeleton.get_bone_name(foot.root_bone), skeleton.get_bone_name(foot.middle_bone),
+			skeleton.get_bone_name(foot.end_bone), skeleton.get_bone_name(foot.tip_bone),
+			foot.reach, foot.pole_skel])
 		print("[ProceduralLegs] side %+.0f home z %.2f | fit forward %.2f, outward %.2f | may go %.2f ahead, %.2f behind, %.2f sideways (skeleton units)" % [
 			foot.side, _home_skel(foot).z, foot.fit_z, foot.fit_out, foot.z_front_room, foot.z_back_room, foot.side_room])
 
@@ -915,21 +901,6 @@ func _find_unit() -> CharacterBody3D:
 	return null
 
 
-func _find_animator(node: Node) -> ModelAnimator:
-	for child in node.get_children():
-		if child is ModelAnimator:
-			return child
-		var found := _find_animator(child)
-		if found:
-			return found
-	return null
-
-
-func _find_skeleton(node: Node) -> Skeleton3D:
-	if node is Skeleton3D:
-		return node
-	for child in node.get_children():
-		var found := _find_skeleton(child)
-		if found:
-			return found
-	return null
+# The first node of this type inside `root`, or null.
+func _find_in(root: Node, type: String) -> Node:
+	return root.find_children("*", type, true, false).pop_front()

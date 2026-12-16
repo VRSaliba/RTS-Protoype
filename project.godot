@@ -20,6 +20,7 @@ config/icon="uid://dvj7k1ionkibs"
 GlobalSignals="*uid://dv2kl3j5qaqdm"
 Dialogic="*res://addons/dialogic/Core/DialogicGameHandler.gd"
 Diplomacy="*uid://ch4i1m7eas1um"
+_mcp_game_helper="*res://addons/godot_ai/runtime/game_helper.gd"
 
 [dialogic]
 
@@ -37,7 +38,7 @@ window/stretch/aspect="expand"
 
 [editor_plugins]
 
-enabled=PackedStringArray("res://addons/dialogic/plugin.cfg")
+enabled=PackedStringArray("res://addons/dialogic/plugin.cfg", "res://addons/godot_ai/plugin.cfg")
 
 [file_customization]
 

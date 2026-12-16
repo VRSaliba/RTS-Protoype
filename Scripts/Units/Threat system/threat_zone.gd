@@ -47,7 +47,6 @@ var _should_show: Callable
 var _get_radius: Callable
 var _material: ShaderMaterial
 var _get_height_offset: Callable
-var _logged: bool = false
 var _refresh_timer: float = 0.0
 
 ## Shows or hides every threat zone in the battle.
