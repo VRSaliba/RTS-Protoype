@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="ActiveSkillData" format=3 uid="uid://lc8q6uhdxhfd"]
+
+[ext_resource type="Script" uid="uid://c36qxocnjc4dj" path="res://Scripts/Units/Skills/Base Resource/active_skill_data.gd" id="0_skill"]
+[ext_resource type="Script" uid="uid://cr78jjmfm21m1" path="res://Scripts/Units/Skills/Base Resource/skill_effect_entry.gd" id="1_entry"]
+[ext_resource type="Resource" uid="uid://dspt8m6412ff5" path="res://Resources/Units/Skills/Testing use only/Effects/effect_heal_allies.tres" id="2_heal_allies"]
+
+[sub_resource type="Resource" id="Resource_entry1"]
+script = ExtResource("1_entry")
+effect = ExtResource("2_heal_allies")
+metadata/_custom_type_script = "uid://cr78jjmfm21m1"
+
+[resource]
+script = ExtResource("0_skill")
+area_of_effect = true
+auto_target_side = 1
+cast_range = 12.0
+effects = Array[ExtResource("1_entry")]([SubResource("Resource_entry1")])
+name = "Auto: Closest Ally"
+description = "Heals the closest ally in range, never the caster. Cannot be used while that ally has full health."
+metadata/_custom_type_script = "uid://c36qxocnjc4dj"

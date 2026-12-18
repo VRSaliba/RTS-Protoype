@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="UnitData" format=3]
+
+[ext_resource type="Script" uid="uid://ua6b30uhdqnw" path="res://Scripts/base resources/unit_data.gd" id="1_data"]
+[ext_resource type="PackedScene" path="res://Scenes/Imported 3D Models/a-geeto.tscn" id="2_model"]
+[ext_resource type="Resource" path="res://Resources/Units/A-Geeto/a-geeto_base_stats.tres" id="3_stats"]
+[ext_resource type="Resource" path="res://Resources/Units/Skills/Actives/active_skill_pincer_crush.tres" id="4_active"]
+[ext_resource type="Resource" path="res://Resources/Units/Skills/Passives/passive_revving_up.tres" id="5_passive"]
+
+[resource]
+script = ExtResource("1_data")
+display_name = "A-Geeto"
+model_scene = ExtResource("2_model")
+base_stats = ExtResource("3_stats")
+active_skill = ExtResource("4_active")
+passive_skill = ExtResource("5_passive")
+metadata/_custom_type_script = "uid://ua6b30uhdqnw"

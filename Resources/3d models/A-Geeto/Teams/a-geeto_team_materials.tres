@@ -1,0 +1,79 @@
+[gd_resource type="Resource" script_class="TeamMaterials" format=3 uid="uid://bdn3bf1yo8d"]
+
+[ext_resource type="Script" uid="uid://cwxohm0l7sfcb" path="res://Scripts/Units/3D Models/team_materials.gd" id="1_team"]
+
+[sub_resource type="StandardMaterial3D" id="ally_eye"]
+resource_name = "Eye_red"
+cull_mode = 2
+albedo_color = Color(0.37, 0.82, 1, 1)
+roughness = 0.3
+emission_enabled = true
+emission = Color(0.27, 0.6, 0.73, 1)
+
+[sub_resource type="StandardMaterial3D" id="ally_hull"]
+resource_name = "Hull_red"
+cull_mode = 2
+albedo_color = Color(0.2, 0.42, 0.72, 1)
+roughness = 0.55
+
+[sub_resource type="StandardMaterial3D" id="ally_trim"]
+resource_name = "Trim_orange"
+cull_mode = 2
+albedo_color = Color(0.55, 0.8, 0.95, 1)
+roughness = 0.5
+
+[sub_resource type="StandardMaterial3D" id="enemy_eye"]
+resource_name = "Eye_red"
+cull_mode = 2
+albedo_color = Color(0.63, 0.25, 1, 1)
+roughness = 0.3
+emission_enabled = true
+emission = Color(0.45, 0.15, 0.75, 1)
+
+[sub_resource type="StandardMaterial3D" id="enemy_hull"]
+resource_name = "Hull_red"
+cull_mode = 2
+albedo_color = Color(0.15, 0.14, 0.17, 1)
+roughness = 0.55
+
+[sub_resource type="StandardMaterial3D" id="enemy_trim"]
+resource_name = "Trim_orange"
+cull_mode = 2
+albedo_color = Color(0.48, 0.18, 0.66, 1)
+roughness = 0.5
+
+[sub_resource type="StandardMaterial3D" id="neutral_eye"]
+resource_name = "Eye_red"
+cull_mode = 2
+albedo_color = Color(0.85, 0.85, 0.82, 1)
+roughness = 0.3
+
+[sub_resource type="StandardMaterial3D" id="neutral_hull"]
+resource_name = "Hull_red"
+cull_mode = 2
+albedo_color = Color(0.42, 0.42, 0.41, 1)
+roughness = 0.55
+
+[sub_resource type="StandardMaterial3D" id="neutral_trim"]
+resource_name = "Trim_orange"
+cull_mode = 2
+albedo_color = Color(0.72, 0.72, 0.7, 1)
+roughness = 0.5
+
+[resource]
+script = ExtResource("1_team")
+ally = Dictionary[String, Material]({
+"Eye_red": SubResource("ally_eye"),
+"Hull_red": SubResource("ally_hull"),
+"Trim_orange": SubResource("ally_trim")
+})
+neutral = Dictionary[String, Material]({
+"Eye_red": SubResource("neutral_eye"),
+"Hull_red": SubResource("neutral_hull"),
+"Trim_orange": SubResource("neutral_trim")
+})
+enemy = Dictionary[String, Material]({
+"Eye_red": SubResource("enemy_eye"),
+"Hull_red": SubResource("enemy_hull"),
+"Trim_orange": SubResource("enemy_trim")
+})

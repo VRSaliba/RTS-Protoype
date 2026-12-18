@@ -12,11 +12,12 @@ albedo_color = Color(1.92523e-07, 0.94007653, 0.2336007, 1)
 
 [node name="Player Unit" unique_id=285596103 instance=ExtResource("1_base")]
 script = ExtResource("2_player")
+move_marker_color = Color(0.2, 0.9, 0.3, 0.95)
+move_marker_radius = 0.35
 
 [node name="NavigationAgent3D" parent="." index="1" unique_id=1706514707]
 path_desired_distance = 0.8
 path_height_offset = 0.15
-debug_enabled = true
 
 [node name="Confirmed Mesh" type="MeshInstance3D" parent="." index="6" unique_id=1109953853]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.6678342, 0)

@@ -1,0 +1,26 @@
+[gd_resource type="Resource" script_class="ActiveSkillData" format=3 uid="uid://bpm3clqxtadju"]
+
+[ext_resource type="Script" uid="uid://c36qxocnjc4dj" path="res://Scripts/Units/Skills/Base Resource/active_skill_data.gd" id="0_skill"]
+[ext_resource type="Script" uid="uid://cr78jjmfm21m1" path="res://Scripts/Units/Skills/Base Resource/skill_effect_entry.gd" id="1_entry"]
+[ext_resource type="Resource" uid="uid://chpehyko0dafe" path="res://Resources/Units/Skills/Testing use only/Effects/effect_normal_damage.tres" id="2_normal_damage"]
+[ext_resource type="Resource" uid="uid://dspt8m6412ff5" path="res://Resources/Units/Skills/Testing use only/Effects/effect_heal_allies.tres" id="3_heal_allies"]
+
+[sub_resource type="Resource" id="Resource_entry1"]
+script = ExtResource("1_entry")
+effect = ExtResource("2_normal_damage")
+metadata/_custom_type_script = "uid://cr78jjmfm21m1"
+
+[sub_resource type="Resource" id="Resource_entry2"]
+script = ExtResource("1_entry")
+effect = ExtResource("3_heal_allies")
+metadata/_custom_type_script = "uid://cr78jjmfm21m1"
+
+[resource]
+script = ExtResource("0_skill")
+target_mode = 1
+area_shape = 2
+area_length = 8.0
+effects = Array[ExtResource("1_entry")]([SubResource("Resource_entry1"), SubResource("Resource_entry2")])
+name = "Line: All Teams"
+description = "Aim a rectangle. Damages hostile and neutral units in it and heals allies in it. The caster is not healed."
+metadata/_custom_type_script = "uid://c36qxocnjc4dj"

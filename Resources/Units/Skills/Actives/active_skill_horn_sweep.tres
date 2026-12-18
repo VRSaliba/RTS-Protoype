@@ -1,0 +1,38 @@
+[gd_resource type="Resource" script_class="ActiveSkillData" format=3]
+
+[ext_resource type="Script" uid="uid://c36qxocnjc4dj" path="res://Scripts/Units/Skills/Base Resource/active_skill_data.gd" id="0_skill"]
+[ext_resource type="Script" uid="uid://cr78jjmfm21m1" path="res://Scripts/Units/Skills/Base Resource/skill_effect_entry.gd" id="1_entry"]
+[ext_resource type="Resource" path="res://Resources/Units/Skills/Effects/effect_horn_sweep_damage.tres" id="2_damage"]
+[ext_resource type="Resource" path="res://Resources/Units/Skills/Effects/effect_horn_sweep_push.tres" id="3_push"]
+[ext_resource type="Resource" path="res://Resources/Units/Skills/Effects/effect_horn_sweep_lunge.tres" id="4_lunge"]
+[ext_resource type="Texture2D" path="res://Resources/Icons/Skills/icon_horn_sweep.svg" id="5_icon"]
+[ext_resource type="PackedScene" path="res://Scenes/Skill Visuals/horn_sweep_visual.tscn" id="6_visual"]
+
+[sub_resource type="Resource" id="Resource_entry1"]
+script = ExtResource("1_entry")
+effect = ExtResource("2_damage")
+metadata/_custom_type_script = "uid://cr78jjmfm21m1"
+
+[sub_resource type="Resource" id="Resource_entry2"]
+script = ExtResource("1_entry")
+effect = ExtResource("3_push")
+metadata/_custom_type_script = "uid://cr78jjmfm21m1"
+
+[sub_resource type="Resource" id="Resource_entry3"]
+script = ExtResource("1_entry")
+effect = ExtResource("4_lunge")
+metadata/_custom_type_script = "uid://cr78jjmfm21m1"
+
+[resource]
+script = ExtResource("0_skill")
+target_mode = 0
+cast_range = 1.0
+cooldown = 9.0
+has_cost = true
+mana_cost = 40.0
+visual = ExtResource("6_visual")
+effects = Array[ExtResource("1_entry")]([SubResource("Resource_entry1"), SubResource("Resource_entry2"), SubResource("Resource_entry3")])
+name = "Horn Sweep"
+icon = ExtResource("5_icon")
+description = "Choose an enemy. K-buto fires its jets and sweeps its horn upward through it: 2.2 times its attack in physical damage, and the enemy is thrown 3.5 m back while K-buto drives 1.2 m forward. Nobody is pushed off the map or over a cliff."
+metadata/_custom_type_script = "uid://c36qxocnjc4dj"

@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="PassiveSkillData" format=3 uid="uid://bdy0mx01q6wqq"]
+
+[ext_resource type="Script" uid="uid://dmu845bi3fbg4" path="res://Scripts/Units/Skills/Base Resource/passive_skill_data.gd" id="0_skill"]
+[ext_resource type="Script" uid="uid://cr78jjmfm21m1" path="res://Scripts/Units/Skills/Base Resource/skill_effect_entry.gd" id="1_entry"]
+[ext_resource type="Resource" uid="uid://ksivbtcrywyn" path="res://Resources/Units/Skills/Testing use only/Effects/effect_life_steal.tres" id="2_life_steal"]
+
+[sub_resource type="Resource" id="Resource_entry1"]
+script = ExtResource("1_entry")
+effect = ExtResource("2_life_steal")
+metadata/_custom_type_script = "uid://cr78jjmfm21m1"
+
+[resource]
+script = ExtResource("0_skill")
+trigger = 1
+effects = Array[ExtResource("1_entry")]([SubResource("Resource_entry1")])
+name = "Life Steal"
+metadata/_custom_type_script = "uid://dmu845bi3fbg4"

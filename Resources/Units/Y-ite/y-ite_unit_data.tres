@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="UnitData" format=3 uid="uid://347e5kdxvf1a"]
+
+[ext_resource type="Script" uid="uid://ua6b30uhdqnw" path="res://Scripts/base resources/unit_data.gd" id="1_data"]
+[ext_resource type="PackedScene" uid="uid://bn81jdcfl3q40" path="res://Scenes/Imported 3D Models/y-ite.tscn" id="2_model"]
+[ext_resource type="Resource" path="res://Resources/Units/Y-ite/y-ite_base_stats.tres" id="3_stats"]
+[ext_resource type="Resource" path="res://Resources/Units/Skills/Actives/active_skill_pollen_cloud.tres" id="4_skill"]
+[ext_resource type="Resource" path="res://Resources/Units/Skills/Passives/passive_scale_dust.tres" id="5_passive"]
+
+[resource]
+script = ExtResource("1_data")
+display_name = "Y-ite"
+model_scene = ExtResource("2_model")
+base_stats = ExtResource("3_stats")
+active_skill = ExtResource("4_skill")
+passive_skill = ExtResource("5_passive")
+metadata/_custom_type_script = "uid://ua6b30uhdqnw"

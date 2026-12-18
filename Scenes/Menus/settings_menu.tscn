@@ -1,0 +1,241 @@
+[gd_scene format=3 uid="uid://bvk2niv6dcyri"]
+
+[ext_resource type="Script" uid="uid://bh6mktuk8p4pk" path="res://Scripts/Menus/settings_menu.gd" id="1_script"]
+[ext_resource type="Theme" uid="uid://eg377eykkwl2" path="res://Resources/battle_ui_theme.tres" id="2_theme"]
+
+[node name="SettingsMenu" type="CanvasLayer"]
+process_mode = 3
+layer = 20
+script = ExtResource("1_script")
+
+[node name="Root" type="Control" parent="."]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme = ExtResource("2_theme")
+
+[node name="Dim" type="ColorRect" parent="Root"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0, 0, 0, 0.6)
+
+[node name="Panel" type="PanelContainer" parent="Root"]
+layout_mode = 1
+anchors_preset = -1
+anchor_left = 0.21
+anchor_top = 0.1
+anchor_right = 0.79
+anchor_bottom = 0.9
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="MarginContainer" type="MarginContainer" parent="Root/Panel"]
+layout_mode = 2
+theme_override_constants/margin_left = 40
+theme_override_constants/margin_top = 32
+theme_override_constants/margin_right = 40
+theme_override_constants/margin_bottom = 40
+
+[node name="VBoxContainer" type="VBoxContainer" parent="Root/Panel/MarginContainer"]
+layout_mode = 2
+theme_override_constants/separation = 24
+
+[node name="TitleLabel" type="Label" parent="Root/Panel/MarginContainer/VBoxContainer"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 48
+text = "Settings"
+horizontal_alignment = 1
+
+[node name="Tabs" type="TabContainer" parent="Root/Panel/MarginContainer/VBoxContainer"]
+layout_mode = 2
+size_flags_vertical = 3
+theme_override_font_sizes/font_size = 24
+current_tab = 0
+
+[node name="Sound" type="ScrollContainer" parent="Root/Panel/MarginContainer/VBoxContainer/Tabs"]
+layout_mode = 2
+horizontal_scroll_mode = 0
+metadata/_tab_index = 0
+
+[node name="Margin" type="MarginContainer" parent="Root/Panel/MarginContainer/VBoxContainer/Tabs/Sound"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/margin_left = 24
+theme_override_constants/margin_top = 24
+theme_override_constants/margin_right = 24
+theme_override_constants/margin_bottom = 24
+
+[node name="Grid" type="GridContainer" parent="Root/Panel/MarginContainer/VBoxContainer/Tabs/Sound/Margin"]
+layout_mode = 2
+theme_override_constants/h_separation = 32
+theme_override_constants/v_separation = 24
+columns = 3
+
+[node name="MasterLabel" type="Label" parent="Root/Panel/MarginContainer/VBoxContainer/Tabs/Sound/Margin/Grid"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 24
+text = "Master"
+
+[node name="MasterSlider" type="HSlider" parent="Root/Panel/MarginContainer/VBoxContainer/Tabs/Sound/Margin/Grid"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(400, 32)
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+max_value = 1.0
+step = 0.01
+value = 1.0
+
+[node name="MasterPercent" type="Label" parent="Root/Panel/MarginContainer/VBoxContainer/Tabs/Sound/Margin/Grid"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(80, 0)
+layout_mode = 2
+theme_override_font_sizes/font_size = 24
+text = "100%"
+horizontal_alignment = 2
+
+[node name="MusicLabel" type="Label" parent="Root/Panel/MarginContainer/VBoxContainer/Tabs/Sound/Margin/Grid"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 24
+text = "Music"
+
+[node name="MusicSlider" type="HSlider" parent="Root/Panel/MarginContainer/VBoxContainer/Tabs/Sound/Margin/Grid"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(400, 32)
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+max_value = 1.0
+step = 0.01
+value = 1.0
+
+[node name="MusicPercent" type="Label" parent="Root/Panel/MarginContainer/VBoxContainer/Tabs/Sound/Margin/Grid"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(80, 0)
+layout_mode = 2
+theme_override_font_sizes/font_size = 24
+text = "100%"
+horizontal_alignment = 2
+
+[node name="SFXLabel" type="Label" parent="Root/Panel/MarginContainer/VBoxContainer/Tabs/Sound/Margin/Grid"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 24
+text = "Sound Effects"
+
+[node name="SFXSlider" type="HSlider" parent="Root/Panel/MarginContainer/VBoxContainer/Tabs/Sound/Margin/Grid"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(400, 32)
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+max_value = 1.0
+step = 0.01
+value = 1.0
+
+[node name="SFXPercent" type="Label" parent="Root/Panel/MarginContainer/VBoxContainer/Tabs/Sound/Margin/Grid"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(80, 0)
+layout_mode = 2
+theme_override_font_sizes/font_size = 24
+text = "100%"
+horizontal_alignment = 2
+
+[node name="Unit Auto AI" type="ScrollContainer" parent="Root/Panel/MarginContainer/VBoxContainer/Tabs"]
+visible = false
+layout_mode = 2
+horizontal_scroll_mode = 0
+metadata/_tab_index = 1
+
+[node name="Margin" type="MarginContainer" parent="Root/Panel/MarginContainer/VBoxContainer/Tabs/Unit Auto AI"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/margin_left = 24
+theme_override_constants/margin_top = 24
+theme_override_constants/margin_right = 24
+theme_override_constants/margin_bottom = 24
+
+[node name="VBoxContainer" type="VBoxContainer" parent="Root/Panel/MarginContainer/VBoxContainer/Tabs/Unit Auto AI/Margin"]
+layout_mode = 2
+theme_override_constants/separation = 24
+
+[node name="AutoStart" type="VBoxContainer" parent="Root/Panel/MarginContainer/VBoxContainer/Tabs/Unit Auto AI/Margin/VBoxContainer"]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="Row" type="HBoxContainer" parent="Root/Panel/MarginContainer/VBoxContainer/Tabs/Unit Auto AI/Margin/VBoxContainer/AutoStart"]
+layout_mode = 2
+theme_override_constants/separation = 32
+
+[node name="AutoStartLabel" type="Label" parent="Root/Panel/MarginContainer/VBoxContainer/Tabs/Unit Auto AI/Margin/VBoxContainer/AutoStart/Row"]
+custom_minimum_size = Vector2(240, 0)
+layout_mode = 2
+theme_override_font_sizes/font_size = 24
+text = "Auto start battle"
+
+[node name="AutoStartCheck" type="CheckButton" parent="Root/Panel/MarginContainer/VBoxContainer/Tabs/Unit Auto AI/Margin/VBoxContainer/AutoStart/Row"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 0
+
+[node name="AutoStartHint" type="Label" parent="Root/Panel/MarginContainer/VBoxContainer/Tabs/Unit Auto AI/Margin/VBoxContainer/AutoStart"]
+custom_minimum_size = Vector2(560, 0)
+layout_mode = 2
+theme_override_colors/font_color = Color(0.7, 0.72, 0.78, 1)
+theme_override_font_sizes/font_size = 18
+text = "Battles start running, with the Auto button already on."
+autowrap_mode = 3
+
+[node name="HealThreshold" type="VBoxContainer" parent="Root/Panel/MarginContainer/VBoxContainer/Tabs/Unit Auto AI/Margin/VBoxContainer"]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="Row" type="HBoxContainer" parent="Root/Panel/MarginContainer/VBoxContainer/Tabs/Unit Auto AI/Margin/VBoxContainer/HealThreshold"]
+layout_mode = 2
+theme_override_constants/separation = 32
+
+[node name="HealThresholdLabel" type="Label" parent="Root/Panel/MarginContainer/VBoxContainer/Tabs/Unit Auto AI/Margin/VBoxContainer/HealThreshold/Row"]
+custom_minimum_size = Vector2(240, 0)
+layout_mode = 2
+theme_override_font_sizes/font_size = 24
+text = "Healing threshold"
+
+[node name="HealThresholdSlider" type="HSlider" parent="Root/Panel/MarginContainer/VBoxContainer/Tabs/Unit Auto AI/Margin/VBoxContainer/HealThreshold/Row"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(400, 32)
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+max_value = 1.0
+step = 0.05
+value = 0.7
+
+[node name="HealThresholdPercent" type="Label" parent="Root/Panel/MarginContainer/VBoxContainer/Tabs/Unit Auto AI/Margin/VBoxContainer/HealThreshold/Row"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(80, 0)
+layout_mode = 2
+theme_override_font_sizes/font_size = 24
+text = "70%"
+horizontal_alignment = 2
+
+[node name="HealThresholdHint" type="Label" parent="Root/Panel/MarginContainer/VBoxContainer/Tabs/Unit Auto AI/Margin/VBoxContainer/HealThreshold"]
+custom_minimum_size = Vector2(560, 0)
+layout_mode = 2
+theme_override_colors/font_color = Color(0.7, 0.72, 0.78, 1)
+theme_override_font_sizes/font_size = 18
+text = "Units acting by themselves (any team) only use healing skills on units whose health is below the healing threshold."
+autowrap_mode = 3
+
+[node name="BackButton" type="Button" parent="Root/Panel/MarginContainer/VBoxContainer"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(320, 64)
+layout_mode = 2
+size_flags_horizontal = 4
+theme_override_font_sizes/font_size = 28
+text = "Back"

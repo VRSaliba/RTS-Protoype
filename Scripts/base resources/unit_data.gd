@@ -7,7 +7,7 @@ extends Resource
 @export var base_stats: UnitBaseStats
 
 @export_group("Skills")
-## Used with the Skill button.
+## Used by pressing its icon.
 @export var active_skill: ActiveSkillData
 ## Always on.
 @export var passive_skill: PassiveSkillData

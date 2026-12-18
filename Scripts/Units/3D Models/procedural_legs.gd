@@ -348,6 +348,8 @@ func _add_marker(marker_name: String) -> Node3D:
 	var marker := Node3D.new()
 	marker.name = marker_name
 	marker.top_level = true
+	# Placed every rendered frame, so physics interpolation must stay off.
+	marker.physics_interpolation_mode = PHYSICS_INTERPOLATION_MODE_OFF
 	add_child(marker)
 	return marker
 
@@ -590,6 +592,7 @@ func _update_home_markers() -> void:
 		if foot.home_marker == null:
 			foot.home_marker = Node3D.new()
 			foot.home_marker.top_level = true
+			foot.home_marker.physics_interpolation_mode = PHYSICS_INTERPOLATION_MODE_OFF
 			foot.home_marker.add_child(_make_debug_sphere(0.04))
 			add_child(foot.home_marker)
 		foot.home_marker.visible = true
@@ -709,7 +712,12 @@ func _apply_foot(foot: Foot) -> void:
 	if foot.side * tip_skel.x < min_x:
 		tip_skel.x = foot.side * min_x
 		tip = skeleton.to_global(tip_skel)
-	foot.target.global_position = _clamp_to_reach(foot, tip - foot_world)
+	# With physics interpolation the model is drawn between two physics steps, but the IK
+	# works from the skeleton's physics position. Shifting the ankle target by the same
+	# difference keeps a planted foot still on screen instead of shimmering. (The pole moves
+	# with the body, so it needs no shift.)
+	var drawn_shift := skeleton.global_transform * skeleton.get_global_transform_interpolated().affine_inverse()
+	foot.target.global_position = drawn_shift * _clamp_to_reach(foot, tip - foot_world)
 	foot.pole.global_position = skeleton.to_global(foot.pole_skel)
 	
 	var ortho := skeleton_basis.orthonormalized()

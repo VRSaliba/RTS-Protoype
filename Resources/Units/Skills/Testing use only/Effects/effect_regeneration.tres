@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="HealEffect" format=3 uid="uid://m55bqcta0d2o"]
+
+[ext_resource type="Script" uid="uid://cclr0phpfnkrg" path="res://Scripts/Units/Skills/Effects/heal_effect.gd" id="1_effect"]
+
+[resource]
+script = ExtResource("1_effect")
+flat_amount = 4.0
+affects_caster = true
+affects_allies = true
+has_duration = true
+duration = 5.0
+tick_interval = 0.5
+status_name = "Regeneration"
+metadata/_custom_type_script = "uid://cclr0phpfnkrg"

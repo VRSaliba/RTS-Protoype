@@ -2,11 +2,19 @@ extends BaseUnit
 class_name PlayerUnit
 
 ## What the player is currently ordering this unit to do.
-enum ActionSelected {NONE, MOVE, ATTACK, SKILL}
+enum ActionSelected {NONE, ATTACK, SKILL}
+
+## Color of the circle on the ground where the unit was sent. It shows while the unit is
+## selected, until it gets there or does something else.
+@export var move_marker_color: Color = Color(0.2, 0.9, 0.3, 0.95)
+## Radius of that circle, in meters.
+@export var move_marker_radius: float = 0.35
 
 @onready var confirmed_mesh: MeshInstance3D = $"Confirmed Mesh"
 
 var combat_action_selected: ActionSelected
+
+var _move_marker: SkillAreaPreview
 
 ## Whether the player's units attack and use their skills by themselves, like AI units. It
 ## is one switch for the whole team: the Auto button.
@@ -17,18 +25,19 @@ func _ready() -> void:
 	# class registers the unit in the right team group.
 	team = Teams.Id.PLAYER
 	super()
+	_move_marker = SkillAreaPreview.new()
+	_move_marker.ring_color = move_marker_color
+	# The same color, but as see-through as the other circles.
+	_move_marker.fill_color = Color(move_marker_color, _move_marker.fill_color.a)
+	add_child(_move_marker)
+
+func _process(_delta: float) -> void:
+	_move_marker.visible = selected and current_state == UnitState.MOVING and move_target != Vector3.ZERO
 
 # Also fit the confirmed ring to the model's size.
 func _fit_to_model(model: UnitModel) -> void:
 	super(model)
 	_fit_ring(confirmed_mesh, model)
-
-func _mouse_screen_to_world(camera: Camera3D, ray_collision_mask: int = 0xFFFFFFFF) -> Dictionary:
-	var mouse_position := camera.get_viewport().get_mouse_position()
-	var ray_origin := camera.project_ray_origin(mouse_position)
-	var ray_end := ray_origin + camera.project_ray_normal(mouse_position) * 100
-	var query := PhysicsRayQueryParameters3D.create(ray_origin, ray_end, ray_collision_mask)
-	return camera.get_world_3d().direct_space_state.intersect_ray(query)
 
 func set_manual_move_target(ray: Dictionary) -> void:
 	if ray:
@@ -39,6 +48,7 @@ func set_manual_move_target(ray: Dictionary) -> void:
 		_reset_stuck_check()
 		clear_attack_target()
 		change_state(UnitState.MOVING)
+		_move_marker.update_circle(self, move_target, move_marker_radius)
 
 func _acts_by_itself() -> bool:
 	return auto_mode

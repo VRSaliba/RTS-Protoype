@@ -1,0 +1,43 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" uid="uid://csrj3mtkxhirn" path="res://Resources/3d models/A-Geeto/a-geeto.glb" id="1_model"]
+[ext_resource type="Script" uid="uid://cnpwu5d1mhh0y" path="res://Scripts/Units/unit_model.gd" id="2_unit_model"]
+[ext_resource type="Script" uid="uid://ctmbvrnpv0tf4" path="res://Scripts/Units/3D Models/model_animator.gd" id="3_animator"]
+[ext_resource type="Resource" path="res://Resources/3d models/A-Geeto/Teams/a-geeto_team_materials.tres" id="4_team"]
+[ext_resource type="PackedScene" path="res://Scenes/Imported 3D Models/Weapons/pincers.tscn" id="5_pincers"]
+
+[node name="A-Geeto" instance=ExtResource("1_model")]
+transform = Transform3D(0.3, 0, 0, 0, 0.3, 0, 0, 0, 0.3, 0, 0, 0)
+script = ExtResource("2_unit_model")
+radius = 0.55
+height = 1.1
+team_materials = ExtResource("4_team")
+
+[node name="Slot Melee L" type="BoneAttachment3D" parent="Armature/Skeleton3D"]
+bone_name = "Slot.Melee.L"
+
+[node name="Pincers" parent="Armature/Skeleton3D/Slot Melee L" instance=ExtResource("5_pincers")]
+
+[node name="Slot Melee R" type="BoneAttachment3D" parent="Armature/Skeleton3D"]
+bone_name = "Slot.Melee.R"
+
+[node name="Pincers" parent="Armature/Skeleton3D/Slot Melee R" instance=ExtResource("5_pincers")]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+
+[node name="Slot MachineGun" type="BoneAttachment3D" parent="Armature/Skeleton3D"]
+bone_name = "Slot.MachineGun"
+
+[node name="Slot Artillery" type="BoneAttachment3D" parent="Armature/Skeleton3D"]
+bone_name = "Slot.Artillery"
+
+[node name="ModelAnimator" type="Node" parent="."]
+script = ExtResource("3_animator")
+animation_map = {
+"attack": "Attack",
+"death": "Death",
+"hurt": "TakingDamage",
+"idle": "Idle",
+"idle_look": "IdleLookAround",
+"special": "SpecialAttack",
+"walk": "Drive"
+}

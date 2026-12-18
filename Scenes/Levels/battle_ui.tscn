@@ -1,6 +1,8 @@
 [gd_scene format=3 uid="uid://tx46vr0ac1ho"]
 
 [ext_resource type="Script" uid="uid://cifjh2yx0mwha" path="res://Scripts/Levels/battle_ui.gd" id="1_sd8c3"]
+[ext_resource type="PackedScene" uid="uid://d1flcbdkowbb7" path="res://Scenes/Levels/unit_info_panel.tscn" id="2_info"]
+[ext_resource type="Theme" path="res://Resources/battle_ui_theme.tres" id="3_theme"]
 
 [node name="Battle Ui" type="Control" unique_id=70806394]
 layout_mode = 3
@@ -19,12 +21,14 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-theme_override_constants/margin_bottom = 25
+theme_override_constants/margin_bottom = 20
 
 [node name="VBoxContainer" type="VBoxContainer" parent="MarginContainer" unique_id=387353349]
 layout_mode = 2
 size_flags_horizontal = 4
 size_flags_vertical = 8
+theme = ExtResource("3_theme")
+theme_override_constants/separation = 12
 
 [node name="Pause Label" type="Label" parent="MarginContainer/VBoxContainer" unique_id=759964251]
 layout_mode = 2
@@ -32,38 +36,35 @@ horizontal_alignment = 1
 
 [node name="Confirm Target Button" type="Button" parent="MarginContainer/VBoxContainer" unique_id=916399044]
 visible = false
+custom_minimum_size = Vector2(0, 50)
 layout_mode = 2
 text = "Confirm Target"
 
-[node name="HBoxContainer" type="HBoxContainer" parent="MarginContainer/VBoxContainer" unique_id=1078343120]
+[node name="Actions" type="PanelContainer" parent="MarginContainer/VBoxContainer"]
 layout_mode = 2
 size_flags_horizontal = 4
-size_flags_vertical = 4
 
-[node name="Move Button" type="Button" parent="MarginContainer/VBoxContainer/HBoxContainer" unique_id=375806006]
-custom_minimum_size = Vector2(50, 50)
+[node name="Margin" type="MarginContainer" parent="MarginContainer/VBoxContainer/Actions"]
 layout_mode = 2
-focus_mode = 0
-text = "Move"
+theme_override_constants/margin_left = 12
+theme_override_constants/margin_top = 12
+theme_override_constants/margin_right = 12
+theme_override_constants/margin_bottom = 12
 
-[node name="Attack Button" type="Button" parent="MarginContainer/VBoxContainer/HBoxContainer" unique_id=794815885]
-custom_minimum_size = Vector2(50, 50)
+[node name="HBoxContainer" type="HBoxContainer" parent="MarginContainer/VBoxContainer/Actions/Margin" unique_id=1078343120]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="Attack Button" type="Button" parent="MarginContainer/VBoxContainer/Actions/Margin/HBoxContainer" unique_id=794815885]
+custom_minimum_size = Vector2(137, 191)
 layout_mode = 2
 size_flags_horizontal = 4
 size_flags_vertical = 4
 focus_mode = 0
 text = "Attack"
 
-[node name="Skill Button" type="Button" parent="MarginContainer/VBoxContainer/HBoxContainer" unique_id=1281995362]
-custom_minimum_size = Vector2(50, 50)
-layout_mode = 2
-size_flags_horizontal = 4
-size_flags_vertical = 4
-focus_mode = 0
-text = "Skill"
-
-[node name="Auto Button" type="Button" parent="MarginContainer/VBoxContainer/HBoxContainer"]
-custom_minimum_size = Vector2(85, 50)
+[node name="Auto Button" type="Button" parent="MarginContainer/VBoxContainer/Actions/Margin/HBoxContainer"]
+custom_minimum_size = Vector2(137, 191)
 layout_mode = 2
 size_flags_horizontal = 4
 size_flags_vertical = 4
@@ -81,8 +82,9 @@ size_flags_vertical = 0
 layout_mode = 2
 text = "00:00.000"
 
+[node name="Unit Info Panel" parent="." instance=ExtResource("2_info")]
+layout_mode = 1
+
 [connection signal="pressed" from="MarginContainer/VBoxContainer/Confirm Target Button" to="." method="_on_confirm_target_button_pressed"]
-[connection signal="pressed" from="MarginContainer/VBoxContainer/HBoxContainer/Move Button" to="." method="_on_move_button_pressed"]
-[connection signal="pressed" from="MarginContainer/VBoxContainer/HBoxContainer/Attack Button" to="." method="_on_attack_button_pressed"]
-[connection signal="pressed" from="MarginContainer/VBoxContainer/HBoxContainer/Skill Button" to="." method="_on_skill_button_pressed"]
-[connection signal="toggled" from="MarginContainer/VBoxContainer/HBoxContainer/Auto Button" to="." method="_on_auto_button_toggled"]
+[connection signal="pressed" from="MarginContainer/VBoxContainer/Actions/Margin/HBoxContainer/Attack Button" to="." method="_on_attack_button_pressed"]
+[connection signal="toggled" from="MarginContainer/VBoxContainer/Actions/Margin/HBoxContainer/Auto Button" to="." method="_on_auto_button_toggled"]

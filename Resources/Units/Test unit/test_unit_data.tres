@@ -1,10 +1,10 @@
 [gd_resource type="Resource" script_class="UnitData" format=3 uid="uid://dacs12i37ygyy"]
 
-[ext_resource type="Resource" uid="uid://d0fehx3qfvucx" path="res://Resources/Units/Skills/skill_heal_self.tres" id="1_hnywc"]
+[ext_resource type="Resource" uid="uid://d0fehx3qfvucx" path="res://Resources/Units/Skills/Testing use only/Actives/active_skill_heal_self.tres" id="1_hnywc"]
 [ext_resource type="Resource" uid="uid://b837a80t6agyw" path="res://Resources/Units/Test unit/test_unit_base_stats.tres" id="1_jgukg"]
 [ext_resource type="Script" uid="uid://ua6b30uhdqnw" path="res://Scripts/base resources/unit_data.gd" id="1_y1gum"]
 [ext_resource type="PackedScene" uid="uid://qsxyj0k816w5" path="res://Scenes/Imported 3D Models/k-buto.tscn" id="2_swihs"]
-[ext_resource type="Resource" uid="uid://d0h0tcp4rgugg" path="res://Resources/Units/Skills/passive_thick_skin.tres" id="4_v8h8k"]
+[ext_resource type="Resource" uid="uid://d0h0tcp4rgugg" path="res://Resources/Units/Skills/Testing use only/Passives/passive_thick_skin.tres" id="4_v8h8k"]
 
 [resource]
 script = ExtResource("1_y1gum")

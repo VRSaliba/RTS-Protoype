@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="PassiveSkillData" format=3]
+
+[ext_resource type="Script" uid="uid://dmu845bi3fbg4" path="res://Scripts/Units/Skills/Base Resource/passive_skill_data.gd" id="0_skill"]
+[ext_resource type="Script" uid="uid://cr78jjmfm21m1" path="res://Scripts/Units/Skills/Base Resource/skill_effect_entry.gd" id="1_entry"]
+[ext_resource type="Resource" path="res://Resources/Units/Skills/Effects/effect_scale_dust.tres" id="2_dust"]
+[ext_resource type="Texture2D" path="res://Resources/Icons/Skills/icon_scale_dust.svg" id="3_icon"]
+
+[sub_resource type="Resource" id="Resource_entry1"]
+script = ExtResource("1_entry")
+effect = ExtResource("2_dust")
+chance = 25.0
+metadata/_custom_type_script = "uid://cr78jjmfm21m1"
+
+[resource]
+script = ExtResource("0_skill")
+trigger = 1
+effects = Array[ExtResource("1_entry")]([SubResource("Resource_entry1")])
+name = "Scale Dust"
+icon = ExtResource("3_icon")
+description = "Each of Y-ite's hits has a 25% chance to coat the target in wing scales: 8% less physical and magic attack for 3 seconds. Stacks up to 3 times."
+metadata/_custom_type_script = "uid://dmu845bi3fbg4"

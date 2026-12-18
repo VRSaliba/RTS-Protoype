@@ -1,0 +1,34 @@
+[gd_resource type="Resource" script_class="ActiveSkillData" format=3 uid="uid://f5jgc6rd5pb1"]
+
+[ext_resource type="Script" uid="uid://c36qxocnjc4dj" path="res://Scripts/Units/Skills/Base Resource/active_skill_data.gd" id="0_skill"]
+[ext_resource type="Script" uid="uid://cr78jjmfm21m1" path="res://Scripts/Units/Skills/Base Resource/skill_effect_entry.gd" id="1_entry"]
+[ext_resource type="Resource" uid="uid://bju03f64oiwq5" path="res://Resources/Units/Skills/Testing use only/Effects/effect_light_damage.tres" id="2_light_damage"]
+[ext_resource type="Resource" uid="uid://bla2icncnjj0k" path="res://Resources/Units/Skills/Testing use only/Effects/effect_poison.tres" id="3_poison"]
+[ext_resource type="Resource" uid="uid://nov8jsb20kbf" path="res://Resources/Units/Skills/Testing use only/Effects/effect_slow_movement.tres" id="4_slow_movement"]
+
+[sub_resource type="Resource" id="Resource_entry1"]
+script = ExtResource("1_entry")
+effect = ExtResource("2_light_damage")
+metadata/_custom_type_script = "uid://cr78jjmfm21m1"
+
+[sub_resource type="Resource" id="Resource_entry2"]
+script = ExtResource("1_entry")
+effect = ExtResource("3_poison")
+metadata/_custom_type_script = "uid://cr78jjmfm21m1"
+
+[sub_resource type="Resource" id="Resource_entry3"]
+script = ExtResource("1_entry")
+effect = ExtResource("4_slow_movement")
+metadata/_custom_type_script = "uid://cr78jjmfm21m1"
+
+[resource]
+script = ExtResource("0_skill")
+target_mode = 0
+auto_target_side = 2
+area_shape = 1
+cooldown = 3.5
+has_cost = true
+mana_cost = 25.0
+effects = Array[ExtResource("1_entry")]([SubResource("Resource_entry1"), SubResource("Resource_entry2"), SubResource("Resource_entry3")])
+name = "Poison Strike"
+metadata/_custom_type_script = "uid://c36qxocnjc4dj"

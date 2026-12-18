@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="ActiveSkillData" format=3 uid="uid://bdm0gn2waqs18"]
+
+[ext_resource type="Script" uid="uid://c36qxocnjc4dj" path="res://Scripts/Units/Skills/Base Resource/active_skill_data.gd" id="0_skill"]
+[ext_resource type="Script" uid="uid://cr78jjmfm21m1" path="res://Scripts/Units/Skills/Base Resource/skill_effect_entry.gd" id="1_entry"]
+[ext_resource type="Resource" uid="uid://puvet7rb7df5" path="res://Resources/Units/Skills/Testing use only/Effects/effect_heavy_damage.tres" id="2_heavy_damage"]
+
+[sub_resource type="Resource" id="Resource_entry1"]
+script = ExtResource("1_entry")
+effect = ExtResource("2_heavy_damage")
+metadata/_custom_type_script = "uid://cr78jjmfm21m1"
+
+[resource]
+script = ExtResource("0_skill")
+target_mode = 0
+effects = Array[ExtResource("1_entry")]([SubResource("Resource_entry1")])
+name = "Power Strike"
+metadata/_custom_type_script = "uid://c36qxocnjc4dj"

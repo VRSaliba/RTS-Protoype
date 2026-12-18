@@ -80,6 +80,11 @@ func release() -> void:
 func get_position() -> Vector3:
 	return _target.global_position + _offset
 
+## The side on which to pass units in the way, so that the unit keeps walking the same way
+## around the target. Seen from the unit instead of the target, the sides are swapped.
+func get_detour_side() -> int:
+	return -_side
+
 ## Keeps the spot around `target` up to date, and looks for one when the unit has none.
 func update(target: BaseUnit, delta: float) -> void:
 	if target != _target:

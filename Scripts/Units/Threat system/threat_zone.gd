@@ -81,6 +81,9 @@ func setup(unit: Node3D, should_show: Callable, get_radius: Callable, ring_color
 	cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	# Ignore the unit's own rotation and scale: the zone only follows its position.
 	top_level = true
+	# It is placed every rendered frame, on the spot where its unit is drawn, so physics
+	# interpolation must not smooth it again.
+	physics_interpolation_mode = PHYSICS_INTERPOLATION_MODE_OFF
 	visible = false
 
 func _ready() -> void:
@@ -94,7 +97,7 @@ func _process(delta: float) -> void:
 	if _refresh_timer <= 0.0:
 		refresh()
 	if visible and is_instance_valid(_unit):
-		global_position = _unit.global_position + Vector3(0.0, _offset(), 0.0)
+		global_position = _unit.get_global_transform_interpolated().origin + Vector3(0.0, _offset(), 0.0)
 
 ## Re-checks whether this zone should be shown, and updates its size.
 func refresh() -> void:
@@ -108,7 +111,7 @@ func refresh() -> void:
 	var radius := maxf(float(_get_radius.call()), 0.01)
 	scale = Vector3(radius, 1.0, radius)
 	_material.set_shader_parameter("radius", radius)
-	global_position = _unit.global_position + Vector3(0.0, _offset(), 0.0)
+	global_position = _unit.get_global_transform_interpolated().origin + Vector3(0.0, _offset(), 0.0)
 
 func _offset() -> float:
 	return float(_get_height_offset.call())

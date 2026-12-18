@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="ActiveSkillData" format=3 uid="uid://brod0a673ti5k"]
+
+[ext_resource type="Script" uid="uid://c36qxocnjc4dj" path="res://Scripts/Units/Skills/Base Resource/active_skill_data.gd" id="0_skill"]
+[ext_resource type="Script" uid="uid://cr78jjmfm21m1" path="res://Scripts/Units/Skills/Base Resource/skill_effect_entry.gd" id="1_entry"]
+[ext_resource type="Resource" uid="uid://m55bqcta0d2o" path="res://Resources/Units/Skills/Testing use only/Effects/effect_regeneration.tres" id="2_regeneration"]
+
+[sub_resource type="Resource" id="Resource_entry1"]
+script = ExtResource("1_entry")
+effect = ExtResource("2_regeneration")
+metadata/_custom_type_script = "uid://cr78jjmfm21m1"
+
+[resource]
+script = ExtResource("0_skill")
+area_of_effect = true
+auto_target_side = 1
+cast_range = 12.0
+area_radius = 4.0
+effects = Array[ExtResource("1_entry")]([SubResource("Resource_entry1")])
+name = "Auto Area: Around Closest Ally"
+description = "Heals the closest ally and the allies around it, 4 health per second in ticks of 0.5 seconds. The caster is always healed too."
+metadata/_custom_type_script = "uid://c36qxocnjc4dj"

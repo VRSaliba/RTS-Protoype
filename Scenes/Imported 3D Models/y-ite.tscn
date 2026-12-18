@@ -1,0 +1,49 @@
+[gd_scene format=3 uid="uid://bn81jdcfl3q40"]
+
+[ext_resource type="PackedScene" uid="uid://dh8w1so5ufvs7" path="res://Resources/3d models/Y-ite/y-ite.glb" id="1_model"]
+[ext_resource type="Script" uid="uid://cnpwu5d1mhh0y" path="res://Scripts/Units/unit_model.gd" id="2_unit_model"]
+[ext_resource type="Script" uid="uid://ctmbvrnpv0tf4" path="res://Scripts/Units/3D Models/model_animator.gd" id="3_animator"]
+[ext_resource type="Script" uid="uid://tyyohv3aoxxp" path="res://Scripts/Units/3D Models/gun_effects.gd" id="4_gun_effects"]
+[ext_resource type="Resource" path="res://Resources/3d models/Y-ite/Teams/y-ite_team_materials.tres" id="5_team"]
+[ext_resource type="PackedScene" path="res://Scenes/Imported 3D Models/Weapons/y-ite_machine_gun.tscn" id="6_gun"]
+
+[node name="Y-ite" unique_id=479036205 instance=ExtResource("1_model")]
+transform = Transform3D(0.3, 0, 0, 0, 0.3, 0, 0, 0, 0.3, 0, 0, 0)
+script = ExtResource("2_unit_model")
+team_materials = ExtResource("5_team")
+radius = 0.6
+height = 1.6
+health_bar_gap = 0.9
+
+[node name="Slot MachineGun L" type="BoneAttachment3D" parent="Armature/Skeleton3D"]
+bone_name = "Slot.MachineGun.L"
+
+[node name="MachineGun" parent="Armature/Skeleton3D/Slot MachineGun L" instance=ExtResource("6_gun")]
+
+[node name="Slot MachineGun R" type="BoneAttachment3D" parent="Armature/Skeleton3D"]
+bone_name = "Slot.MachineGun.R"
+
+[node name="MachineGun" parent="Armature/Skeleton3D/Slot MachineGun R" instance=ExtResource("6_gun")]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+
+[node name="Slot Melee" type="BoneAttachment3D" parent="Armature/Skeleton3D"]
+bone_name = "Slot.Melee"
+
+[node name="Slot Artillery" type="BoneAttachment3D" parent="Armature/Skeleton3D"]
+bone_name = "Slot.Artillery"
+
+[node name="ModelAnimator" type="Node" parent="." index="2" unique_id=1779516423]
+script = ExtResource("3_animator")
+animation_map = {
+"attack": "Attack",
+"death": "Death",
+"hurt": "TakingDamage",
+"idle": "Idle",
+"idle_look": "IdleLookAround",
+"special": "SpecialAttack",
+"walk": "Walk"
+}
+
+[node name="GunEffects" type="Node" parent="." index="3" unique_id=2078966320 node_paths=PackedStringArray("muzzles")]
+script = ExtResource("4_gun_effects")
+muzzles = [NodePath("../Armature/Skeleton3D/Slot MachineGun L/MachineGun/Muzzle"), NodePath("../Armature/Skeleton3D/Slot MachineGun R/MachineGun/Muzzle")]

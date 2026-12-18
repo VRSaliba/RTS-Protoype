@@ -1,0 +1,309 @@
+[gd_resource type="Resource" script_class="TeamMaterials" format=3 uid="uid://cdf1fpxlns0f8"]
+
+[ext_resource type="Texture2D" uid="uid://cg24gdxc641ai" path="res://Resources/3d models/K-buto/Teams/ally/k-buto_Material_2.png" id="1_f3kc3"]
+[ext_resource type="Texture2D" uid="uid://biky8tm7nmksx" path="res://Resources/3d models/K-buto/Teams/ally/k-buto_Material_4.png" id="2_ueown"]
+[ext_resource type="Texture2D" uid="uid://d03nlwp0q5xn8" path="res://Resources/3d models/K-buto/Teams/ally/k-buto_Material_10.png" id="3_bldgk"]
+[ext_resource type="Texture2D" uid="uid://du78h63peswxh" path="res://Resources/3d models/K-buto/Teams/ally/k-buto_Material_11.png" id="4_xjrij"]
+[ext_resource type="Texture2D" uid="uid://carfel8ap6f6w" path="res://Resources/3d models/K-buto/Teams/ally/k-buto_Material_16.png" id="5_sr366"]
+[ext_resource type="Texture2D" uid="uid://76p2apei3cs5" path="res://Resources/3d models/K-buto/Teams/ally/k-buto_Material_18.png" id="6_b4akg"]
+[ext_resource type="Texture2D" uid="uid://mc02jk1esl55" path="res://Resources/3d models/K-buto/Teams/ally/k-buto_Material_20.png" id="7_ammxw"]
+[ext_resource type="Texture2D" uid="uid://cadvmdtx63kd3" path="res://Resources/3d models/K-buto/Teams/ally/k-buto_Material_21.png" id="8_4hxff"]
+[ext_resource type="Texture2D" uid="uid://qhstuumyofej" path="res://Resources/3d models/K-buto/Teams/ally/k-buto_Material_22.png" id="9_kcu4g"]
+[ext_resource type="Texture2D" uid="uid://w3xgpxl4joht" path="res://Resources/3d models/K-buto/Teams/enemy/k-buto_Material_2.png" id="10_mrjk0"]
+[ext_resource type="Texture2D" uid="uid://c04nj6dfhy4yf" path="res://Resources/3d models/K-buto/Teams/enemy/k-buto_Material_4.png" id="11_4txax"]
+[ext_resource type="Texture2D" uid="uid://1kakhftn8wuf" path="res://Resources/3d models/K-buto/Teams/enemy/k-buto_Material_10.png" id="12_04gl5"]
+[ext_resource type="Texture2D" uid="uid://coomvvwymxx4f" path="res://Resources/3d models/K-buto/Teams/enemy/k-buto_Material_11.png" id="13_j2gq1"]
+[ext_resource type="Texture2D" uid="uid://uth1qadv3geb" path="res://Resources/3d models/K-buto/Teams/enemy/k-buto_Material_16.png" id="14_ieb5l"]
+[ext_resource type="Texture2D" uid="uid://dkbbn2ba6vpro" path="res://Resources/3d models/K-buto/Teams/enemy/k-buto_Material_18.png" id="15_v3e63"]
+[ext_resource type="Texture2D" uid="uid://cpomv6uxlb3uk" path="res://Resources/3d models/K-buto/Teams/enemy/k-buto_Material_20.png" id="16_002a7"]
+[ext_resource type="Texture2D" uid="uid://bg0rdulb6wrxt" path="res://Resources/3d models/K-buto/Teams/enemy/k-buto_Material_21.png" id="17_4qda5"]
+[ext_resource type="Texture2D" uid="uid://buj137ud4ufbd" path="res://Resources/3d models/K-buto/Teams/enemy/k-buto_Material_22.png" id="18_ocvqi"]
+[ext_resource type="Texture2D" uid="uid://nd8p7lqvlmqn" path="res://Resources/3d models/K-buto/Teams/neutral/k-buto_Material_2.png" id="19_sa12x"]
+[ext_resource type="Texture2D" uid="uid://cli2jmb8n7g5o" path="res://Resources/3d models/K-buto/Teams/neutral/k-buto_Material_4.png" id="20_fixgh"]
+[ext_resource type="Texture2D" uid="uid://j7skv4l7g0le" path="res://Resources/3d models/K-buto/Teams/neutral/k-buto_Material_10.png" id="21_lexji"]
+[ext_resource type="Texture2D" uid="uid://cyn338sl0kl12" path="res://Resources/3d models/K-buto/Teams/neutral/k-buto_Material_11.png" id="22_ic4er"]
+[ext_resource type="Texture2D" uid="uid://cnhclm14wncqb" path="res://Resources/3d models/K-buto/Teams/neutral/k-buto_Material_16.png" id="23_dlsi3"]
+[ext_resource type="Texture2D" uid="uid://cfdpmhuysc625" path="res://Resources/3d models/K-buto/Teams/neutral/k-buto_Material_18.png" id="24_bo03o"]
+[ext_resource type="Texture2D" uid="uid://cpwxuagr863wk" path="res://Resources/3d models/K-buto/Teams/neutral/k-buto_Material_20.png" id="25_sgsej"]
+[ext_resource type="Texture2D" uid="uid://o4kq8gosqrc4" path="res://Resources/3d models/K-buto/Teams/neutral/k-buto_Material_21.png" id="26_fiedn"]
+[ext_resource type="Texture2D" uid="uid://1o4o4h0vmti2" path="res://Resources/3d models/K-buto/Teams/neutral/k-buto_Material_22.png" id="27_wnhnf"]
+[ext_resource type="Script" uid="uid://cwxohm0l7sfcb" path="res://Scripts/Units/3D Models/team_materials.gd" id="28_t0xhw"]
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_1etv8"]
+resource_name = "Material.003"
+cull_mode = 2
+vertex_color_use_as_albedo = true
+albedo_texture = ExtResource("1_f3kc3")
+roughness = 0.5
+metadata/_gltf_primary_texture_coord = 0
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_5o6kb"]
+resource_name = "Material.007"
+cull_mode = 2
+vertex_color_use_as_albedo = true
+albedo_texture = ExtResource("3_bldgk")
+roughness = 0.5
+metadata/_gltf_primary_texture_coord = 0
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_fkeda"]
+resource_name = "Material.008"
+cull_mode = 2
+vertex_color_use_as_albedo = true
+albedo_texture = ExtResource("4_xjrij")
+roughness = 0.5
+metadata/_gltf_primary_texture_coord = 0
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_yuo2y"]
+resource_name = "Material.010"
+cull_mode = 2
+vertex_color_use_as_albedo = true
+albedo_texture = ExtResource("5_sr366")
+roughness = 0.5
+metadata/_gltf_primary_texture_coord = 0
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_37dxf"]
+resource_name = "Material.011"
+cull_mode = 2
+vertex_color_use_as_albedo = true
+albedo_texture = ExtResource("6_b4akg")
+roughness = 0.5
+metadata/_gltf_primary_texture_coord = 0
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_0j55b"]
+resource_name = "Material.012"
+cull_mode = 2
+vertex_color_use_as_albedo = true
+albedo_texture = ExtResource("8_4hxff")
+roughness = 0.5
+metadata/_gltf_primary_texture_coord = 0
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_uq1yt"]
+resource_name = "Material.016"
+cull_mode = 2
+vertex_color_use_as_albedo = true
+albedo_texture = ExtResource("9_kcu4g")
+roughness = 0.5
+metadata/_gltf_primary_texture_coord = 0
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_ma536"]
+resource_name = "Material.022"
+cull_mode = 2
+vertex_color_use_as_albedo = true
+albedo_texture = ExtResource("5_sr366")
+roughness = 0.5
+metadata/_gltf_primary_texture_coord = 0
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_mmxrx"]
+resource_name = "Material.023"
+cull_mode = 2
+vertex_color_use_as_albedo = true
+albedo_texture = ExtResource("7_ammxw")
+roughness = 0.5
+metadata/_gltf_primary_texture_coord = 0
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_qeemh"]
+resource_name = "Material.026"
+cull_mode = 2
+vertex_color_use_as_albedo = true
+albedo_texture = ExtResource("2_ueown")
+roughness = 0.5
+metadata/_gltf_primary_texture_coord = 0
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_ttpbw"]
+resource_name = "Material.003"
+cull_mode = 2
+vertex_color_use_as_albedo = true
+albedo_texture = ExtResource("10_mrjk0")
+roughness = 0.5
+metadata/_gltf_primary_texture_coord = 0
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_dfbf5"]
+resource_name = "Material.007"
+cull_mode = 2
+vertex_color_use_as_albedo = true
+albedo_texture = ExtResource("12_04gl5")
+roughness = 0.5
+metadata/_gltf_primary_texture_coord = 0
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_ls1p1"]
+resource_name = "Material.008"
+cull_mode = 2
+vertex_color_use_as_albedo = true
+albedo_texture = ExtResource("13_j2gq1")
+roughness = 0.5
+metadata/_gltf_primary_texture_coord = 0
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_j8y4w"]
+resource_name = "Material.010"
+cull_mode = 2
+vertex_color_use_as_albedo = true
+albedo_texture = ExtResource("14_ieb5l")
+roughness = 0.5
+metadata/_gltf_primary_texture_coord = 0
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_rwsxn"]
+resource_name = "Material.011"
+cull_mode = 2
+vertex_color_use_as_albedo = true
+albedo_texture = ExtResource("15_v3e63")
+roughness = 0.5
+metadata/_gltf_primary_texture_coord = 0
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_ng662"]
+resource_name = "Material.012"
+cull_mode = 2
+vertex_color_use_as_albedo = true
+albedo_texture = ExtResource("17_4qda5")
+roughness = 0.5
+metadata/_gltf_primary_texture_coord = 0
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_0rxi5"]
+resource_name = "Material.016"
+cull_mode = 2
+vertex_color_use_as_albedo = true
+albedo_texture = ExtResource("18_ocvqi")
+roughness = 0.5
+metadata/_gltf_primary_texture_coord = 0
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_rqd1m"]
+resource_name = "Material.022"
+cull_mode = 2
+vertex_color_use_as_albedo = true
+albedo_texture = ExtResource("14_ieb5l")
+roughness = 0.5
+metadata/_gltf_primary_texture_coord = 0
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_qirut"]
+resource_name = "Material.023"
+cull_mode = 2
+vertex_color_use_as_albedo = true
+albedo_texture = ExtResource("16_002a7")
+roughness = 0.5
+metadata/_gltf_primary_texture_coord = 0
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_0ubv1"]
+resource_name = "Material.026"
+cull_mode = 2
+vertex_color_use_as_albedo = true
+albedo_texture = ExtResource("11_4txax")
+roughness = 0.5
+metadata/_gltf_primary_texture_coord = 0
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_h5w3a"]
+resource_name = "Material.003"
+cull_mode = 2
+vertex_color_use_as_albedo = true
+albedo_texture = ExtResource("19_sa12x")
+roughness = 0.5
+metadata/_gltf_primary_texture_coord = 0
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_yrh18"]
+resource_name = "Material.007"
+cull_mode = 2
+vertex_color_use_as_albedo = true
+albedo_texture = ExtResource("21_lexji")
+roughness = 0.5
+metadata/_gltf_primary_texture_coord = 0
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_08ea1"]
+resource_name = "Material.008"
+cull_mode = 2
+vertex_color_use_as_albedo = true
+albedo_texture = ExtResource("22_ic4er")
+roughness = 0.5
+metadata/_gltf_primary_texture_coord = 0
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_qkfog"]
+resource_name = "Material.010"
+cull_mode = 2
+vertex_color_use_as_albedo = true
+albedo_texture = ExtResource("23_dlsi3")
+roughness = 0.5
+metadata/_gltf_primary_texture_coord = 0
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_q3557"]
+resource_name = "Material.011"
+cull_mode = 2
+vertex_color_use_as_albedo = true
+albedo_texture = ExtResource("24_bo03o")
+roughness = 0.5
+metadata/_gltf_primary_texture_coord = 0
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_xq27n"]
+resource_name = "Material.012"
+cull_mode = 2
+vertex_color_use_as_albedo = true
+albedo_texture = ExtResource("26_fiedn")
+roughness = 0.5
+metadata/_gltf_primary_texture_coord = 0
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_bbe62"]
+resource_name = "Material.016"
+cull_mode = 2
+vertex_color_use_as_albedo = true
+albedo_texture = ExtResource("27_wnhnf")
+roughness = 0.5
+metadata/_gltf_primary_texture_coord = 0
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_k5fqq"]
+resource_name = "Material.022"
+cull_mode = 2
+vertex_color_use_as_albedo = true
+albedo_texture = ExtResource("23_dlsi3")
+roughness = 0.5
+metadata/_gltf_primary_texture_coord = 0
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_reojn"]
+resource_name = "Material.023"
+cull_mode = 2
+vertex_color_use_as_albedo = true
+albedo_texture = ExtResource("25_sgsej")
+roughness = 0.5
+metadata/_gltf_primary_texture_coord = 0
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_525l7"]
+resource_name = "Material.026"
+cull_mode = 2
+vertex_color_use_as_albedo = true
+albedo_texture = ExtResource("20_fixgh")
+roughness = 0.5
+metadata/_gltf_primary_texture_coord = 0
+
+[resource]
+script = ExtResource("28_t0xhw")
+ally = Dictionary[String, Material]({
+"Material.003": SubResource("StandardMaterial3D_1etv8"),
+"Material.007": SubResource("StandardMaterial3D_5o6kb"),
+"Material.008": SubResource("StandardMaterial3D_fkeda"),
+"Material.010": SubResource("StandardMaterial3D_yuo2y"),
+"Material.011": SubResource("StandardMaterial3D_37dxf"),
+"Material.012": SubResource("StandardMaterial3D_0j55b"),
+"Material.016": SubResource("StandardMaterial3D_uq1yt"),
+"Material.022": SubResource("StandardMaterial3D_ma536"),
+"Material.023": SubResource("StandardMaterial3D_mmxrx"),
+"Material.026": SubResource("StandardMaterial3D_qeemh")
+})
+neutral = Dictionary[String, Material]({
+"Material.003": SubResource("StandardMaterial3D_h5w3a"),
+"Material.007": SubResource("StandardMaterial3D_yrh18"),
+"Material.008": SubResource("StandardMaterial3D_08ea1"),
+"Material.010": SubResource("StandardMaterial3D_qkfog"),
+"Material.011": SubResource("StandardMaterial3D_q3557"),
+"Material.012": SubResource("StandardMaterial3D_xq27n"),
+"Material.016": SubResource("StandardMaterial3D_bbe62"),
+"Material.022": SubResource("StandardMaterial3D_k5fqq"),
+"Material.023": SubResource("StandardMaterial3D_reojn"),
+"Material.026": SubResource("StandardMaterial3D_525l7")
+})
+enemy = Dictionary[String, Material]({
+"Material.003": SubResource("StandardMaterial3D_ttpbw"),
+"Material.007": SubResource("StandardMaterial3D_dfbf5"),
+"Material.008": SubResource("StandardMaterial3D_ls1p1"),
+"Material.010": SubResource("StandardMaterial3D_j8y4w"),
+"Material.011": SubResource("StandardMaterial3D_rwsxn"),
+"Material.012": SubResource("StandardMaterial3D_ng662"),
+"Material.016": SubResource("StandardMaterial3D_0rxi5"),
+"Material.022": SubResource("StandardMaterial3D_rqd1m"),
+"Material.023": SubResource("StandardMaterial3D_qirut"),
+"Material.026": SubResource("StandardMaterial3D_0ubv1")
+})

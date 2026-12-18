@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128">
+<defs><radialGradient id="bg" cx="50%" cy="40%" r="70%"><stop offset="0" stop-color="#5a2810"/><stop offset="1" stop-color="#121016"/></radialGradient></defs>
+<rect x="4" y="4" width="120" height="120" rx="16" fill="url(#bg)" stroke="#7fd6e6" stroke-width="6"/>
+<path d="M22,80 A42,42 0 0 1 106,80" fill="none" stroke="#d8d8d8" stroke-width="9"/>
+<path d="M100.4,59 A42,42 0 0 1 106,80" fill="none" stroke="#ff3b2f" stroke-width="9"/>
+<g stroke="#121016" stroke-width="3"><line x1="22" y1="80" x2="33" y2="80"/><line x1="34.3" y1="50.3" x2="42" y2="58"/><line x1="64" y1="38" x2="64" y2="49"/><line x1="93.7" y1="50.3" x2="86" y2="58"/></g>
+<line x1="64" y1="80" x2="96" y2="52" stroke="#ff8a1a" stroke-width="7" stroke-linecap="round"/>
+<circle cx="64" cy="80" r="8" fill="#ff8a1a" stroke="#2a0d05" stroke-width="2"/>
+<g fill="none" stroke="#ff6a00" stroke-width="7" stroke-linecap="round" stroke-linejoin="round">
+<polyline points="40,96 52,106 40,116"/><polyline points="58,96 70,106 58,116"/><polyline points="76,96 88,106 76,116"/></g>
+</svg>

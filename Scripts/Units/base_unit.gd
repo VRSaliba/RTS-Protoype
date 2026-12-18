@@ -15,7 +15,13 @@ class_name BaseUnit
 ## state, and any other action interrupts it. Set the maximum to 0 to turn it off.
 @export var idle_look_min_time: float = 10.0
 @export var idle_look_max_time: float = 20.0
-## If true, taking damage plays the hurt animation even mid-swing. A swing cut
+## A unit only flinches (plays its hurt animation) when hits take away at least this part of
+## its maximum health within flinch_window. 0.15 = 15%, 0 = every hit makes it flinch.
+@export_range(0.0, 1.0, 0.01) var flinch_health_ratio: float = 0.15
+## How far back hits still count towards a flinch, in seconds. After a flinch the count
+## starts again from zero.
+@export var flinch_window: float = 1.0
+## If true, a flinch plays the hurt animation even mid-swing. A swing cut
 ## short that way never connects, so no cooldown starts and the unit can attack
 ## again right after the hurt animation. If false, units finish their swing first.
 @export var hurt_interrupts_attack: bool = true
@@ -28,6 +34,9 @@ class_name BaseUnit
 ## How far this unit looks for hostile targets when it picks a new one, in
 ## meters. 0 means the whole map (the old behaviour).
 @export var aggro_radius: float = 0.0
+## How close to the clicked spot a unit with a move order stops, in meters. It stops further
+## away when another unit stands there.
+@export var move_stop_distance: float = 0.15
 ## Walk around other units instead of into them. It uses the unit's
 ## NavigationAgent3D avoidance: its radius, max neighbors, neighbor distance and
 ## time horizon settings tune how it behaves.
@@ -54,9 +63,10 @@ class_name BaseUnit
 ## How often a unit that acts by itself looks for something to attack while it is idle, in
 ## seconds.
 @export var scan_interval: float = 0.5
-## When this unit uses its skill by itself, it only heals units whose health is below this
-## part of their maximum (0.7 = 70%).
-@export_range(0.0, 1.0, 0.05) var auto_heal_threshold: float = 0.7
+
+## Pushes (see push_along_ground) stop where the ground would rise or drop more than this
+## in one physics step, in meters, so a pushed unit never goes up or down a cliff.
+@export var push_max_step_height: float = 0.3
 
 signal damage_dealt
 signal damage_taken
@@ -78,17 +88,23 @@ const RING_BASE_RADIUS: float = 0.4
 var current_model: UnitModel
 var animator: ModelAnimator
 var legs: ProceduralLegs  # the model's leg stepping, if it has any
+var gun_effects: GunEffects  # the model's bullets and muzzle flashes, if it has any
 # True while a one-shot animation (attack, hurt, special, death) is playing.
 var action_playing: bool = false
 # The one-shot state currently playing ("attack", "hurt", ...), or empty.
 var current_action: StringName = &""
+# Time this unit has spent in battle (pauses do not count), and the recent hits that count
+# towards a flinch: x = when it landed, y = the health it took.
+var _battle_time: float = 0.0
+var _recent_hits: Array[Vector2] = []
 # Time spent standing idle, and when the next look-around is due.
 var _idle_time: float = 0.0
 var _next_idle_look: float = 15.0
 
 # --- Movement ----------------------------------------------------------------
 var move_target: Vector3
-# How far from its destination the unit stops: the NavigationAgent3D's Target Desired Distance.
+# How far from its destination the unit stops, except for move orders (move_stop_distance):
+# the NavigationAgent3D's Target Desired Distance.
 var arrive_distance: float
 var _path_desired_distance: float
 # Points of a path that are this close are skipped, in meters.
@@ -129,8 +145,10 @@ var _dodge_direction: Vector3 = Vector3.ZERO
 
 # --- Attacking ---------------------------------------------------------------
 var attack_target: BaseUnit
-# True between starting an attack and its animation firing the "hit" event.
+# True between starting an attack and its hit landing (the last one, for ranged units).
 var attack_hit_pending: bool = false
+# True once the first hit of the current attack has landed.
+var _attack_connected: bool = false
 # True while the half-speed attack slowdown is applied.
 var attack_slowdown_active: bool = false
 # Time until a unit that acts by itself looks for a target again.
@@ -149,6 +167,10 @@ var skill_target: BaseUnit
 var skill_point: Vector3 = Vector3.ZERO
 # Units this unit's pending skill currently marks with the selection ring.
 var _skill_highlighted: Array[BaseUnit] = []
+# The area of this unit's pending skill, drawn on the ground. Created when first needed.
+var _area_preview: SkillAreaPreview
+# How far this unit's pending skill reaches, drawn around it. Created when first needed.
+var _range_preview: SkillAreaPreview
 # How many pending skills (of any unit) currently mark THIS unit.
 var _skill_highlight_count: int = 0
 # True from the moment a skill is queued until it is completely over.
@@ -161,6 +183,12 @@ var _skill_anim_done: bool = false
 # Makes a cancelled cast's fallback timer harmless to a later cast.
 var _skill_serial: int = 0
 # How often a unit that uses its skill by itself looks for a good moment, in seconds.
+# Push along the ground (see push_along_ground): its length, the time left and the
+# starting velocity.
+var _push_time: float = 0.0
+var _push_left: float = 0.0
+var _push_velocity: Vector3 = Vector3.ZERO
+
 const AUTO_CAST_INTERVAL: float = 0.25
 var _auto_cast_timer: float = 0.0
 # The animation event that marks the moment a skill's effect happens.
@@ -203,6 +231,8 @@ func _ready() -> void:
 	
 	health_bar.progress_bar.max_value = base_stats.max_health_points
 	health_bar.progress_bar.value = base_stats.current_health_points
+	# A bar whose maximum is 0 would look full instead of empty.
+	health_bar.mana_bar.max_value = maxf(base_stats.max_mana_points, 1.0)
 	
 	_next_idle_look = randf_range(idle_look_min_time, maxf(idle_look_min_time, idle_look_max_time))
 	# Spread the scans out so that all units do not search on the same frame.
@@ -213,14 +243,19 @@ func _ready() -> void:
 func _physics_process(delta: float) -> void:
 	health_bar.state_label.text = UnitState.find_key(current_state)
 	health_bar.status_label.text = statuses.get_names()
+	health_bar.mana_bar.value = base_stats.mana_points
+	if not paused:
+		_battle_time += delta
 	is_turning = false
 	_moved_this_frame = false
 	_update_target_scan(delta)
 	_update_auto_cast(delta)
-	match current_state:
-		UnitState.MOVING: state_moving()
-		UnitState.ATTACKING: state_attacking()
-		UnitState.USING_SKILL: state_using_skill()
+	# A unit being pushed (see push_along_ground) does nothing else until the push ends.
+	if not _update_push(delta):
+		match current_state:
+			UnitState.MOVING: state_moving()
+			UnitState.ATTACKING: state_attacking()
+			UnitState.USING_SKILL: state_using_skill()
 	# Nobody asked to move: tell the avoidance this unit is standing still.
 	if not _moved_this_frame:
 		if not paused:
@@ -248,11 +283,16 @@ func ground_distance_to(other: BaseUnit) -> float:
 func edge_distance_to(other: BaseUnit) -> float:
 	return maxf(ground_distance_to(other) - get_body_radius() - other.get_body_radius(), 0.0)
 
-# Waits this many seconds of battle time (time spent paused does not count). Things
-# may have changed meanwhile, so check the unit's state again after awaiting it.
-func _wait_battle_time(seconds: float) -> void:
+## How much of its health the unit has left: 1 = full, 0 = none.
+func get_health_ratio() -> float:
+	return base_stats.current_health_points / base_stats.max_health_points
+
+## Waits this many seconds of battle time (time spent paused does not count). Things
+## may have changed meanwhile, so check the unit's state again after awaiting it.
+func wait_battle_time(seconds: float) -> void:
 	var waited: float = 0.0
-	while waited < seconds:
+	# Stops on the closest physics frame, so that several waits in a row do not drift.
+	while waited + get_physics_process_delta_time() / 2.0 < seconds:
 		await get_tree().physics_frame
 		if not is_inside_tree():
 			return
@@ -296,7 +336,7 @@ func change_state(new_state: UnitState) -> void:
 func state_moving() -> void:
 	if paused or not move_target:
 		return
-	_steer_to(move_target)
+	_steer_to(_detour.get_free_spot(move_target), null, 0.0, move_stop_distance)
 	if _has_arrived() or _is_stuck():
 		clear_move_target()
 		velocity = Vector3.ZERO
@@ -305,8 +345,13 @@ func state_moving() -> void:
 # True when the move order is done: the unit is there, or as close as it can get because
 # another unit stands on that spot.
 func _has_arrived() -> bool:
-	if nav_agent.is_navigation_finished() and not _detour.active:
-		return true
+	if not _detour.active:
+		# The end of the path: the destination, or the closest walkable point to it. It is
+		# measured on the ground, because the middle of the body is always above it.
+		var way_left := nav_agent.get_final_position() - global_position
+		if nav_agent.is_navigation_finished() \
+				or Vector2(way_left.x, way_left.z).length() <= move_stop_distance:
+			return true
 	if not avoid_other_units:
 		return false
 	var occupant := _detour.get_unit_standing_on(move_target)
@@ -355,7 +400,9 @@ func _walk_into_attack_range() -> bool:
 		_steer_to(attack_target.position, attack_target, margin)
 		return true
 	if melee_slot.taken:
+		_detour.preferred_side = melee_slot.get_detour_side()
 		_steer_to(melee_slot.get_walk_position(), null, 0.0, MeleeSlot.REACHED_DISTANCE)
+		_detour.preferred_side = 0
 		return false
 	_on_no_melee_slot()
 	if melee_slot.long_way:
@@ -465,6 +512,48 @@ func is_way_free(destination: Vector3) -> bool:
 func get_ground_below(point: Vector3) -> Vector3:
 	return NavigationServer3D.map_get_closest_point_to_segment(nav_agent.get_navigation_map(),
 			point, point + Vector3.DOWN * nav_agent.height)
+
+## Slides the unit along the ground by `offset` (only its flat part counts) over `time`
+## seconds of battle time, starting fast and slowing to a stop. Used by KnockbackEffect and
+## LungeEffect. The unit keeps its state but does nothing else until the push ends.
+func push_along_ground(offset: Vector3, time: float) -> void:
+	if current_state == UnitState.DEAD:
+		return
+	offset.y = 0.0
+	_push_time = maxf(time, 0.01)
+	_push_left = _push_time
+	# The speed falls evenly to zero, so it starts at twice the average speed.
+	_push_velocity = offset * 2.0 / _push_time
+
+## Whether the unit is being pushed right now.
+func is_being_pushed() -> bool:
+	return _push_left > 0.0
+
+# Moves the unit during a push. Returns whether the unit is being pushed.
+func _update_push(delta: float) -> bool:
+	if _push_left <= 0.0:
+		return false
+	if current_state == UnitState.DEAD:
+		_push_left = 0.0
+		return false
+	if paused:
+		return true
+	var speed_ratio := _push_left / _push_time
+	_push_left = maxf(_push_left - delta, 0.0)
+	var step := _push_velocity * speed_ratio * delta
+	var ground_now := get_ground_below(global_position)
+	var ground_next := get_ground_below(global_position + step)
+	var off_ground := Vector2(ground_next.x - global_position.x - step.x,
+			ground_next.z - global_position.z - step.z).length() > 0.05
+	if off_ground or absf(ground_next.y - ground_now.y) > push_max_step_height:
+		# The edge of the map, a wall or a cliff: the push ends here.
+		_push_left = 0.0
+		velocity = Vector3.ZERO
+		return true
+	velocity = step / delta
+	velocity.y = (ground_next.y - ground_now.y) / delta
+	move_and_slide()
+	return true
 
 ## Moves the unit with the velocity a state has just worked out (in `velocity`).
 ## With avoidance on, that velocity is only what the unit WANTS: it is sent to the
@@ -612,7 +701,7 @@ func _casts_by_itself() -> bool:
 	return _acts_by_itself()
 
 # Uses the skill by itself at a good moment (see SkillAutoCast). It never interrupts a
-# move order, a swing that has not connected yet, or a flinch.
+# move order, an attack that has not fully landed yet, or a flinch.
 func _update_auto_cast(delta: float) -> void:
 	if paused or not _casts_by_itself():
 		return
@@ -630,9 +719,9 @@ func state_using_skill() -> void:
 	if not _skill_active:
 		_end_skill()
 		return
-	# Until the effect happens, keep showing who the skill would affect.
+	# Until the effect happens, keep showing who and where the skill would hit.
 	if not _skill_effect_done:
-		_update_skill_highlights()
+		_update_skill_preview()
 	if _skill_casting:
 		# Standing still while the cast animation plays.
 		velocity = Vector3.ZERO
@@ -672,7 +761,7 @@ func _begin_skill_cast() -> void:
 		return
 	# Fallback for models without that event: wait a fixed delay.
 	var my_serial := _skill_serial
-	await _wait_battle_time(skill.effect_delay)
+	await wait_battle_time(skill.effect_delay)
 	if is_inside_tree() and my_serial == _skill_serial:
 		_apply_skill_effect()
 
@@ -690,9 +779,28 @@ func _apply_skill_effect() -> void:
 		_end_skill()
 		return
 	_skill_effect_done = true
-	_clear_skill_highlights()
+	_clear_skill_preview()
 	skills.commit_active_use(result.targets)
+	_show_skill_visual(skill, result.point)
 	_try_finish_skill()
+
+# Shows the skill's visual effect (if it has one) at `point`, sized to its area.
+func _show_skill_visual(skill: ActiveSkillData, point: Vector3) -> void:
+	if skill.visual == null:
+		return
+	var visual := skill.visual.instantiate() as SkillVisual
+	if visual == null:
+		push_warning("The Visual of skill '%s' needs the SkillVisual script on its root." % skill.name)
+		return
+	# Added to the level, so it stays where the skill landed even if this unit moves or dies.
+	get_parent().add_child(visual)
+	visual.global_position = point
+	var radius: float = get_body_radius()
+	if skill.is_area() and skill.area_shape == ActiveSkillData.AreaShape.CIRCLE:
+		radius = skill.area_radius
+	elif is_alive(skill_target):
+		radius = skill_target.get_body_radius()
+	visual.play(radius)
 
 # The skill is over once its effect has happened AND its animation has ended.
 func _try_finish_skill() -> void:
@@ -715,18 +823,48 @@ func _reset_skill_flags() -> void:
 	_skill_effect_done = false
 	_skill_anim_done = false
 	skill_target = null
-	_clear_skill_highlights()
+	_clear_skill_preview()
 	_skill_serial += 1
 
-# --- Skill highlights: the selection ring on every unit a pending skill affects ---
+# --- Skill preview: the area of a pending skill, and the selection ring on every unit it affects ---
 
-func _update_skill_highlights() -> void:
-	var result: SkillTargeting.Result = SkillTargeting.resolve(
-			skills.active_skill, self, skill_target, skill_point)
+func _update_skill_preview() -> void:
+	var skill: ActiveSkillData = skills.active_skill
+	var result: SkillTargeting.Result = SkillTargeting.resolve(skill, self, skill_target, skill_point)
 	update_highlights(_skill_highlighted, result.units)
+	_update_skill_range_preview(skill)
+	if not skill.is_area():
+		return
+	if _area_preview == null:
+		_area_preview = SkillAreaPreview.new()
+		add_child(_area_preview)
+	# An automatic area that affects nobody will not happen.
+	_area_preview.visible = skill.needs_area_aim() or not result.units.is_empty()
+	_area_preview.update_area(skill, self, result.point)
 
-func _clear_skill_highlights() -> void:
+# The blue circle of how far the pending skill reaches, around this unit. A skill whose area
+# is centered on the unit itself has no separate range to show.
+func _update_skill_range_preview(skill: ActiveSkillData) -> void:
+	var radius: float = SkillTargeting.range_radius(skill, self)
+	var on_self: bool = skill.target_mode == ActiveSkillData.TargetMode.AUTO_CAST \
+			and skill.auto_target_side == ActiveSkillData.AutoTargetSide.SELF
+	if radius <= 0.0 or on_self:
+		if _range_preview:
+			_range_preview.visible = false
+		return
+	if _range_preview == null:
+		_range_preview = SkillAreaPreview.new_range_preview()
+		add_child(_range_preview)
+	_range_preview.visible = true
+	# Centered where the unit is drawn this frame (see physics interpolation).
+	_range_preview.update_circle(self, get_global_transform_interpolated().origin, radius)
+
+func _clear_skill_preview() -> void:
 	update_highlights(_skill_highlighted, [])
+	if _area_preview:
+		_area_preview.visible = false
+	if _range_preview:
+		_range_preview.visible = false
 
 ## Makes `units` the only units marked with a skill ring in the list `highlighted`:
 ## marks the new ones, unmarks the ones that left, and updates the list.
@@ -759,28 +897,30 @@ func attack() -> void:
 	var anim_speed := get_attack_speed()
 	_play_action(&"attack", anim_speed)
 	attack_hit_pending = true
+	_attack_connected = false
 	
-	# Preferred: the attack animation fires a "hit" event at the moment of contact.
-	# The cooldown starts when that hit connects (see _apply_attack_hit).
+	# Preferred: the attack animation fires a "hit" event at the moment of contact (the
+	# first shot, for ranged units). The cooldown starts then (see _apply_attack_hit).
 	if animator and animator.has_event(&"attack", "hit"):
 		return
 	
 	# Fallback for models without a hit event: wait a fixed delay.
-	await _wait_battle_time(base_stats.attack_hit_delay / anim_speed)
+	await wait_battle_time(base_stats.attack_hit_delay / anim_speed)
 	if not is_inside_tree() or current_state == UnitState.DEAD:
 		return
 	if my_swing != swing_serial or not attack_hit_pending:
 		return  # this swing was cancelled
-	attack_hit_pending = false
 	_apply_attack_hit()
 
 # The swing was cut short before it connected: no hit, no cooldown. The unit
 # gets its normal speed back and can attack again once it recovers.
+# A ranged attack that is already landing only loses the hits that are left.
 func _cancel_pending_attack() -> void:
 	attack_hit_pending = false
-	_end_attack_slowdown()
+	if not _attack_connected:
+		_end_attack_slowdown()
 
-# Cancels a swing that has not connected yet and stops its animation, so the unit
+# Cancels a swing that has not fully landed yet and stops its animation, so the unit
 # can do something else at once.
 func _interrupt_swing() -> void:
 	_cancel_pending_attack()
@@ -799,8 +939,7 @@ func _end_attack_slowdown() -> void:
 	attack_slowdown_active = false
 
 func _on_animator_event(event: String) -> void:
-	if event == "hit" and attack_hit_pending:
-		attack_hit_pending = false
+	if event == "hit" and attack_hit_pending and not _attack_connected:
 		if current_state != UnitState.DEAD:
 			_apply_attack_hit()
 	elif event == SKILL_CAST_EVENT and _skill_casting and not _skill_effect_done:
@@ -810,12 +949,31 @@ func _on_animator_event(event: String) -> void:
 func get_body_radius() -> float:
 	return current_model.radius if current_model else 0.4
 
+# Lands the attack: a single hit, or a quick series of them for ranged units.
 func _apply_attack_hit() -> void:
-	# The hit connected: the cooldown starts now.
-	attack_cooldown_timer.start(get_attack_cooldown())
-	if is_alive(attack_target):
-		hit_unit(attack_target, base_stats.attack)
-	# The target is gone, either before this hit or because of it.
+	var hits := base_stats.ranged_hits if base_stats.is_ranged else 1
+	var interval := base_stats.ranged_hit_interval / get_attack_speed()
+	var my_swing := swing_serial
+	_attack_connected = true
+	# The cooldown counts from the last hit.
+	attack_cooldown_timer.start(get_attack_cooldown() + interval * (hits - 1))
+	for i in hits:
+		if i > 0:
+			await wait_battle_time(interval)
+			if not is_inside_tree() or current_state == UnitState.DEAD:
+				return
+			if my_swing != swing_serial or not attack_hit_pending:
+				return  # the rest of this attack was cancelled
+		attack_hit_pending = i < hits - 1
+		if is_alive(attack_target):
+			if gun_effects:
+				gun_effects.shoot(attack_target.global_position)
+			hit_unit(attack_target, base_stats.physical_attack / float(hits),
+					UnitBaseStats.DamageType.PHYSICAL)
+		if not is_alive(attack_target):
+			break
+	attack_hit_pending = false
+	# The target is gone, either before a hit or because of it.
 	if not is_alive(attack_target):
 		attack_closest_target()
 
@@ -829,15 +987,18 @@ func get_attack_speed() -> float:
 func get_attack_cooldown() -> float:
 	return maxf(base_stats.attack_cooldown, 0.01)
 
-## Damages `victim` with an attack value of `amount` (the victim's defense
-## reduces it, see take_damage). Normal attacks and skills should both use this,
-## because it also reports the aggression (which can make a neutral team turn
-## hostile) and lets passives react. `is_direct` is false for damage dealt by a passive:
-## it triggers no other passives and does not make the victim flinch.
-func hit_unit(victim: BaseUnit, amount: float, is_direct: bool = true) -> void:
+## Damages `victim` with an attack value of `amount`, which can be a critical hit. The
+## victim's defense of type `defense_type` reduces it (see take_damage). Normal attacks and
+## skills should both use this, because it also reports the aggression (which can make a
+## neutral team turn hostile) and lets passives react. `is_direct` is false for damage dealt
+## by a passive: it triggers no other passives and does not make the victim flinch.
+func hit_unit(victim: BaseUnit, amount: float, defense_type: UnitBaseStats.DamageType,
+		is_direct: bool = true) -> void:
 	if not is_alive(victim):
 		return
-	var damage := victim.take_damage(amount, self, is_direct)
+	if randf() * 100.0 < base_stats.crit_chance:
+		amount *= 1.0 + base_stats.crit_damage / 100.0
+	var damage := victim.take_damage(amount, defense_type, self, is_direct)
 	# Only a hit that connected counts as aggression.
 	Diplomacy.report_attack(team, victim.team)
 	if skills and is_direct:
@@ -862,21 +1023,22 @@ func set_max_health(value: float) -> void:
 	health_bar.progress_bar.max_value = base_stats.max_health_points
 	health_bar.progress_bar.value = base_stats.current_health_points
 
-## Takes damage, reduced by defense, and returns how much it really was. `is_direct` is
-## false for damage over time and damage from passives: the unit does not flinch, what it
+## Takes damage, reduced by the defense of type `defense_type`, and returns how much it
+## really was. `is_direct` is false for damage over time and damage from passives: the unit does not flinch, what it
 ## is doing is not interrupted, and its own passive does not react.
-func take_damage(incoming_attack_stat: float, attacker: BaseUnit = null,
-		is_direct: bool = true) -> float:
+func take_damage(incoming_attack_stat: float, defense_type: UnitBaseStats.DamageType,
+		attacker: BaseUnit = null, is_direct: bool = true) -> float:
 	if current_state == UnitState.DEAD:
 		return 0.0
 	# Every point of defense counts for less than the one before: 0 takes full
 	# damage, 100 takes half, 300 a quarter. Damage is never negative.
-	var defense := maxf(base_stats.defense, 0.0)
+	var defense := maxf(base_stats.get_defense(defense_type), 0.0)
 	var damage_taken_amount := maxf(incoming_attack_stat * 100.0 / (defense + 100.0), 0.0)
 	base_stats.current_health_points -= damage_taken_amount
 	health_bar.progress_bar.value = base_stats.current_health_points
 	if base_stats.current_health_points > 0 and is_direct:
-		var can_flinch := animator != null and animator.has_state(&"hurt")
+		var can_flinch := _count_towards_flinch(damage_taken_amount) \
+				and animator != null and animator.has_state(&"hurt")
 		var mid_swing := current_action == &"attack"
 		# A skill being cast is either cancelled by the hit or, if it cannot be
 		# interrupted, finishes without the unit flinching.
@@ -893,6 +1055,19 @@ func take_damage(incoming_attack_stat: float, attacker: BaseUnit = null,
 		skills.notify_damage_taken(attacker, damage_taken_amount)
 	damage_taken.emit()
 	return damage_taken_amount
+
+# Adds a hit to the recent ones. True when together they are enough to make the unit flinch.
+func _count_towards_flinch(damage: float) -> bool:
+	_recent_hits.append(Vector2(_battle_time, damage))
+	while _battle_time - _recent_hits[0].x > flinch_window:
+		_recent_hits.pop_front()
+	var health_lost := 0.0
+	for hit in _recent_hits:
+		health_lost += hit.y
+	if health_lost < base_stats.max_health_points * flinch_health_ratio:
+		return false
+	_recent_hits.clear()
+	return true
 
 func check_unit_dead() -> void:
 	if current_state == UnitState.DEAD:
@@ -922,7 +1097,7 @@ func free_after_death() -> void:
 		await death_animation_finished
 		if not is_inside_tree():
 			return
-	await _wait_battle_time(corpse_linger_time)
+	await wait_battle_time(corpse_linger_time)
 	queue_free()
 
 func on_attack_cooldown_timer_timeout() -> void:
@@ -983,12 +1158,16 @@ func pause() -> void:
 	attack_cooldown_timer.paused = true
 	if animator:
 		animator.set_paused(true)
+	if gun_effects:
+		gun_effects.set_paused(true)
 
 func resume() -> void:
 	paused = false
 	attack_cooldown_timer.paused = false
 	if animator:
 		animator.set_paused(false)
+	if gun_effects:
+		gun_effects.set_paused(false)
 
 func set_selected_true() -> void:
 	selected = true
@@ -1023,7 +1202,9 @@ func _adopt_existing_model() -> void:
 
 func _apply_model(model: UnitModel) -> void:
 	current_model = model
+	model.apply_team(team)
 	legs = model.find_children("*", "ProceduralLegs", true, false).pop_front()
+	gun_effects = model.find_children("*", "GunEffects", true, false).pop_front()
 	animator = model.animator
 	action_playing = false
 	current_action = &""
@@ -1109,7 +1290,7 @@ func _on_action_finished(state: StringName) -> void:
 		_skill_anim_done = true
 		_try_finish_skill()
 	current_action = &""
-	if state == &"attack" and attack_hit_pending \
+	if state == &"attack" and attack_hit_pending and not _attack_connected \
 			and animator and animator.has_event(&"attack", "hit"):
 		_cancel_pending_attack()  # swing ended without ever firing "hit"
 	if state == &"death":

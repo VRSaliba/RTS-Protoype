@@ -44,16 +44,26 @@ $p.WaitForExit(90000); Get-Content "$env:TEMP\gd_out.txt","$env:TEMP\gd_err.txt"
   stats and skills in `_ready()`, so use `unit.base_stats`, never the shared resource.
 - **States:** change state with `change_state()`. Dead units stay in the scene during
   their death animation, so check units with `BaseUnit.is_alive()`, not just `is_instance_valid()`.
-- **Damage and healing:** use `hit_unit()` and `heal()`. `hit_unit()` also applies
-  defense, reports aggression to `Diplomacy` and triggers passives.
+- **Damage and healing:** use `hit_unit()` and `heal()`. `hit_unit()` also rolls critical
+  hits, applies physical or magic defense, reports aggression to `Diplomacy` and triggers
+  passives. Damage over time uses `take_damage()` directly, so it never crits.
 - **Pause:** it is custom, not `get_tree().paused`. The level calls `pause()` and
   `resume()` on units. Anything that counts time must stop while `paused` is true.
 - **Skills:** a skill is a `.tres` made in the inspector (`ActiveSkillData` or
   `PassiveSkillData`) and put in a `UnitData`. What it does is its list of `SkillEffect`s
-  (`DamageEffect`, `HealEffect`, `StatEffect`), each with its own strength, duration,
-  chance and choice of who it affects. For something new, extend `SkillEffect` (start the
-  file with `@tool`), not the skill classes. Units share effects, so effects never store
-  battle state. `SkillTargeting.resolve()` is the only place that decides who a skill hits.
+  (`DamageEffect`, `HealEffect`, `StatEffect`, `KnockbackEffect`, `LungeEffect`), applied in
+  order, each with its own strength, duration and choice of who it affects. Every effect is its
+  own `.tres` file that several skills can share. The list holds `SkillEffectEntry`s: an effect
+  file, its chance to work in that skill, and a Wait After time before the next effects
+  (`SkillEffectEntry.apply_all()` runs the list). Active skill files are named
+  `active_skill_<skill name>.tres`.
+  For something new, extend `SkillEffect` (start the file with `@tool`), not the skill
+  classes. Every new kind of effect gets its own script, never an option added to an existing
+  one. Units share effects, so effects never store battle state: anything that lasts lives in
+  the unit (like `push_along_ground()`) or in `StatusComponent`.
+  `SkillTargeting.resolve()` is the only place that decides who a skill hits.
+  An active skill's optional `visual` scene (root: `SkillVisual`, in `Scenes/Skill Visuals/`)
+  is spawned where it takes effect; the level pauses it through the `SkillVisual.GROUP` group.
 - **Acting by itself:** a unit picks targets and uses its skill by itself when
   `_acts_by_itself()` is true: always for AI units, and for the whole player team while the
   Auto button is on (`PlayerUnit.auto_mode`). That behaviour lives in `BaseUnit`, so both
@@ -64,9 +74,24 @@ $p.WaitForExit(90000); Get-Content "$env:TEMP\gd_out.txt","$env:TEMP\gd_err.txt"
   mana are the exception.
 - **Models:** the scene root uses `UnitModel`, with a `ModelAnimator` that maps generic
   states (`walk`, `attack`, `hurt`...) to animations. Animations fire `hit` and `cast`
-  events; without them, units fall back to a fixed delay.
+  events; without them, units fall back to a fixed delay. Team colors come from the model's
+  `TeamMaterials` resource (material name -> replacement, per team), applied by
+  `UnitModel.apply_team()`; the Player team keeps the model's own materials.
+- **Weapon slots:** weapons will be changeable equipment, so they are never part of a body
+  model. Every skeleton has slot bones `Slot.Melee`, `Slot.Artillery` and `Slot.MachineGun`
+  (or a `.L`/`.R` pair, like `Slot.Melee.L`). In Blender, slot bones point straight up with no
+  roll, so Godot sees them with no rotation. Each has a `BoneAttachment3D` in the model scene
+  (`Slot Melee L`...) holding the weapon scene. Weapons are their own `.glb` in
+  `Resources/3d models/Weapons/<weapon>/`, modeled for the left side with the origin at the mount,
+  with scenes in `Scenes/Imported 3D Models/Weapons/`; the right side is the same scene with X
+  scale -1. A weapon uses material names the body's `TeamMaterials` already lists, so it changes
+  color with the unit.
 - **Movement:** units move through `_steer()` and `_move_with_avoidance()`, which handle
   turning, leg pacing and avoiding other units. Don't call `move_and_slide()` directly.
+- **Physics interpolation** is on: units move in physics steps and are drawn between them.
+  Anything moved outside `_physics_process` (camera, ground previews, threat zones, bullets,
+  leg targets) sets `physics_interpolation_mode` to OFF, and anything drawn on a unit uses
+  `get_global_transform_interpolated()`, not `global_position`.
 - **Distances** between units are measured on the ground (ignore Y) and usually from
   body edge to body edge, using `get_body_radius()`.
 
@@ -81,6 +106,12 @@ $p.WaitForExit(90000); Get-Content "$env:TEMP\gd_out.txt","$env:TEMP\gd_err.txt"
 - `##` comments document classes and exported variables for the inspector, in plain
   language. Keep them up to date when behaviour changes.
 - Put tunable numbers in `@export` variables or `.tres` files, not in the code.
+- All UI must scale with the screen. The stretch settings in `project.godot` (`canvas_items`
+  mode, `expand` aspect, base 1920x1080) already scale every Control and font, while 3D
+  renders at the monitor's real resolution. Design at
+  1920x1080 with anchors and containers. Never place UI at fixed positions or by reading the
+  window size in code. Size large panels with anchors (a share of the screen), so they also
+  use the extra room on screens that aren't 16:9.
 - Scripts preload by `uid://`. When moving or renaming a file, move its `.uid` (or
   `.import`) file with it, and never invent UIDs.
 - The user often has the Godot editor open. Say so when you change a `.tscn`, `.tres` or
@@ -91,8 +122,11 @@ $p.WaitForExit(90000); Get-Content "$env:TEMP\gd_out.txt","$env:TEMP\gd_err.txt"
 
 Vault: `E:\Dev de Jogos\GDDs\RTS Prototype`
 
-- Design decisions and their reasons go in the vault. How the code works goes in code
-  comments, or here if it affects the whole project.
+- Design decisions and their reasons go in the vault (`RTS Prototype GDD.md`). How the code
+  works goes in code comments, or here if it affects the whole project.
+- `RTS Prototype Code Docs.md` in the vault is the user's overview of the code (systems,
+  how they connect, where to change things). Update it when a system is added, removed or
+  rewired; small changes don't need it.
 - `Old Notes/` is the earlier exploration. Read it for background, but don't edit it
   unless asked. If it disagrees with the code or the user, ask.
 - Chosen direction: free movement, changeable skills, real time with pause on demand.

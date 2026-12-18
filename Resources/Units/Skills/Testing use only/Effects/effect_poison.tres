@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="DamageEffect" format=3 uid="uid://bla2icncnjj0k"]
+
+[ext_resource type="Script" uid="uid://dld3g3bwgphwd" path="res://Scripts/Units/Skills/Effects/damage_effect.gd" id="1_effect"]
+
+[resource]
+script = ExtResource("1_effect")
+defense_type = 1
+attack_multiplier = 0.1
+affects_neutrals = true
+affects_enemies = true
+has_duration = true
+duration = 5.0
+tick_interval = 0.1
+max_stacks = 3
+status_name = "Poison"
+metadata/_custom_type_script = "uid://dld3g3bwgphwd"

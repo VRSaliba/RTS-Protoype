@@ -3,7 +3,7 @@ class_name BaseBattleLevel
 
 const BATTLE_UI = preload("uid://tx46vr0ac1ho")
 
-@onready var camera_origin: Node3D = $"Camera Position"
+@onready var camera_origin: CameraControl = $"Camera Position"
 
 ## Units of the Player team: the only ones the human can control.
 var player_units_array: UnitArray = UnitArray.new([], 0)
@@ -29,15 +29,22 @@ var selected_target_unit: BaseUnit
 ## enemies (attack, enemy skills) or allies (ally skills).
 var _choice_side: ActiveSkillData.ChooseSide = ActiveSkillData.ChooseSide.ENEMY
 
-# Aiming an area skill (the shape follows the mouse on the ground).
-var _aiming_area: bool = false
+# Aiming an area skill (the shape follows the mouse on the ground), or waiting for the player
+# to confirm an automatic skill.
+var _aiming_skill: bool = false
 var _area_preview: SkillAreaPreview
 var _aim_point: Vector3 = Vector3.ZERO
 var _aim_point_limited: Vector3 = Vector3.ZERO
 # Units the aimed area currently marks with the selection ring.
 var _aim_highlighted: Array[BaseUnit] = []
+# The circle that shows how far the skill of the selected unit reaches.
+var _range_preview: SkillAreaPreview
+# The area the skill affects, shown with the range while the mouse is over the Skill button.
+var _hover_area_preview: SkillAreaPreview
+## The unit whose information is shown, of any team. Null when nobody is selected.
+var selected_unit: BaseUnit
+## The selected unit when it is one of the player's, so it can be given orders. Null otherwise.
 var selected_player_unit: PlayerUnit
-var camera_can_follow_unit: bool = false
 
 var game_paused: bool = false
 
@@ -54,9 +61,12 @@ func _ready() -> void:
 	battle_ui = BATTLE_UI.instantiate()
 	add_child(battle_ui)
 	
-	GlobalSignals.camera_moved.connect(release_camera)
-	
-	GlobalSignals.move_button_pressed.connect(move_button_signal_emitted)
+	_range_preview = SkillAreaPreview.new_range_preview()
+	add_child(_range_preview)
+	_hover_area_preview = SkillAreaPreview.new()
+	_hover_area_preview.visible = false
+	add_child(_hover_area_preview)
+
 	GlobalSignals.attack_button_pressed.connect(attack_button_signal_emitted)
 	GlobalSignals.skill_button_pressed.connect(skill_button_signal_emitted)
 	GlobalSignals.auto_button_toggled.connect(auto_button_signal_emitted)
@@ -67,24 +77,26 @@ func _ready() -> void:
 	update_target_units_array()
 	camera_origin.current_unit_array = player_units_array
 	
-	selected_player_unit = player_units_array.current_unit()
-	selected_player_unit.set_selected_true()
+	select_unit(player_units_array.current_unit())
 	
-	move_camera_to_unit(selected_player_unit)
-	
-	pause_game()
+	move_camera_to_unit(selected_unit)
+
+	# The "Auto start battle" setting skips the opening pause and turns Auto on. Pressing the
+	# button sends the same signal as a click, so the UI and PlayerUnit.auto_mode stay in step.
+	if Settings.auto_start_battle:
+		battle_ui.auto_button.button_pressed = true
+		unpause_game()
+	else:
+		pause_game()
 
 func _process(delta: float) -> void:
-	if _aiming_area:
-		_update_area_aim()
+	if _aiming_skill:
+		_update_aim()
+	_update_range_preview()
 	
 	if not game_paused:
 		total_time_spent += delta
 		battle_ui.update_time_label(format_time(total_time_spent))
-	
-	if camera_can_follow_unit and selected_player_unit:
-		camera_origin.position = selected_player_unit.position
-		camera_origin.move_target = selected_player_unit.position
 
 func format_time(time: float) -> String:
 	@warning_ignore("integer_division")
@@ -103,16 +115,18 @@ func pause_game() -> void:
 	game_paused = true
 	Diplomacy.paused = true
 	get_tree().call_group("all_units", "pause")
+	get_tree().call_group(SkillVisual.GROUP, "set_paused", true)
 	battle_ui.update_pause_label("Paused")
 	battle_ui.show_pause_label()
 
 func unpause_game() -> void:
-	if _aiming_area:
-		_cancel_area_aiming()
+	if _is_aiming_with_mouse():
+		_cancel_aiming()
 		_reset_action()
 	game_paused = false
 	Diplomacy.paused = false
 	get_tree().call_group("all_units", "resume")
+	get_tree().call_group(SkillVisual.GROUP, "set_paused", false)
 	battle_ui.hide_pause_label()
 
 ## Forgets the action the player was ordering and switches its button off.
@@ -121,22 +135,10 @@ func _reset_action() -> void:
 		selected_player_unit.reset_combat_action_selected()
 	battle_ui.reset_buttons_colors()
 
-func move_button_signal_emitted() -> void:
+func attack_button_signal_emitted() -> void:
 	if not selected_player_unit:
 		_reset_action()
 		return
-	_leave_attack_mode_if_active()
-	if selected_player_unit.combat_action_selected != PlayerUnit.ActionSelected.MOVE:
-		selected_player_unit.combat_action_selected = PlayerUnit.ActionSelected.MOVE
-	else:
-		selected_player_unit.combat_action_selected = PlayerUnit.ActionSelected.NONE
-
-func attack_button_signal_emitted() -> void:
-	if not selected_player_unit:
-		if player_units_array.array.is_empty():
-			_reset_action()
-			return
-		select_new_player_unit(player_units_array.current_unit())
 	
 	var was_attacking := selected_player_unit.combat_action_selected == PlayerUnit.ActionSelected.ATTACK
 	_leave_attack_mode_if_active()
@@ -174,41 +176,43 @@ func _deselect_target_unit() -> void:
 	if is_instance_valid(selected_target_unit) and selected_target_unit != selected_player_unit:
 		selected_target_unit.set_selected_false()
 
-## Pressing an action button while still choosing a target or aiming an area (for
-## an attack or a skill) cancels that choice first.
+## Pressing an action button while still choosing a target, aiming an area or confirming an
+## automatic skill cancels that first.
 func _leave_attack_mode_if_active() -> void:
-	if _aiming_area:
-		_cancel_area_aiming()
+	if _aiming_skill:
+		_cancel_aiming()
 	elif camera_origin.current_unit_array == target_units_array:
 		_cancel_target_selection()
 
 func confirm_target_signal_emitted() -> void:
 	if not selected_player_unit:
 		return
+	if _aiming_skill:
+		_confirm_aim()
+		return
 	# With no target left (they all died meanwhile), this only stops the choosing.
 	if BaseUnit.is_alive(selected_target_unit):
 		if selected_player_unit.combat_action_selected == PlayerUnit.ActionSelected.SKILL:
-			selected_player_unit.use_active_skill(selected_target_unit)
+			if not selected_player_unit.use_active_skill(selected_target_unit):
+				_print_skill_refused(selected_target_unit, Vector3.ZERO)
 		else:
 			selected_player_unit.set_attack_target(selected_target_unit)
 	_cancel_target_selection()
 	_reset_action()
 
-## The Skill button uses the selected unit's active skill, depending on its
-## target mode:
-## - AUTO_UNITS / AUTO_AREA: queued at once, like an order (it happens when the
-##   battle is unpaused). The camera does not move.
+## The Skill button starts using the selected unit's active skill. The player always has to
+## confirm it, and how depends on its target mode:
+## - AUTO_CAST: shows who the skill would hit right now; confirm queues it. The targets are
+##   picked again when the skill fires. The camera does not move.
 ## - CHOOSE_UNIT: starts choosing a unit, like Attack does; confirm queues it.
-## - CHOOSE_AREA: the area follows the mouse; left click queues the skill, right
-##   click cancels.
-## - Pressing Skill again while choosing or aiming cancels it.
+## - CHOOSE_AREA: the area follows the mouse; left click queues the skill.
+## - Right click, or pressing Skill again, cancels it.
 func skill_button_signal_emitted() -> void:
 	if not selected_player_unit:
 		_reset_action()
 		return
 	
-	var was_choosing: bool = selected_player_unit.combat_action_selected == PlayerUnit.ActionSelected.SKILL \
-			and (_aiming_area or camera_origin.current_unit_array == target_units_array)
+	var was_choosing: bool = _is_choosing_skill_target()
 	_leave_attack_mode_if_active()
 	if was_choosing:
 		_reset_action()
@@ -224,7 +228,7 @@ func skill_button_signal_emitted() -> void:
 	var skill: ActiveSkillData = skill_component.active_skill
 	if print_skill_messages:
 		print("[Skill] %s uses '%s' (target mode: %s)" % [selected_player_unit.name,
-				skill.display_name, ActiveSkillData.TargetMode.find_key(skill.target_mode)])
+				skill.name, ActiveSkillData.TargetMode.find_key(skill.target_mode)])
 	match skill.target_mode:
 		ActiveSkillData.TargetMode.CHOOSE_UNIT:
 			if not _enter_target_selection(PlayerUnit.ActionSelected.SKILL, skill.choose_side):
@@ -232,11 +236,22 @@ func skill_button_signal_emitted() -> void:
 					print("[Skill] there is nobody to choose as a target")
 				_reset_action()
 		ActiveSkillData.TargetMode.CHOOSE_AREA:
-			_start_area_aiming()
-		_:
-			# Automatic: the targets are picked when the skill fires.
-			selected_player_unit.use_active_skill()
-			_reset_action()
+			_start_aiming()
+		ActiveSkillData.TargetMode.AUTO_CAST:
+			var block_reason: StringName = skill_component.get_use_block_reason()
+			if block_reason == &"":
+				_start_aiming()
+				battle_ui.confirm_target_button.show()
+			else:
+				if print_skill_messages:
+					print("[Skill] it would do nothing right now (%s)" % block_reason)
+				_reset_action()
+
+# Whether the player pressed Skill and still has to choose the target or confirm.
+func _is_choosing_skill_target() -> bool:
+	return selected_player_unit != null \
+			and selected_player_unit.combat_action_selected == PlayerUnit.ActionSelected.SKILL \
+			and (_aiming_skill or camera_origin.current_unit_array == target_units_array)
 
 ## The Auto button makes every unit of the player's team act by itself, like AI units. An
 ## order the player was still choosing is cancelled. Units that are already moving get where
@@ -257,53 +272,114 @@ func _print_skill_blocked(skill_component: SkillComponent) -> void:
 		print("[Skill] %s has no active skill (set one in its UnitData)" % unit_name)
 	elif skill_component.cooldown_left > 0.0:
 		print("[Skill] %s: '%s' is on cooldown (%.1f s left)" % [unit_name,
-				skill_component.active_skill.display_name, skill_component.cooldown_left])
+				skill_component.active_skill.name, skill_component.cooldown_left])
 	elif not skill_component.has_enough_mana():
 		print("[Skill] %s: not enough mana for '%s' (has %.1f, needs %.1f)" % [unit_name,
-				skill_component.active_skill.display_name,
+				skill_component.active_skill.name,
 				selected_player_unit.base_stats.mana_points, skill_component.active_skill.get_mana_cost()])
 
-# --- Aiming an area skill ----------------------------------------------------
+# Says in the Output panel why the confirmed target or area was refused.
+func _print_skill_refused(target: BaseUnit, point: Vector3) -> void:
+	if not print_skill_messages:
+		return
+	var reason: StringName = selected_player_unit.skills.get_use_block_reason(target, point)
+	var text: String = {
+		&"cooldown": "it is on cooldown",
+		&"mana": "not enough mana",
+		&"no_target": "the target is gone",
+		&"bad_target": "it cannot be used on that unit",
+		&"no_targets": "there is nobody for it to affect",
+		&"useless": "it would do nothing there (heals need somebody who is hurt)",
+	}.get(reason, "it cannot be used right now")
+	print("[Skill] %s did not use '%s': %s" % [selected_player_unit.name,
+			selected_player_unit.skills.active_skill.name, text])
 
-func _start_area_aiming() -> void:
+# Shows the skill range of the selected unit, of any team, while the mouse is over the Skill
+# button, and until the player confirms or cancels the skill. It runs every frame because the
+# unit can be moving.
+func _update_range_preview() -> void:
+	var radius: float = 0.0
+	if (battle_ui.skill_button.is_hovered() or _is_choosing_skill_target()) \
+			and BaseUnit.is_alive(selected_unit) \
+			and selected_unit.skills.active_skill:
+		radius = SkillTargeting.range_radius(selected_unit.skills.active_skill, selected_unit)
+	_range_preview.visible = radius > 0.0
+	if _range_preview.visible:
+		# Centered where the unit is drawn this frame (see physics interpolation).
+		_range_preview.update_circle(selected_unit,
+				selected_unit.get_global_transform_interpolated().origin, radius)
+	_update_hover_area_preview()
+
+# While the mouse is over the Skill button, also shows the area the skill affects, where it
+# would land without aiming: an aimed circle on the unit, a cone or rectangle straight ahead,
+# an automatic area where it would happen right now. Aiming shows its own area instead.
+func _update_hover_area_preview() -> void:
+	var skill: ActiveSkillData = null
+	if battle_ui.skill_button.is_hovered() and not _aiming_skill and BaseUnit.is_alive(selected_unit):
+		skill = selected_unit.skills.active_skill
+	if skill == null or not skill.is_area():
+		_hover_area_preview.visible = false
+		return
+	var unit_position := selected_unit.get_global_transform_interpolated().origin
+	var point := unit_position
+	if skill.needs_area_aim() and skill.area_shape != ActiveSkillData.AreaShape.CIRCLE:
+		point += selected_unit.global_transform.basis.z * skill.area_length
+	var result := SkillTargeting.resolve(skill, selected_unit, null, point)
+	# An automatic area that affects nobody will not happen.
+	_hover_area_preview.visible = skill.needs_area_aim() or not result.units.is_empty()
+	if _hover_area_preview.visible:
+		_hover_area_preview.update_area(skill, selected_unit, result.point)
+
+# --- Aiming an area skill, or confirming an automatic one --------------------
+
+# Whether the player is aiming an area with the mouse, so left click confirms it.
+func _is_aiming_with_mouse() -> bool:
+	return _aiming_skill and selected_player_unit != null \
+			and selected_player_unit.skills.active_skill.needs_area_aim()
+
+func _start_aiming() -> void:
 	selected_player_unit.combat_action_selected = PlayerUnit.ActionSelected.SKILL
-	_aiming_area = true
+	_aiming_skill = true
 	_aim_point = selected_player_unit.global_position
 	if _area_preview == null:
 		_area_preview = SkillAreaPreview.new()
 		add_child(_area_preview)
-	_area_preview.visible = true
-	_update_area_aim()
+	_update_aim()
 
-func _cancel_area_aiming() -> void:
-	_aiming_area = false
+func _cancel_aiming() -> void:
+	_aiming_skill = false
+	battle_ui.confirm_target_button.hide()
 	if _area_preview:
 		_area_preview.visible = false
 	BaseUnit.update_highlights(_aim_highlighted, [])
 
-# Runs every frame while aiming: follows the mouse and marks who would be hit.
-func _update_area_aim() -> void:
+# Runs every frame while aiming: follows the mouse (automatic skills find their place by
+# themselves) and marks who would be hit.
+func _update_aim() -> void:
 	# Aiming ends if the player picked another unit or another action meanwhile.
 	if not is_instance_valid(selected_player_unit) \
 			or selected_player_unit.combat_action_selected != PlayerUnit.ActionSelected.SKILL \
 			or selected_player_unit.skills.active_skill == null:
-		_cancel_area_aiming()
+		_cancel_aiming()
 		return
 	var skill: ActiveSkillData = selected_player_unit.skills.active_skill
-	var ray: Dictionary = selected_player_unit._mouse_screen_to_world(camera_origin.camera, 1)
+	var ray: Dictionary = _get_mouse_hit()
 	if ray:
 		_aim_point = ray["position"]
 	_aim_point_limited = SkillTargeting.clamp_aim_point(skill, selected_player_unit, _aim_point)
-	_area_preview.update_area(skill, selected_player_unit.global_position, _aim_point_limited,
-			selected_player_unit.global_transform.basis.z)
 	var result: SkillTargeting.Result = SkillTargeting.resolve(
 			skill, selected_player_unit, null, _aim_point_limited)
+	# An automatic area that affects nobody will not happen.
+	_area_preview.visible = skill.needs_area_aim() or (skill.is_area() and not result.units.is_empty())
+	if _area_preview.visible:
+		_area_preview.update_area(skill, selected_player_unit, result.point)
 	BaseUnit.update_highlights(_aim_highlighted, result.units)
 
-# Left click while aiming: queue the skill at the aimed point.
-func _confirm_area_aim() -> void:
-	_cancel_area_aiming()
-	selected_player_unit.use_active_skill(null, _aim_point_limited)
+# Left click while aiming, or the confirm button: queue the skill.
+func _confirm_aim() -> void:
+	_cancel_aiming()
+	if not selected_player_unit.use_active_skill(null, _aim_point_limited):
+		_print_skill_refused(null, _aim_point_limited)
 	_reset_action()
 
 func on_unit_died(dead_unit: BaseUnit) -> void:
@@ -312,13 +388,16 @@ func on_unit_died(dead_unit: BaseUnit) -> void:
 	dead_unit.free_after_death()
 	if dead_unit.team == Teams.Id.PLAYER:
 		update_player_units_array()
-		if dead_unit == selected_player_unit:
-			# Drop the order being given. The player picks another unit next.
+		if dead_unit == selected_unit:
+			# Drop the order being given, and look at a unit the player can pick next.
 			_leave_attack_mode_if_active()
 			_reset_action()
-			selected_player_unit = null
+			if not player_units_array.array.is_empty():
+				move_camera_to_unit(player_units_array.current_unit())
 	else:
 		update_target_units_array()
+	if dead_unit == selected_unit:
+		select_unit(null)
 
 func swap_camera_unit_array(new_unit_array: UnitArray) -> void:
 	camera_origin.current_unit_array = new_unit_array
@@ -327,9 +406,8 @@ func swap_camera_unit_array(new_unit_array: UnitArray) -> void:
 
 func update_player_units_array() -> void:
 	player_units_array.array = get_tree().get_nodes_in_group(player_group)
-	player_units_array.position = 0
-	if not player_units_array.array.is_empty():
-		move_camera_to_unit(player_units_array.current_unit())
+	# Stay on the selected unit, or go to the first one if it is gone.
+	player_units_array.position = maxi(player_units_array.array.find(selected_player_unit), 0)
 
 func update_target_units_array() -> void:
 	var targets: Array[Node] = []
@@ -374,9 +452,6 @@ func _flat_distance_squared(origin: Vector3, unit: BaseUnit) -> float:
 	offset.y = 0.0
 	return offset.length_squared()
 
-func release_camera() -> void:
-	camera_can_follow_unit = false
-
 func _input(event: InputEvent) -> void:
 	if event.is_action_pressed("toggle_threat_zones"):
 		ThreatZone.set_zones_visible(get_tree(), not ThreatZone.zones_visible)
@@ -386,44 +461,65 @@ func _input(event: InputEvent) -> void:
 		_cycle_unit(1)
 	if event.is_action_pressed("previous unit"):
 		_cycle_unit(-1)
-	if event.is_action_pressed("camera_follow_unit") and selected_player_unit:
-		move_camera_to_unit(selected_player_unit)
+	if event.is_action_pressed("camera_follow_unit") and selected_unit:
+		move_camera_to_unit(selected_unit)
 
+## Left click selects the unit under the mouse (or nobody, when it hits the ground), or uses
+## the area skill being aimed.
+## Right click sends the selected unit to the clicked place, or cancels the action being
+## ordered.
 func _unhandled_input(event: InputEvent) -> void:
-	if not selected_player_unit:
+	var choosing_target: bool = camera_origin.current_unit_array == target_units_array
+	if event.is_action_pressed("left click"):
+		if _is_aiming_with_mouse():
+			_confirm_aim()
+		elif not choosing_target and not _aiming_skill:
+			# Attacks and the other skills are queued by the confirm button, not by clicking.
+			_select_unit_under_mouse()
+	elif event.is_action_pressed("right click"):
+		if _aiming_skill or choosing_target:
+			_leave_attack_mode_if_active()
+			GlobalSignals.cancel_action_pressed.emit()
+			_reset_action()
+		# While Auto is on, the player gives no orders.
+		elif selected_player_unit and not PlayerUnit.auto_mode:
+			selected_player_unit.set_manual_move_target(_get_mouse_hit())
+
+## What the mouse points at in the battle: the result of a raycast, empty if it hit nothing.
+func _get_mouse_hit() -> Dictionary:
+	var camera: Camera3D = camera_origin.camera
+	var mouse_position := get_viewport().get_mouse_position()
+	var ray_origin := camera.project_ray_origin(mouse_position)
+	var ray_end := ray_origin + camera.project_ray_normal(mouse_position) * 100
+	var query := PhysicsRayQueryParameters3D.create(ray_origin, ray_end, 1)
+	return get_world_3d().direct_space_state.intersect_ray(query)
+
+# The camera stays where it is, because the clicked unit is already on the screen.
+func _select_unit_under_mouse() -> void:
+	var unit := _get_mouse_hit().get("collider") as BaseUnit
+	if unit == selected_unit:
 		return
-	
-	if event.is_action_pressed("left click") and selected_player_unit.selected:
-		# Attacks and CHOOSE_UNIT skills are queued by the confirm button, not by clicking.
-		if selected_player_unit.combat_action_selected == PlayerUnit.ActionSelected.MOVE:
-			var ray := selected_player_unit._mouse_screen_to_world(camera_origin.camera, 1)
-			selected_player_unit.set_manual_move_target(ray)
-		elif selected_player_unit.combat_action_selected == PlayerUnit.ActionSelected.SKILL and _aiming_area:
-			_confirm_area_aim()
-	
-	# Right click cancels the action being ordered.
-	if event.is_action_pressed("right click"):
-		if _aiming_area:
-			_cancel_area_aiming()
-		elif selected_player_unit.selected and selected_player_unit.paused \
-				and selected_player_unit.combat_action_selected != PlayerUnit.ActionSelected.NONE:
-			_cancel_target_selection()
-		else:
-			return
-		GlobalSignals.cancel_action_pressed.emit()
-		_reset_action()
+	if unit is PlayerUnit:
+		# Next and previous unit continue from the clicked one.
+		player_units_array.position = player_units_array.array.find(unit)
+	select_unit(unit if BaseUnit.is_alive(unit) else null)
 
 func select_new_target_unit(new_selected_target_unit: BaseUnit) -> void:
 	_deselect_target_unit()
 	selected_target_unit = new_selected_target_unit
 	selected_target_unit.set_selected_true()
 
-func select_new_player_unit(new_selected_player_unit: PlayerUnit) -> void:
-	if selected_player_unit:
-		selected_player_unit.set_selected_false()
-	camera_can_follow_unit = false
-	selected_player_unit = new_selected_player_unit
-	selected_player_unit.set_selected_true()
+## Selects a unit of any team and shows its information. Only the player's units take
+## orders. Null selects nobody.
+func select_unit(unit: BaseUnit) -> void:
+	if selected_unit:
+		selected_unit.set_selected_false()
+	camera_origin.stop_following()
+	selected_unit = unit
+	selected_player_unit = unit as PlayerUnit
+	if selected_unit:
+		selected_unit.set_selected_true()
+	battle_ui.show_unit(selected_unit)
 
 ## Selects the next (1) or previous (-1) unit of the list the camera is on,
 ## wrapping around at the ends.
@@ -431,25 +527,20 @@ func _cycle_unit(step: int) -> void:
 	var list: UnitArray = camera_origin.current_unit_array
 	if not list.array.is_empty():
 		list.position = posmod(list.position + step, list.array.size())
-		move_camera_to_unit(list.current_unit())
+		# Select first: selecting stops the camera following, and the camera should follow
+		# the newly selected unit.
 		if list == player_units_array:
-			select_new_player_unit(list.current_unit())
+			select_unit(list.current_unit())
 		else:
 			select_new_target_unit(list.current_unit())
+		move_camera_to_unit(list.current_unit())
 	
 	if list == player_units_array:
 		get_tree().call_group(player_group, "reset_combat_action_selected")
 		_reset_action()
 
+## Glides the camera to `unit`. It keeps following the selected unit while the camera is on
+## the player's units; targets being chosen are only looked at.
 func move_camera_to_unit(unit: BaseUnit) -> void:
-	if camera_origin.current_unit_array == target_units_array:
-		camera_can_follow_unit = false
-	
-	var destination := Vector3(unit.position.x, camera_origin.position.y, unit.position.z)
-	camera_origin.move_target = destination
-	var tween := create_tween()
-	tween.tween_property(camera_origin, "position", destination, 0.4)
-	await tween.finished
-	
-	if camera_origin.current_unit_array == player_units_array:
-		camera_can_follow_unit = true
+	var follow: bool = camera_origin.current_unit_array == player_units_array and unit == selected_unit
+	camera_origin.focus_on(unit, follow)

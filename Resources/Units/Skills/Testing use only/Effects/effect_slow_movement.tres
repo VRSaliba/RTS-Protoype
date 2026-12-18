@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="StatEffect" format=3 uid="uid://nov8jsb20kbf"]
+
+[ext_resource type="Script" uid="uid://cihy1wotmmw2j" path="res://Scripts/Units/Skills/Effects/stat_effect.gd" id="1_effect"]
+
+[resource]
+script = ExtResource("1_effect")
+percent_changes = Dictionary[int, float]({
+2: -40.0
+})
+affects_neutrals = true
+affects_enemies = true
+has_duration = true
+status_name = "Slow"
+metadata/_custom_type_script = "uid://cihy1wotmmw2j"

@@ -49,6 +49,9 @@ var blocked_by: BaseUnit = null
 ## Length of the path to the destination at the last check, in meters, as if no units
 ## were in the way.
 var way_left: float = INF
+## The side (-1 or 1) to pass the next unit in the way on, or 0 to take the shorter one. Melee
+## units set it to the way they already walk around their target, so they do not turn back.
+var preferred_side: int = 0
 
 var _unit: BaseUnit
 var _point: Vector3
@@ -112,6 +115,20 @@ func get_unit_standing_on(spot: Vector3) -> BaseUnit:
 			return other
 	return null
 
+## `spot`, or the closest place beside it where the unit fits when a standing unit is too
+## close to it. A spot that is right on another unit stays the same: this unit then stops as
+## soon as it gets to the other one (see get_unit_standing_on()).
+func get_free_spot(spot: Vector3) -> Vector3:
+	if get_unit_standing_on(spot) != null:
+		return spot
+	for other in _standing_units():
+		var center := _flat(other.global_position)
+		var offset := _flat(spot) - center
+		if offset.length() < _clearance(other):
+			var free := center + offset.normalized() * _clearance(other)
+			return Vector3(free.x, spot.y, free.y)
+	return spot
+
 func _update(target: BaseUnit, reach: float, point_reached: bool) -> void:
 	var route := _route_to(_destination)
 	way_left = _length(route)
@@ -134,7 +151,7 @@ func _update(target: BaseUnit, reach: float, point_reached: bool) -> void:
 	if active and not point_reached and _first_blocker(_route_to(_point), INF) == null:
 		return
 	
-	var kept_side := _side
+	var kept_side := _side if _side != 0 else preferred_side
 	var shortest := INF
 	var best_side := 0
 	# The side it already chose comes first. When that one has closed, the unit looks for a
