@@ -1,0 +1,5 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" uid="uid://bwufs4hog4vj6" path="res://Resources/3d models/Weapons/Melee/Horn Tip/horn_tip.glb" id="1_model"]
+
+[node name="Horn Tip" instance=ExtResource("1_model")]

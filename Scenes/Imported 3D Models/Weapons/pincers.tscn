@@ -1,5 +1,5 @@
 [gd_scene format=3]
 
-[ext_resource type="PackedScene" uid="uid://ccwj36verq3x6" path="res://Resources/3d models/Weapons/Pincers/pincers.glb" id="1_model"]
+[ext_resource type="PackedScene" uid="uid://ccwj36verq3x6" path="res://Resources/3d models/Weapons/Melee/Pincers/pincers.glb" id="1_model"]
 
 [node name="Pincers" instance=ExtResource("1_model")]

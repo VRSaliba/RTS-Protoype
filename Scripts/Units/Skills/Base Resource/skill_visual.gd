@@ -1,11 +1,12 @@
 class_name SkillVisual
 extends Node3D
-## Root of a skill's visual effect scene (the Visual slot of an ActiveSkillData). The unit
+## Root of a visual effect scene: the Visual of an ActiveSkillData, or the Impact Visual of a
+## weapon with an area. The unit
 ## places it where the skill takes effect, at that moment, and calls play(). Every
 ## CPUParticles3D under it fires once. It freezes while the battle is paused and removes
 ## itself when its time is up.
 
-## Group the battle level pauses and resumes.
+## Group the battle level pauses and resumes. WeaponShell is in it too.
 const GROUP: StringName = &"skill_visuals"
 
 ## Seconds of battle time before the visual removes itself. Make it a bit longer than the
@@ -17,6 +18,17 @@ const GROUP: StringName = &"skill_visuals"
 
 var _time_left: float = 0.0
 var _paused: bool = false
+
+
+## Puts the effect `scene` under `parent` at `point` and plays it over an area of `radius` meters.
+static func spawn(scene: PackedScene, parent: Node, point: Vector3, radius: float) -> void:
+	var visual := scene.instantiate() as SkillVisual
+	if visual == null:
+		push_warning("'%s' needs the SkillVisual script on its root." % scene.resource_path)
+		return
+	parent.add_child(visual)
+	visual.global_position = point
+	visual.play(radius)
 
 
 func _ready() -> void:

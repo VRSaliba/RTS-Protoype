@@ -13,6 +13,8 @@ extends Control
 var _active_button: Button
 # Whether the selected unit takes orders from the player.
 var _can_give_orders: bool = false
+# Whether the selected unit has a weapon to attack with.
+var _can_attack: bool = false
 
 func _ready() -> void:
 	skill_button.pressed.connect(_on_skill_button_pressed)
@@ -33,14 +35,15 @@ func reset_buttons_colors() -> void:
 	_set_active_button(null)
 
 # The order buttons cannot be pressed while Auto is on, or while no unit of the player is
-# selected. They ignore the mouse buttons instead of being disabled, because a disabled
+# selected. Attack also needs a unit with a weapon. They ignore the mouse buttons instead of being disabled, because a disabled
 # button does not react to the mouse hovering over it.
 func _set_active_button(active_button: Button) -> void:
 	_active_button = active_button
 	var enabled: bool = _can_give_orders and not auto_button.button_pressed
 	for button: Button in [attack_button, skill_button]:
-		button.button_mask = MOUSE_BUTTON_MASK_LEFT if enabled else 0
-		if enabled:
+		var usable := enabled and (button != attack_button or _can_attack)
+		button.button_mask = MOUSE_BUTTON_MASK_LEFT if usable else 0
+		if usable:
 			_set_button_color(button, Color.GREEN if button == active_button else Color.WHITE)
 		else:
 			_set_button_color(button, Color.DIM_GRAY)
@@ -49,6 +52,7 @@ func _set_active_button(active_button: Button) -> void:
 func show_unit(unit: BaseUnit) -> void:
 	unit_info_panel.show_unit(unit)
 	_can_give_orders = unit is PlayerUnit
+	_can_attack = unit != null and unit.main_weapon != null
 	reset_buttons_colors()
 
 # Colors the text of the button. The skill button has none, so its whole icon is colored.

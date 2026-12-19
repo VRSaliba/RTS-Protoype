@@ -1,16 +1,24 @@
 extends Node
 class_name GameManager
 
-## Root of the main scene. Shows one screen at a time (title screen, a level...)
+## Root of the main scene. Shows one screen at a time (title screen, Squad Setup, a level...)
 ## as its child, and swaps it when that screen asks to move on.
 ## Also opens the pause menu with Esc on every screen but the title screen, and the settings
 ## screen from the title screen or the pause menu.
+## It keeps the player's Squad for as long as the game runs, and gives it to the level.
 
 const TITLE_SCREEN = preload("uid://bbudprmwigfqp")
 const PAUSE_MENU = preload("uid://crt02g2sygat5")
 const SETTINGS_MENU = preload("uid://bvk2niv6dcyri")
 const LEVEL_1 = preload("uid://b63f3b4bu2vdi")
 
+## The Squad Setup screen, shown between the title screen and the battle.
+@export var squad_setup_scene: PackedScene
+## The units, items and skills the player can choose from in Squad Setup.
+@export var squad_catalog: SquadCatalog
+
+## The units the player takes into battle, and what each roster unit carries.
+var squad: Squad = Squad.new()
 var current_screen: Node
 var pause_menu: PauseMenu
 var settings_menu: SettingsMenu
@@ -43,7 +51,21 @@ func show_title_screen() -> void:
 
 
 func _on_play_pressed() -> void:
-	_change_screen(LEVEL_1.instantiate())
+	# The level is only made to count its spawn points, and is never added.
+	var level: BaseBattleLevel = LEVEL_1.instantiate()
+	var squad_size := level.get_squad_size()
+	level.free()
+	var squad_setup: SquadSetup = squad_setup_scene.instantiate()
+	squad_setup.setup(squad, squad_catalog, squad_size)
+	squad_setup.start_pressed.connect(_on_squad_setup_start_pressed)
+	squad_setup.back_pressed.connect(show_title_screen)
+	_change_screen(squad_setup)
+
+
+func _on_squad_setup_start_pressed() -> void:
+	var level: BaseBattleLevel = LEVEL_1.instantiate()
+	level.squad = squad.get_battle_units()
+	_change_screen(level)
 
 
 # The pause menu hides while the settings screen is open, so their dark backgrounds don't stack.

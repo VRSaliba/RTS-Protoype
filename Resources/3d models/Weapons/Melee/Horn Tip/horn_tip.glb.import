@@ -3,13 +3,13 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
-uid="uid://bs6w4whi1ji67"
-path="res://.godot/imported/y-ite_machine_gun.glb-7887b5f7bced5c4cb77e5abce5ce61a0.scn"
+uid="uid://bwufs4hog4vj6"
+path="res://.godot/imported/horn_tip.glb-568494a2f7ccedd11235310e6f587f22.scn"
 
 [deps]
 
-source_file="res://Resources/3d models/Weapons/Y-ite Machine Gun/y-ite_machine_gun.glb"
-dest_files=["res://.godot/imported/y-ite_machine_gun.glb-7887b5f7bced5c4cb77e5abce5ce61a0.scn"]
+source_file="res://Resources/3d models/Weapons/Melee/Horn Tip/horn_tip.glb"
+dest_files=["res://.godot/imported/horn_tip.glb-568494a2f7ccedd11235310e6f587f22.scn"]
 
 [params]
 

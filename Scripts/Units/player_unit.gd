@@ -41,7 +41,7 @@ func _fit_to_model(model: UnitModel) -> void:
 
 func set_manual_move_target(ray: Dictionary) -> void:
 	if ray:
-		if attack_hit_pending:
+		if is_attack_landing():
 			_interrupt_swing()
 		nav_agent.target_position = ray["position"]
 		move_target = nav_agent.target_position

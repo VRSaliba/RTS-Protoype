@@ -19,18 +19,23 @@ var _unit: BaseUnit
 @onready var _health_label: Label = $"Panel/Margin/Content/Numbers/Health Bar/Label"
 @onready var _mana_bar: ProgressBar = $"Panel/Margin/Content/Numbers/Mana Bar"
 @onready var _mana_label: Label = $"Panel/Margin/Content/Numbers/Mana Bar/Label"
-@onready var _physical_attack: Label = $"Panel/Margin/Content/Numbers/Stats/Physical Attack"
+@onready var _melee_attack: Label = $"Panel/Margin/Content/Numbers/Stats/Melee Attack"
+@onready var _gun_attack: Label = $"Panel/Margin/Content/Numbers/Stats/Gun Attack"
+@onready var _artillery_attack: Label = $"Panel/Margin/Content/Numbers/Stats/Artillery Attack"
+@onready var _skill_power: Label = $"Panel/Margin/Content/Numbers/Stats/Skill Power"
 @onready var _physical_defense: Label = $"Panel/Margin/Content/Numbers/Stats/Physical Defense"
-@onready var _magic_attack: Label = $"Panel/Margin/Content/Numbers/Stats/Magic Attack"
 @onready var _magic_defense: Label = $"Panel/Margin/Content/Numbers/Stats/Magic Defense"
 @onready var _crit_chance: Label = $"Panel/Margin/Content/Numbers/Stats/Crit Chance"
 @onready var _crit_damage: Label = $"Panel/Margin/Content/Numbers/Stats/Crit Damage"
 @onready var _attack_speed: Label = $"Panel/Margin/Content/Numbers/Stats/Attack Speed"
-@onready var _attack_cooldown: Label = $"Panel/Margin/Content/Numbers/Stats/Attack Cooldown"
+@onready var _attack_cooldown_cut: Label = $"Panel/Margin/Content/Numbers/Stats/Attack Cooldown Cut"
 @onready var _move_speed: Label = $"Panel/Margin/Content/Numbers/Stats/Move Speed"
-@onready var _cooldown_reduction: Label = $"Panel/Margin/Content/Numbers/Stats/Cooldown Reduction"
+@onready var _skill_cooldown_cut: Label = $"Panel/Margin/Content/Numbers/Stats/Skill Cooldown Cut"
 @onready var _passive_box: Control = $Panel/Margin/Content/Skills/Passive
 @onready var _passive: IconSlot = $Panel/Margin/Content/Skills/Passive/Slot
+## The passives that the unit's enhancer items give, apart from its natural one.
+@onready var _item_passives_box: Control = $"Panel/Margin/Content/Skills/Item Passives"
+@onready var _item_passives: Container = $"Panel/Margin/Content/Skills/Item Passives/Slots"
 @onready var _active_box: Control = $Panel/Margin/Content/Skills/Active
 @onready var active_slot: IconSlot = $Panel/Margin/Content/Skills/Active/Slot
 ## Covers the slot of the active skill. The battle UI decides what pressing it does.
@@ -48,6 +53,15 @@ func show_unit(unit: BaseUnit) -> void:
 	_passive_box.visible = passive != null
 	if passive:
 		_passive.show_icon(passive.icon, passive.name, passive.description)
+	_item_passives_box.visible = not unit.skills.item_passives.is_empty()
+	for slot in _item_passives.get_children():
+		_item_passives.remove_child(slot)
+		slot.queue_free()
+	for item_passive in unit.skills.item_passives:
+		var slot: IconSlot = ICON_SLOT.instantiate()
+		slot.custom_minimum_size = _passive.custom_minimum_size
+		_item_passives.add_child(slot)
+		slot.show_icon(item_passive.icon, item_passive.name, item_passive.description)
 	var active: ActiveSkillData = unit.skills.active_skill
 	_active_box.visible = active != null
 	if active:
@@ -62,16 +76,18 @@ func _refresh() -> void:
 	var stats: UnitBaseStats = _unit.base_stats
 	_show_bar(_health_bar, _health_label, stats.current_health_points, stats.max_health_points)
 	_show_bar(_mana_bar, _mana_label, stats.mana_points, stats.max_mana_points)
-	_physical_attack.text = str(stats.physical_attack)
+	_melee_attack.text = str(stats.melee_attack)
+	_gun_attack.text = str(stats.gun_attack)
+	_artillery_attack.text = str(stats.artillery_attack)
+	_skill_power.text = str(stats.skill_power)
 	_physical_defense.text = str(stats.physical_defense)
-	_magic_attack.text = str(stats.magic_attack)
 	_magic_defense.text = str(stats.magic_defense)
 	_crit_chance.text = "%d%%" % roundi(stats.crit_chance)
 	_crit_damage.text = "+%d%%" % roundi(stats.crit_damage)
 	_attack_speed.text = "%.2f" % stats.attack_speed
-	_attack_cooldown.text = "%.1f s" % stats.attack_cooldown
+	_attack_cooldown_cut.text = "%d%%" % roundi(minf(stats.attack_cooldown_reduction, UnitWeapon.MAX_COOLDOWN_REDUCTION) * 100.0)
 	_move_speed.text = "%.1f" % stats.movement_speed
-	_cooldown_reduction.text = "%d%%" % roundi(stats.skill_cooldown_reduction * 100.0)
+	_skill_cooldown_cut.text = "%d%%" % roundi(stats.skill_cooldown_reduction * 100.0)
 	active_slot.show_cooldown(_unit.skills.get_cooldown_ratio())
 	_refresh_statuses()
 

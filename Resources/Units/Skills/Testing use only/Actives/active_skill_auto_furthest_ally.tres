@@ -16,5 +16,5 @@ auto_target_order = 1
 cast_range = 15.0
 effects = Array[ExtResource("1_entry")]([SubResource("Resource_entry1")])
 name = "Auto: Furthest Ally"
-description = "Raises the physical attack and physical defense of the furthest ally in range, never the caster."
+description = "Raises the melee, gun and artillery attack and the physical defense of the furthest ally in range, never the caster."
 metadata/_custom_type_script = "uid://c36qxocnjc4dj"

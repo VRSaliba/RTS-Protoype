@@ -5,9 +5,11 @@
 
 [resource]
 script = ExtResource("1_effect")
+flat_changes = Dictionary[int, float]({
+4: 0.08
+})
 percent_changes = Dictionary[int, float]({
-2: 8.0,
-4: -8.0
+2: 8.0
 })
 affects_caster = true
 has_duration = true

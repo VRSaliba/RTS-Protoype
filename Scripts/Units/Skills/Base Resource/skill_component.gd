@@ -2,7 +2,7 @@ class_name SkillComponent
 extends Node
 ## Runtime side of a unit's skills. BaseUnit creates one in _ready(), so there is
 ## nothing to add to the unit scenes. It owns the unit's own copy of each skill,
-## the cooldown and the mana regeneration, and triggers the passive.
+## the cooldown and the mana regeneration, and triggers the passives.
 ##
 ## Skills are Resources (data and code); everything that changes during the
 ## battle lives here or in the unit.
@@ -16,11 +16,13 @@ const MANA_REGEN_INTERVAL: float = 0.25
 
 var unit: BaseUnit
 var active_skill: ActiveSkillData
+# The unit's natural passive, and the ones its enhancer items give.
 var passive_skill: PassiveSkillData
+var item_passives: Array[PassiveSkillData] = []
 var cooldown_left: float = 0.0
 var cooldown_total: float = 0.0
-# Time until an INTERVAL passive applies its effects again.
-var _interval_left: float = 0.0
+# Every passive above, with the time until it applies its effects again (INTERVAL only).
+var _passives: Dictionary[PassiveSkillData, float] = {}
 # Time until the next step of mana regeneration.
 var _mana_regen_left: float = MANA_REGEN_INTERVAL
 
@@ -38,10 +40,17 @@ func setup(owner_unit: BaseUnit) -> void:
 		active_skill = data.active_skill.duplicate() as ActiveSkillData
 		_warn_about_effects(active_skill, active_skill.effects)
 	if data.passive_skill:
-		passive_skill = data.passive_skill.duplicate() as PassiveSkillData
-		_warn_about_effects(passive_skill, passive_skill.effects)
-		_interval_left = passive_skill.interval
-		_trigger_passive(PassiveSkillData.Trigger.BATTLE_START)
+		passive_skill = _add_passive(data.passive_skill)
+	for passive in data.get_item_passives():
+		item_passives.append(_add_passive(passive))
+	_trigger_passives(PassiveSkillData.Trigger.BATTLE_START)
+
+# Makes this unit's own copy of a passive and returns it.
+func _add_passive(passive: PassiveSkillData) -> PassiveSkillData:
+	var copy := passive.duplicate() as PassiveSkillData
+	_warn_about_effects(copy, copy.effects)
+	_passives[copy] = copy.interval
+	return copy
 
 # An effect for nobody, or an empty place in the list, is easy to miss in the inspector.
 func _warn_about_effects(skill: SkillData, effects: Array[SkillEffectEntry]) -> void:
@@ -75,11 +84,13 @@ func _physics_process(delta: float) -> void:
 		if stats.mana_regen > 0.0 and stats.mana_points < stats.max_mana_points:
 			stats.mana_points = minf(stats.mana_points + stats.mana_regen * MANA_REGEN_INTERVAL, stats.max_mana_points)
 	
-	if passive_skill and passive_skill.trigger == PassiveSkillData.Trigger.INTERVAL:
-		_interval_left -= delta
-		if _interval_left <= 0.0:
-			_interval_left += passive_skill.interval
-			passive_skill.apply_effects(unit)
+	for passive in _passives:
+		if passive.trigger != PassiveSkillData.Trigger.INTERVAL:
+			continue
+		_passives[passive] -= delta
+		if _passives[passive] <= 0.0:
+			_passives[passive] += passive.interval
+			passive.apply_effects(unit)
 
 # --- Active skill ------------------------------------------------------------
 
@@ -153,12 +164,13 @@ func commit_active_use(targets: Array[BaseUnit]) -> void:
 # --- Passive skill events (called by the unit) -------------------------------
 
 func notify_damage_dealt(victim: BaseUnit, amount: float) -> void:
-	_trigger_passive(PassiveSkillData.Trigger.DAMAGE_DEALT, victim, amount)
+	_trigger_passives(PassiveSkillData.Trigger.DAMAGE_DEALT, victim, amount)
 
 func notify_damage_taken(attacker: BaseUnit, amount: float) -> void:
-	_trigger_passive(PassiveSkillData.Trigger.DAMAGE_TAKEN, attacker, amount)
+	_trigger_passives(PassiveSkillData.Trigger.DAMAGE_TAKEN, attacker, amount)
 
-func _trigger_passive(trigger: PassiveSkillData.Trigger, target: BaseUnit = null,
+func _trigger_passives(trigger: PassiveSkillData.Trigger, target: BaseUnit = null,
 		damage: float = 0.0) -> void:
-	if passive_skill and passive_skill.trigger == trigger:
-		passive_skill.apply_effects(unit, target, damage)
+	for passive in _passives:
+		if passive.trigger == trigger:
+			passive.apply_effects(unit, target, damage)

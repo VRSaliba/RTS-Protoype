@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="PassiveSkillData" format=3]
+
+[ext_resource type="Script" uid="uid://dmu845bi3fbg4" path="res://Scripts/Units/Skills/Base Resource/passive_skill_data.gd" id="0_skill"]
+[ext_resource type="Script" uid="uid://cr78jjmfm21m1" path="res://Scripts/Units/Skills/Base Resource/skill_effect_entry.gd" id="1_entry"]
+[ext_resource type="Resource" path="res://Resources/Units/Skills/Effects/effect_quick_recovery.tres" id="2_effect"]
+
+[sub_resource type="Resource" id="Resource_entry1"]
+script = ExtResource("1_entry")
+effect = ExtResource("2_effect")
+metadata/_custom_type_script = "uid://cr78jjmfm21m1"
+
+[resource]
+script = ExtResource("0_skill")
+effects = Array[ExtResource("1_entry")]([SubResource("Resource_entry1")])
+name = "Quick Recovery"
+description = "The unit's skill cooldown is 10% shorter for the whole battle."
+allowed_weapons = 7
+metadata/_custom_type_script = "uid://dmu845bi3fbg4"

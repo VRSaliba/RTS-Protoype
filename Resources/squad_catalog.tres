@@ -1,0 +1,32 @@
+[gd_resource type="Resource" script_class="SquadCatalog" format=3]
+
+[ext_resource type="Script" path="res://Scripts/base resources/squad_catalog.gd" id="1_catalog"]
+[ext_resource type="Script" uid="uid://ua6b30uhdqnw" path="res://Scripts/base resources/unit_data.gd" id="13_unit_script"]
+[ext_resource type="Script" path="res://Scripts/base resources/item_data.gd" id="14_weapon_script"]
+[ext_resource type="Script" uid="uid://c36qxocnjc4dj" path="res://Scripts/Units/Skills/Base Resource/active_skill_data.gd" id="15_active_script"]
+[ext_resource type="Script" uid="uid://dmu845bi3fbg4" path="res://Scripts/Units/Skills/Base Resource/passive_skill_data.gd" id="16_passive_script"]
+[ext_resource type="Resource" path="res://Resources/Units/K-buto/k-buto_unit_data.tres" id="2_kbuto"]
+[ext_resource type="Resource" path="res://Resources/Units/Y-ite/y-ite_unit_data.tres" id="3_yite"]
+[ext_resource type="Resource" path="res://Resources/Units/A-Geeto/a-geeto_unit_data.tres" id="4_ageeto"]
+[ext_resource type="Resource" path="res://Resources/Weapons/weapon_pincers.tres" id="5_pincers"]
+[ext_resource type="Resource" path="res://Resources/Weapons/weapon_y-ite_machine_gun.tres" id="6_gun"]
+[ext_resource type="Resource" path="res://Resources/Weapons/weapon_horn_tip.tres" id="17_horn_tip"]
+[ext_resource type="Resource" path="res://Resources/Weapons/weapon_proboscis.tres" id="18_proboscis"]
+[ext_resource type="Resource" path="res://Resources/Units/Skills/Actives/active_skill_horn_sweep.tres" id="7_horn"]
+[ext_resource type="Resource" path="res://Resources/Units/Skills/Actives/active_skill_pollen_cloud.tres" id="8_pollen"]
+[ext_resource type="Resource" path="res://Resources/Units/Skills/Actives/active_skill_pincer_crush.tres" id="9_pincer"]
+[ext_resource type="Resource" path="res://Resources/Units/Skills/Passives/passive_hardened_shell.tres" id="10_shell"]
+[ext_resource type="Resource" path="res://Resources/Units/Skills/Passives/passive_scale_dust.tres" id="11_dust"]
+[ext_resource type="Resource" path="res://Resources/Units/Skills/Passives/passive_revving_up.tres" id="12_revving"]
+[ext_resource type="Resource" path="res://Resources/Units/Skills/Actives/active_skill_heavy_strike.tres" id="19_heavy_strike"]
+[ext_resource type="Resource" path="res://Resources/Units/Skills/Passives/passive_sharpened_edge.tres" id="20_sharpened_edge"]
+[ext_resource type="Resource" path="res://Resources/Units/Skills/Passives/passive_quick_recovery.tres" id="21_quick_recovery"]
+[ext_resource type="Resource" path="res://Resources/Weapons/weapon_mortar_cannon.tres" id="22_cannon"]
+[ext_resource type="Resource" path="res://Resources/Weapons/weapon_long_rifle.tres" id="23_rifle"]
+
+[resource]
+script = ExtResource("1_catalog")
+roster = Array[ExtResource("13_unit_script")]([ExtResource("2_kbuto"), ExtResource("3_yite"), ExtResource("4_ageeto")])
+items = Array[ExtResource("14_weapon_script")]([ExtResource("17_horn_tip"), ExtResource("18_proboscis"), ExtResource("5_pincers"), ExtResource("6_gun"), ExtResource("22_cannon"), ExtResource("23_rifle")])
+active_skills = Array[ExtResource("15_active_script")]([ExtResource("7_horn"), ExtResource("8_pollen"), ExtResource("9_pincer"), ExtResource("19_heavy_strike")])
+passive_skills = Array[ExtResource("16_passive_script")]([ExtResource("10_shell"), ExtResource("11_dust"), ExtResource("12_revving"), ExtResource("20_sharpened_edge"), ExtResource("21_quick_recovery")])

@@ -78,6 +78,11 @@ func _update_stats_of(effect: SkillEffect) -> void:
 		for stat: StatEffect.Stat in effect.get_changed_stats():
 			_update_stat(stat)
 
+## A stat's value after its changes: the flat changes are added first, then the percent
+## changes are applied. It never goes below 0.
+static func changed_value(normal: float, flat: float, percent: float) -> float:
+	return maxf((normal + flat) * maxf(1.0 + percent / 100.0, 0.0), 0.0)
+
 # Works the stat out again from its normal value and every effect that changes it, so the
 # order in which effects start and end does not matter.
 func _update_stat(stat: StatEffect.Stat) -> void:
@@ -89,7 +94,7 @@ func _update_stat(stat: StatEffect.Stat) -> void:
 			flat += status.effect.flat_changes.get(stat, 0.0) * status.stacks
 			percent += status.effect.percent_changes.get(stat, 0.0) * status.stacks
 	var normal: Variant = _normal_stats.get(stat_name)
-	var value: float = maxf((normal + flat) * maxf(1.0 + percent / 100.0, 0.0), 0.0)
+	var value: float = changed_value(normal, flat, percent)
 	if stat == StatEffect.Stat.MAX_HEALTH_POINTS:
 		unit.set_max_health(value)
 	elif normal is int:

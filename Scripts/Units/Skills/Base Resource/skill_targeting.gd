@@ -112,31 +112,53 @@ static func units_in_area(skill: ActiveSkillData, caster: BaseUnit, point: Vecto
 			result.append(unit)
 	return result
 
+## Every living unit a shot of `item` (a weapon with an area) hits when it lands at `point`,
+## flying in `direction`: all except the shooter's own team and its allies.
+static func units_in_weapon_area(item: ItemData, shooter: BaseUnit, point: Vector3,
+		direction: Vector2) -> Array[BaseUnit]:
+	var result: Array[BaseUnit] = []
+	for unit in living_units(shooter):
+		if not Diplomacy.is_allied(shooter.team, unit.team) \
+				and _inside_area(unit, point, direction, item.area_shape, item.area_radius,
+						item.area_length, item.area_width, item.area_angle):
+			result.append(unit)
+	return result
+
 # --- Internals ---------------------------------------------------------------
 
 static func _inside_shape(skill: ActiveSkillData, caster: BaseUnit, point: Vector3,
 		direction: Vector2, unit: BaseUnit) -> bool:
+	# Cones and rectangles start at the caster.
+	if skill.area_shape != ActiveSkillData.AreaShape.CIRCLE:
+		point = caster.global_position
+	return _inside_area(unit, point, direction, skill.area_shape, skill.area_radius,
+			skill.area_length, skill.area_width, skill.area_angle)
+
+# Whether the body of `unit` touches an area. A circle has its middle at `origin`; cones and
+# rectangles start there and point in `direction`.
+static func _inside_area(unit: BaseUnit, origin: Vector3, direction: Vector2,
+		shape: ActiveSkillData.AreaShape, area_radius: float, area_length: float,
+		area_width: float, area_angle: float) -> bool:
 	var radius: float = unit.get_body_radius()
-	match skill.area_shape:
+	var offset := _flat(unit.global_position) - _flat(origin)
+	var distance := offset.length()
+	match shape:
 		ActiveSkillData.AreaShape.CIRCLE:
-			return (_flat(unit.global_position) - _flat(point)).length() <= skill.area_radius + radius
+			return distance <= area_radius + radius
 		ActiveSkillData.AreaShape.CONE:
-			var cone_offset := _flat(unit.global_position) - _flat(caster.global_position)
-			var distance := cone_offset.length()
-			if distance > skill.area_length + radius:
+			if distance > area_length + radius:
 				return false
 			if distance <= radius:
 				return true
-			var angle := acos(clampf(direction.dot(cone_offset / distance), -1.0, 1.0))
+			var angle := acos(clampf(direction.dot(offset / distance), -1.0, 1.0))
 			# A unit's size makes it count a little beyond the cone's edge.
 			var slack := asin(clampf(radius / distance, 0.0, 1.0))
-			return angle <= deg_to_rad(skill.area_angle * 0.5) + slack
+			return angle <= deg_to_rad(area_angle * 0.5) + slack
 		ActiveSkillData.AreaShape.RECTANGLE:
-			var rect_offset := _flat(unit.global_position) - _flat(caster.global_position)
-			var forward := rect_offset.dot(direction)
-			var side := absf(rect_offset.dot(Vector2(-direction.y, direction.x)))
-			return forward >= -radius and forward <= skill.area_length + radius \
-					and side <= skill.area_width * 0.5 + radius
+			var forward := offset.dot(direction)
+			var side := absf(offset.dot(Vector2(-direction.y, direction.x)))
+			return forward >= -radius and forward <= area_length + radius \
+					and side <= area_width * 0.5 + radius
 	return false
 
 # Automatic picks for AUTO_CAST: the targets, or the unit in the middle of the area.
@@ -158,26 +180,8 @@ static func _pick_auto_units(skill: ActiveSkillData, caster: BaseUnit, count: in
 			continue
 		candidates.append(unit)
 	
-	var highest_health: bool = skill.auto_target_order == ActiveSkillData.AutoTargetOrder.HIGHEST_HEALTH
-	var by_health: bool = highest_health or skill.auto_target_order == ActiveSkillData.AutoTargetOrder.LOWEST_HEALTH
 	candidates.sort_custom(func(a: BaseUnit, b: BaseUnit) -> bool:
-		# Among allies, the caster's own team comes before the teams allied with it.
-		if (a.team == caster.team) != (b.team == caster.team):
-			return a.team == caster.team
-		if by_health:
-			var health_a := a.get_health_ratio()
-			var health_b := b.get_health_ratio()
-			if health_a != health_b:
-				return health_a > health_b if highest_health else health_a < health_b
-			var points_a := a.base_stats.current_health_points
-			var points_b := b.base_stats.current_health_points
-			if points_a != points_b:
-				return points_a > points_b if highest_health else points_a < points_b
-		var distance_a := caster.edge_distance_to(a)
-		var distance_b := caster.edge_distance_to(b)
-		if skill.auto_target_order == ActiveSkillData.AutoTargetOrder.FURTHEST:
-			return distance_a > distance_b
-		return distance_a < distance_b)
+		return comes_first(caster, a, b, skill.auto_target_order))
 	
 	if skill.auto_target_order == ActiveSkillData.AutoTargetOrder.CURRENT_TARGET and not want_allies \
 			and BaseUnit.is_alive(caster.attack_target):
@@ -188,6 +192,29 @@ static func _pick_auto_units(skill: ActiveSkillData, caster: BaseUnit, count: in
 		candidates.push_front(caster.attack_target)
 	
 	return candidates.slice(0, count)
+
+## Whether `a` is a better pick than `b` for `caster`, in this order. Skills and weapons that
+## pick their own targets both use it. CURRENT_TARGET counts as CLOSEST here.
+static func comes_first(caster: BaseUnit, a: BaseUnit, b: BaseUnit,
+		order: ActiveSkillData.AutoTargetOrder) -> bool:
+	# Among allies, the caster's own team comes before the teams allied with it.
+	if (a.team == caster.team) != (b.team == caster.team):
+		return a.team == caster.team
+	var highest_health: bool = order == ActiveSkillData.AutoTargetOrder.HIGHEST_HEALTH
+	if highest_health or order == ActiveSkillData.AutoTargetOrder.LOWEST_HEALTH:
+		var health_a := a.get_health_ratio()
+		var health_b := b.get_health_ratio()
+		if health_a != health_b:
+			return health_a > health_b if highest_health else health_a < health_b
+		var points_a := a.base_stats.current_health_points
+		var points_b := b.base_stats.current_health_points
+		if points_a != points_b:
+			return points_a > points_b if highest_health else points_a < points_b
+	var distance_a := caster.edge_distance_to(a)
+	var distance_b := caster.edge_distance_to(b)
+	if order == ActiveSkillData.AutoTargetOrder.FURTHEST:
+		return distance_a > distance_b
+	return distance_a < distance_b
 
 ## Every living unit of every team, the caster included.
 static func living_units(caster: BaseUnit) -> Array[BaseUnit]:

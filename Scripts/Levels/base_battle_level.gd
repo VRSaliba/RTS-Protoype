@@ -2,8 +2,21 @@ extends Node3D
 class_name BaseBattleLevel
 
 const BATTLE_UI = preload("uid://tx46vr0ac1ho")
+const PLAYER_UNIT = preload("uid://c7we3vpyp5kdn")
+## The node whose children (Marker3Ds) are the spots where the player's squad starts, one unit
+## each. How many there are is how many units the player can bring. A level without it keeps
+## the player units placed in it.
+const PLAYER_SPAWNS_NODE: String = "Player Spawns"
 
 @onready var camera_origin: CameraControl = $"Camera Position"
+
+## The squad used when the level is played on its own from the editor (F6), without going
+## through Squad Setup.
+@export var test_squad: Array[UnitData] = []
+
+## The units the player brings, in the order of the spawn points. GameManager sets it from
+## Squad Setup before the level is added. When it is empty, Test Squad is used.
+var squad: Array[UnitData] = []
 
 ## Units of the Player team: the only ones the human can control.
 var player_units_array: UnitArray = UnitArray.new([], 0)
@@ -57,7 +70,8 @@ func _ready() -> void:
 	Diplomacy.reset()
 	Diplomacy.threat_detection_enabled = threat_detection_enabled
 	PlayerUnit.auto_mode = false
-	
+	_spawn_squad()
+
 	battle_ui = BATTLE_UI.instantiate()
 	add_child(battle_ui)
 	
@@ -88,6 +102,27 @@ func _ready() -> void:
 		unpause_game()
 	else:
 		pause_game()
+
+## How many units the player can bring: the number of spawn points. It also works before the
+## level is added to the scene tree, so Squad Setup can ask it.
+func get_squad_size() -> int:
+	var spawns := get_node_or_null(PLAYER_SPAWNS_NODE)
+	return spawns.get_child_count() if spawns else 0
+
+# Puts one player unit on each spawn point, until the squad runs out.
+func _spawn_squad() -> void:
+	var spawns := get_node_or_null(PLAYER_SPAWNS_NODE)
+	if spawns == null:
+		return
+	var units := squad if not squad.is_empty() else test_squad
+	for i in mini(units.size(), spawns.get_child_count()):
+		var spawn: Node3D = spawns.get_child(i)
+		var unit: PlayerUnit = PLAYER_UNIT.instantiate()
+		unit.unit_data = units[i]
+		unit.team = Teams.Id.PLAYER
+		unit.name = units[i].display_name
+		unit.transform = global_transform.affine_inverse() * spawn.global_transform
+		add_child(unit)
 
 func _process(delta: float) -> void:
 	if _aiming_skill:

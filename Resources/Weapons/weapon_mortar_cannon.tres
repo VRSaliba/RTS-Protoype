@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" uid="uid://db1candpfydib" path="res://Scripts/base resources/item_data.gd" id="1_data"]
+[ext_resource type="PackedScene" path="res://Scenes/Imported 3D Models/Weapons/mortar_cannon.tscn" id="2_scene"]
+[ext_resource type="Script" uid="uid://cihy1wotmmw2j" path="res://Scripts/Units/Skills/Effects/stat_effect.gd" id="3_effect_script"]
+[ext_resource type="Resource" path="res://Resources/Weapons/Effects/effect_weapon_mortar_cannon.tres" id="4_effect"]
+[ext_resource type="PackedScene" path="res://Scenes/Weapon Shots/mortar_shell.tscn" id="5_shell"]
+[ext_resource type="PackedScene" path="res://Scenes/Skill Visuals/shell_explosion_visual.tscn" id="6_explosion"]
+
+[resource]
+script = ExtResource("1_data")
+name = "Mortar Cannon"
+description = "A heavy cannon that lobs shells far away. A shell lands where its target stood and hurts everyone there who is not on your side, neutral units included. Units that keep moving can avoid it."
+slot = 2
+scene = ExtResource("2_scene")
+min_range = 5.0
+max_range = 14.0
+cooldown = 4.0
+shot = 1
+shot_speed = 12.0
+shell_scene = ExtResource("5_shell")
+area_of_effect = true
+impact_visual = ExtResource("6_explosion")
+stat_effects = Array[ExtResource("3_effect_script")]([ExtResource("4_effect")])

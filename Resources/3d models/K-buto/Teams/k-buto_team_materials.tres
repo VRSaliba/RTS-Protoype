@@ -269,9 +269,33 @@ albedo_texture = ExtResource("20_fixgh")
 roughness = 0.5
 metadata/_gltf_primary_texture_coord = 0
 
+[sub_resource type="StandardMaterial3D" id="player_weapon_trim"]
+resource_name = "Weapon_trim"
+albedo_color = Color(0.7, 0.15, 0.1, 1)
+roughness = 0.5
+
+[sub_resource type="StandardMaterial3D" id="ally_weapon_trim"]
+resource_name = "Weapon_trim"
+albedo_color = Color(0.55, 0.8, 0.95, 1)
+roughness = 0.5
+
+[sub_resource type="StandardMaterial3D" id="neutral_weapon_trim"]
+resource_name = "Weapon_trim"
+albedo_color = Color(0.72, 0.72, 0.7, 1)
+roughness = 0.5
+
+[sub_resource type="StandardMaterial3D" id="enemy_weapon_trim"]
+resource_name = "Weapon_trim"
+albedo_color = Color(0.48, 0.18, 0.66, 1)
+roughness = 0.5
+
 [resource]
 script = ExtResource("28_t0xhw")
+player = Dictionary[String, Material]({
+"Weapon_trim": SubResource("player_weapon_trim")
+})
 ally = Dictionary[String, Material]({
+"Weapon_trim": SubResource("ally_weapon_trim"),
 "Material.003": SubResource("StandardMaterial3D_1etv8"),
 "Material.007": SubResource("StandardMaterial3D_5o6kb"),
 "Material.008": SubResource("StandardMaterial3D_fkeda"),
@@ -284,6 +308,7 @@ ally = Dictionary[String, Material]({
 "Material.026": SubResource("StandardMaterial3D_qeemh")
 })
 neutral = Dictionary[String, Material]({
+"Weapon_trim": SubResource("neutral_weapon_trim"),
 "Material.003": SubResource("StandardMaterial3D_h5w3a"),
 "Material.007": SubResource("StandardMaterial3D_yrh18"),
 "Material.008": SubResource("StandardMaterial3D_08ea1"),
@@ -296,6 +321,7 @@ neutral = Dictionary[String, Material]({
 "Material.026": SubResource("StandardMaterial3D_525l7")
 })
 enemy = Dictionary[String, Material]({
+"Weapon_trim": SubResource("enemy_weapon_trim"),
 "Material.003": SubResource("StandardMaterial3D_ttpbw"),
 "Material.007": SubResource("StandardMaterial3D_dfbf5"),
 "Material.008": SubResource("StandardMaterial3D_ls1p1"),

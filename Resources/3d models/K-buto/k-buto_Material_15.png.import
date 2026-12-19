@@ -2,24 +2,23 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://b0oaixaaadvpj"
-path.s3tc="res://.godot/imported/k-buto_Material Color.png-c6c08b035a8c40d6b30d99f12ab41f23.s3tc.ctex"
+uid="uid://dvwvsce0e4ghd"
+path="res://.godot/imported/k-buto_Material_15.png-ab8be969850dc148b5060aa6076daf49.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
-"vram_texture": true
+"vram_texture": false
 }
 generator_parameters={
-"md5": "535163c92ee308d5cd97658e433a7416"
+"md5": "4051c9ce6be81661087b23062260428d"
 }
 
 [deps]
 
-source_file="res://Resources/3d models/K-buto/k-buto_Material Color.png"
-dest_files=["res://.godot/imported/k-buto_Material Color.png-c6c08b035a8c40d6b30d99f12ab41f23.s3tc.ctex"]
+source_file="res://Resources/3d models/K-buto/k-buto_Material_15.png"
+dest_files=["res://.godot/imported/k-buto_Material_15.png-ab8be969850dc148b5060aa6076daf49.ctex"]
 
 [params]
 
-compress/mode=2
+compress/mode=0
 compress/high_quality=false
 compress/high_quality_mode=0
 compress/lossy_quality=0.7
@@ -44,4 +43,4 @@ process/normal_map_invert_y=false
 process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
 process/size_limit=0
-detect_3d/compress_to=0
+detect_3d/compress_to=1

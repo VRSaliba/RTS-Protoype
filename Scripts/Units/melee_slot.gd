@@ -2,7 +2,7 @@ class_name MeleeSlot
 extends RefCounted
 ## The spot around its target that one melee unit attacks from. Every attacker takes a
 ## spot of its own, so they surround the target instead of all walking to its middle.
-## BaseUnit creates one for itself. Ranged units do not use it.
+## BaseUnit creates one for itself. Only units whose main weapon is melee use it.
 ##
 ## There is no list of taken spots: each unit remembers its own, and the others look at
 ## the units that attack the same target. A spot is free again as soon as its unit dies
@@ -90,7 +90,7 @@ func update(target: BaseUnit, delta: float) -> void:
 	if target != _target:
 		release()
 		_target = target
-	var in_range := _unit.edge_distance_to(target) <= _unit.base_stats.attack_range_margin
+	var in_range := _unit.edge_distance_to(target) <= _unit.main_weapon.item.max_range
 	if reached and in_range:
 		return
 	if reached:
@@ -166,7 +166,7 @@ func _find_spot() -> Vector3:
 	_look_around()
 	var ground := _unit.get_ground_below(_target.global_position)
 	var distance := _unit.get_body_radius() + _target.get_body_radius() \
-			+ _unit.base_stats.attack_range_margin * RANGE_PART
+			+ _unit.main_weapon.item.max_range * RANGE_PART
 	var best := Vector3.INF
 	var shortest := INF
 	_has_room = false
@@ -257,7 +257,7 @@ func _is_next_to(from: Vector3, to: Vector3) -> bool:
 
 # Just outside the attackers that stand as far from the target as they can.
 func _circle_radius() -> float:
-	return _target.get_body_radius() + _unit.base_stats.attack_range_margin \
+	return _target.get_body_radius() + _unit.main_weapon.item.max_range \
 			+ _unit.get_body_radius() * 3.0 + _unit.detour_gap
 
 func _point_on_circle(angle: float) -> Vector3:
@@ -281,7 +281,7 @@ func _is_free(spot: Vector3) -> bool:
 			continue
 		var other_position := other.global_position
 		if other.current_state == BaseUnit.UnitState.ATTACKING and other.attack_target == _target \
-				and not other.base_stats.is_ranged:
+				and other.fights_in_melee():
 			if not other.melee_slot.taken:
 				continue  # it is still waiting for a spot itself
 			other_position = other.melee_slot.get_position()

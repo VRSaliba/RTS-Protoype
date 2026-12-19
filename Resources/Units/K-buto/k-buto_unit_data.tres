@@ -6,6 +6,11 @@
 [ext_resource type="PackedScene" uid="uid://qsxyj0k816w5" path="res://Scenes/Imported 3D Models/k-buto.tscn" id="3_otk63"]
 [ext_resource type="Script" uid="uid://ua6b30uhdqnw" path="res://Scripts/base resources/unit_data.gd" id="4_2xf7d"]
 [ext_resource type="Resource" path="res://Resources/Units/Skills/Passives/passive_hardened_shell.tres" id="5_vrvo8"]
+[ext_resource type="Resource" path="res://Resources/Weapons/weapon_horn_tip.tres" id="6_weapon"]
+[ext_resource type="Resource" path="res://Resources/Weapons/weapon_y-ite_machine_gun.tres" id="7_gun"]
+[ext_resource type="Script" uid="uid://db1candpfydib" path="res://Scripts/base resources/item_data.gd" id="8_weapon_script"]
+[ext_resource type="Resource" path="res://Resources/Weapons/weapon_mortar_cannon.tres" id="20_cannon"]
+[ext_resource type="Resource" path="res://Resources/Weapons/weapon_long_rifle.tres" id="21_rifle"]
 
 [resource]
 script = ExtResource("4_2xf7d")
@@ -13,6 +18,10 @@ display_name = "K-buto"
 icon = ExtResource("2_o8res")
 model_scene = ExtResource("3_otk63")
 base_stats = ExtResource("1_gspmx")
+role = 0
+movement = 0
 active_skill = ExtResource("1_px7mu")
 passive_skill = ExtResource("5_vrvo8")
+melee_item = ExtResource("6_weapon")
+item_choices = Array[ExtResource("8_weapon_script")]([ExtResource("6_weapon"), ExtResource("7_gun"), ExtResource("20_cannon"), ExtResource("21_rifle")])
 metadata/_custom_type_script = "uid://ua6b30uhdqnw"

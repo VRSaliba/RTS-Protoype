@@ -3,7 +3,6 @@ class_name BaseUnit
 
 @onready var nav_agent: NavigationAgent3D = $NavigationAgent3D
 @onready var selected_mesh: MeshInstance3D = $"Selected Mesh"
-@onready var attack_cooldown_timer: Timer = $"Attack Cooldown Timer"
 @onready var health_bar: Sprite3D = $"Health Bar"
 @onready var collision_shape: CollisionShape3D = $CollisionShape3D
 @onready var model_holder: Node3D = $"Model Holder"
@@ -59,6 +58,10 @@ class_name BaseUnit
 ## between the edges of both bodies. Leave enough room for others to walk
 ## past the attackers.
 @export var melee_wait_distance: float = 4.0
+
+## A unit whose target is too close for its main weapon walks away until it is this much
+## further than the weapon's minimum range, in meters, so it does not have to move again at once.
+@export var back_away_extra: float = 0.5
 
 ## How often a unit that acts by itself looks for something to attack while it is idle, in
 ## seconds.
@@ -145,12 +148,28 @@ var _dodge_direction: Vector3 = Vector3.ZERO
 
 # --- Attacking ---------------------------------------------------------------
 var attack_target: BaseUnit
-# True between starting an attack and its hit landing (the last one, for ranged units).
+# The weapons the unit carries (made in _ready()), and the one it positions itself for. Null
+# without any weapon: the unit does not attack then.
+var weapons: Array[UnitWeapon] = []
+var main_weapon: UnitWeapon
+# The weapon of the last attack that plays an animation, and who it is for.
+var _swing_weapon: UnitWeapon
+var _swing_target: BaseUnit
+# True between starting that animation and the moment the attack lands.
 var attack_hit_pending: bool = false
-# True once the first hit of the current attack has landed.
-var _attack_connected: bool = false
-# True while the half-speed attack slowdown is applied.
-var attack_slowdown_active: bool = false
+# False after an attack with a melee weapon that is not the main one, until the unit is back in
+# range for its main weapon. Otherwise it would stay and keep using the melee weapon.
+var _may_side_swing: bool = true
+# True while the unit walks away from a target that is too close for its main weapon.
+var _backing_away: bool = false
+# Where it walks to (Vector3.INF = there is nowhere to go), and the time until it looks again.
+var _back_away_point: Vector3 = Vector3.INF
+var _back_away_timer: float = 0.0
+const BACK_AWAY_INTERVAL: float = 0.25
+# How much further than needed it aims, in meters, so it does not slow down on the way, and
+# the directions it tries, in degrees from straight away.
+const BACK_AWAY_AHEAD: float = 1.5
+const BACK_AWAY_ANGLES: Array[float] = [0.0, 30.0, -30.0, 60.0, -60.0, 90.0, -90.0]
 # Time until a unit that acts by itself looks for a target again.
 var _scan_timer: float = 0.0
 # Counts swings so a cancelled swing's fallback timer can't affect a later one.
@@ -200,7 +219,6 @@ func _ready() -> void:
 	# Movement avoids other units: the avoidance result comes back through this signal.
 	nav_agent.avoidance_enabled = avoid_other_units
 	nav_agent.velocity_computed.connect(_on_avoidance_velocity_computed)
-	attack_cooldown_timer.timeout.connect(on_attack_cooldown_timer_timeout)
 	damage_taken.connect(check_unit_dead)
 	Diplomacy.relations_changed.connect(_on_relations_changed)
 	
@@ -216,7 +234,18 @@ func _ready() -> void:
 	statuses.name = "StatusComponent"
 	add_child(statuses)
 	statuses.setup(self)
-	
+	# The stat changes of the unit's items last the whole battle.
+	for item in unit_data.get_items():
+		for effect in item.stat_effects:
+			if effect != null:
+				statuses.add(effect, 0.0)
+
+	for slot in unit_data.get_weapon_slots():
+		var weapon := UnitWeapon.new(self, unit_data.get_item(slot), unit_data.get_weapon_targeting(slot))
+		weapons.append(weapon)
+		if slot == unit_data.get_main_weapon_slot():
+			main_weapon = weapon
+
 	# Skills. This runs before the health bar below is set up, so a passive that
 	# changes the unit's stats (more health, for example) is already counted.
 	skills = SkillComponent.new()
@@ -226,6 +255,8 @@ func _ready() -> void:
 	
 	if unit_data.model_scene:
 		set_model(unit_data.model_scene)
+		if current_model:
+			current_model.equip_items(unit_data)
 	else:
 		_adopt_existing_model()
 	
@@ -250,6 +281,7 @@ func _physics_process(delta: float) -> void:
 	_moved_this_frame = false
 	_update_target_scan(delta)
 	_update_auto_cast(delta)
+	_update_weapons(delta)
 	# A unit being pushed (see push_along_ground) does nothing else until the push ends.
 	if not _update_push(delta):
 		match current_state:
@@ -310,8 +342,11 @@ func set_attack_target(new_attack_target: BaseUnit) -> void:
 	# Never attack a unit this team is allied with (this includes its own team).
 	if Diplomacy.is_allied(team, new_attack_target.team):
 		return
+	# Without a weapon the unit cannot attack.
+	if main_weapon == null:
+		return
 	# A swing meant for another target must not land on this one.
-	if attack_hit_pending and new_attack_target != attack_target:
+	if is_attack_landing() and new_attack_target != attack_target:
 		_interrupt_swing()
 	if new_attack_target != attack_target:
 		melee_slot.release()
@@ -380,21 +415,36 @@ func state_attacking() -> void:
 		return
 	if paused:
 		return
-	var in_range := _walk_into_attack_range()
-	if in_range:
+	var in_range: bool
+	if _is_side_swinging():
+		# Hitting somebody with a melee weapon that is not the main one: stand and face them.
+		in_range = main_weapon.is_in_range(attack_target)
+		if is_alive(_swing_target):
+			_steer_to(_swing_target.position, _swing_target, _swing_weapon.item.max_range)
+	else:
+		in_range = _walk_into_attack_range()
+	if in_range or _is_side_swinging():
 		velocity = Vector3.ZERO
 	_move_with_avoidance()
-	if in_range and attack_cooldown_timer.is_stopped() and current_action != &"hurt" and not attack_hit_pending:
-		attack()
+	if in_range and _can_attack_with(main_weapon):
+		attack(main_weapon, attack_target)
+	var is_cornered := _backing_away and _back_away_point == Vector3.INF
+	if in_range or is_cornered:
+		_may_side_swing = true
+	for weapon in weapons:
+		if weapon != main_weapon and weapon.is_melee() and _may_side_swing and _can_attack_with(weapon):
+			var target := weapon.find_target()
+			if target:
+				_may_side_swing = false
+				attack(weapon, target)
 
-# Sets `velocity` to walk to where the unit can attack its target from. True once it is there.
+# Sets `velocity` to walk to where the main weapon can attack the target from. True once the
+# unit is there.
 func _walk_into_attack_range() -> bool:
-	var margin := base_stats.attack_range_margin
-	if base_stats.is_ranged:
-		_steer_to(attack_target.position, attack_target, margin)
-		return edge_distance_to(attack_target) <= margin \
-				or (nav_agent.is_navigation_finished() and not _detour.active)
+	if not main_weapon.is_melee():
+		return _walk_into_firing_range()
 	
+	var margin := main_weapon.item.max_range
 	melee_slot.update(attack_target, get_physics_process_delta_time())
 	if melee_slot.reached:
 		_steer_to(attack_target.position, attack_target, margin)
@@ -413,6 +463,79 @@ func _walk_into_attack_range() -> bool:
 	if edge_distance_to(attack_target) <= melee_wait_distance:
 		velocity = Vector3.ZERO
 	return false
+
+# The same for guns and artillery: closer when the target is too far away, further when it is
+# too close.
+func _walk_into_firing_range() -> bool:
+	var weapon := main_weapon.item
+	var distance := edge_distance_to(attack_target)
+	var far_enough := minf(weapon.min_range + back_away_extra, (weapon.min_range + weapon.max_range) / 2.0)
+	if distance < weapon.min_range:
+		_backing_away = true
+	elif distance >= far_enough:
+		_backing_away = false
+	if not _backing_away:
+		_back_away_timer = 0.0
+	elif _walk_away_from(attack_target, far_enough):
+		return false
+	_steer_to(attack_target.position, attack_target, weapon.max_range)
+	if distance > weapon.max_range:
+		# The end of the path, still out of range: the target cannot be reached.
+		if nav_agent.is_navigation_finished() and not _detour.active:
+			velocity = Vector3.ZERO
+		return false
+	# With nowhere to go, the unit waits and faces a target that is too close.
+	velocity = Vector3.ZERO
+	return distance >= weapon.min_range
+
+# Sets `velocity` to walk away from `target`, to about `distance` from it. False when there is
+# nowhere to go.
+func _walk_away_from(target: BaseUnit, distance: float) -> bool:
+	_back_away_timer -= get_physics_process_delta_time()
+	if _back_away_timer <= 0.0:
+		_back_away_timer = BACK_AWAY_INTERVAL
+		_back_away_point = _find_point_away_from(target, distance)
+	if _back_away_point == Vector3.INF:
+		return false
+	_steer_to(_back_away_point, null, 0.0, move_stop_distance)
+	return true
+
+# The first place away from `target` the unit can walk straight to, or Vector3.INF.
+func _find_point_away_from(target: BaseUnit, distance: float) -> Vector3:
+	var away := global_position - target.global_position
+	away.y = 0.0
+	if away.length() < 0.01:
+		away = -global_transform.basis.z
+	var step := away.normalized() * (distance - edge_distance_to(target) + BACK_AWAY_AHEAD)
+	for angle in BACK_AWAY_ANGLES:
+		var wanted := global_position + step.rotated(Vector3.UP, deg_to_rad(angle))
+		var point := get_ground_below(wanted)
+		if Vector2(point.x - wanted.x, point.z - wanted.z).length() > 0.1 or not is_way_free(point):
+			continue
+		var route := get_route_to(point)
+		var length := 0.0
+		for i in range(1, route.size()):
+			length += route[i - 1].distance_to(route[i])
+		# A longer route goes around a wall or a ledge, maybe past the target.
+		if length <= step.length() * 1.5:
+			return point
+	return Vector3.INF
+
+## Whether the unit fights right next to its target, on a spot of its own (see MeleeSlot).
+func fights_in_melee() -> bool:
+	return main_weapon != null and main_weapon.is_melee()
+
+# Counts the time of every weapon. Guns and artillery that are not the main weapon also fire
+# by themselves here, whatever the unit is doing and without turning it.
+func _update_weapons(delta: float) -> void:
+	if paused or current_state == UnitState.DEAD:
+		return
+	for weapon in weapons:
+		weapon.update(delta)
+		if weapon != main_weapon and not weapon.is_melee() and weapon.is_ready():
+			var target := weapon.find_target()
+			if target:
+				weapon.land_attack(target)
 
 ## Whether this unit decides by itself who to attack and when to use its skill. AI units
 ## always do, player units while Auto is on.
@@ -706,7 +829,7 @@ func _update_auto_cast(delta: float) -> void:
 	if paused or not _casts_by_itself():
 		return
 	_auto_cast_timer -= delta
-	if _auto_cast_timer > 0.0 or attack_hit_pending or current_action == &"hurt" \
+	if _auto_cast_timer > 0.0 or is_attack_landing() or current_action == &"hurt" \
 			or not current_state in [UnitState.IDLE, UnitState.ATTACKING]:
 		return
 	_auto_cast_timer = AUTO_CAST_INTERVAL
@@ -788,19 +911,13 @@ func _apply_skill_effect() -> void:
 func _show_skill_visual(skill: ActiveSkillData, point: Vector3) -> void:
 	if skill.visual == null:
 		return
-	var visual := skill.visual.instantiate() as SkillVisual
-	if visual == null:
-		push_warning("The Visual of skill '%s' needs the SkillVisual script on its root." % skill.name)
-		return
-	# Added to the level, so it stays where the skill landed even if this unit moves or dies.
-	get_parent().add_child(visual)
-	visual.global_position = point
 	var radius: float = get_body_radius()
 	if skill.is_area() and skill.area_shape == ActiveSkillData.AreaShape.CIRCLE:
 		radius = skill.area_radius
 	elif is_alive(skill_target):
 		radius = skill_target.get_body_radius()
-	visual.play(radius)
+	# Added to the level, so it stays where the skill landed even if this unit moves or dies.
+	SkillVisual.spawn(skill.visual, get_parent(), point, radius)
 
 # The skill is over once its effect has happened AND its animation has ended.
 func _try_finish_skill() -> void:
@@ -890,18 +1007,24 @@ func remove_skill_highlight() -> void:
 func _refresh_selected_visual() -> void:
 	selected_mesh.visible = selected or _skill_highlight_count > 0
 
-func attack() -> void:
-	_begin_attack_slowdown()
+## Attacks `target` with `weapon`. The attack lands when the animation says so.
+func attack(weapon: UnitWeapon, target: BaseUnit) -> void:
+	var state := weapon.get_animation_state()
+	if not weapon.is_melee() and (animator == null or not animator.has_state(state)):
+		# The model has no animation for this gun: it just fires.
+		weapon.land_attack(target)
+		return
 	swing_serial += 1
 	var my_swing := swing_serial
 	var anim_speed := get_attack_speed()
-	_play_action(&"attack", anim_speed)
+	_swing_weapon = weapon
+	_swing_target = target
+	_play_action(state, anim_speed)
 	attack_hit_pending = true
-	_attack_connected = false
 	
-	# Preferred: the attack animation fires a "hit" event at the moment of contact (the
-	# first shot, for ranged units). The cooldown starts then (see _apply_attack_hit).
-	if animator and animator.has_event(&"attack", "hit"):
+	# Preferred: the attack animation fires a "hit" event at the moment of contact, or of the
+	# first shot.
+	if animator and animator.has_event(state, "hit"):
 		return
 	
 	# Fallback for models without a hit event: wait a fixed delay.
@@ -910,38 +1033,56 @@ func attack() -> void:
 		return
 	if my_swing != swing_serial or not attack_hit_pending:
 		return  # this swing was cancelled
-	_apply_attack_hit()
+	_land_swing()
 
-# The swing was cut short before it connected: no hit, no cooldown. The unit
-# gets its normal speed back and can attack again once it recovers.
-# A ranged attack that is already landing only loses the hits that are left.
+# Whether `weapon` can start an attack right now. Attacks with an animation wait for the one
+# that is playing, because the body can only do one at a time.
+func _can_attack_with(weapon: UnitWeapon) -> bool:
+	if not weapon.is_ready() or current_action == &"hurt" or attack_hit_pending:
+		return false
+	return not (_is_attack_animation(current_action) and _swing_weapon != weapon)
+
+# Whether an attack animation of a melee weapon that is not the main one is playing.
+func _is_side_swinging() -> bool:
+	return _swing_weapon != null and _swing_weapon != main_weapon \
+			and (attack_hit_pending or _is_attack_animation(current_action))
+
+static func _is_attack_animation(state: StringName) -> bool:
+	return UnitWeapon.ANIMATION_STATES.values().has(state)
+
+## Whether an attack has started and not landed completely. Other guns firing by themselves
+## do not count.
+func is_attack_landing() -> bool:
+	return attack_hit_pending or (main_weapon != null and main_weapon.is_landing())
+
+# The attack was cut short. Before it connected there is no hit and no cooldown, so the unit
+# can attack again once it recovers. After that it only loses the hits that are left.
 func _cancel_pending_attack() -> void:
 	attack_hit_pending = false
-	if not _attack_connected:
-		_end_attack_slowdown()
+	if main_weapon:
+		main_weapon.cancel()
 
-# Cancels a swing that has not fully landed yet and stops its animation, so the unit
+# Cancels an attack that has not fully landed yet and stops its animation, so the unit
 # can do something else at once.
 func _interrupt_swing() -> void:
 	_cancel_pending_attack()
 	action_playing = false
 	current_action = &""
 
-## How fast the unit moves right now: the stat movement_speed, or half of it from the
-## start of a swing until its cooldown ends.
+## How fast the unit moves right now: the stat movement_speed, or half of it from the start
+## of an attack with the main weapon until its cooldown ends.
 func get_movement_speed() -> float:
-	return base_stats.movement_speed * (0.5 if attack_slowdown_active else 1.0)
+	return base_stats.movement_speed * (0.5 if _is_slowed_by_attack() else 1.0)
 
-func _begin_attack_slowdown() -> void:
-	attack_slowdown_active = true
-
-func _end_attack_slowdown() -> void:
-	attack_slowdown_active = false
+func _is_slowed_by_attack() -> bool:
+	if main_weapon == null:
+		return false
+	return main_weapon.cooldown_left > 0.0 or (attack_hit_pending and _swing_weapon == main_weapon)
 
 func _on_animator_event(event: String) -> void:
-	if event == "hit" and attack_hit_pending and not _attack_connected:
+	if event == "hit" and attack_hit_pending:
 		if current_state != UnitState.DEAD:
-			_apply_attack_hit()
+			_land_swing()
 	elif event == SKILL_CAST_EVENT and _skill_casting and not _skill_effect_done:
 		_apply_skill_effect()
 
@@ -949,56 +1090,28 @@ func _on_animator_event(event: String) -> void:
 func get_body_radius() -> float:
 	return current_model.radius if current_model else 0.4
 
-# Lands the attack: a single hit, or a quick series of them for ranged units.
-func _apply_attack_hit() -> void:
-	var hits := base_stats.ranged_hits if base_stats.is_ranged else 1
-	var interval := base_stats.ranged_hit_interval / get_attack_speed()
-	var my_swing := swing_serial
-	_attack_connected = true
-	# The cooldown counts from the last hit.
-	attack_cooldown_timer.start(get_attack_cooldown() + interval * (hits - 1))
-	for i in hits:
-		if i > 0:
-			await wait_battle_time(interval)
-			if not is_inside_tree() or current_state == UnitState.DEAD:
-				return
-			if my_swing != swing_serial or not attack_hit_pending:
-				return  # the rest of this attack was cancelled
-		attack_hit_pending = i < hits - 1
-		if is_alive(attack_target):
-			if gun_effects:
-				gun_effects.shoot(attack_target.global_position)
-			hit_unit(attack_target, base_stats.physical_attack / float(hits),
-					UnitBaseStats.DamageType.PHYSICAL)
-		if not is_alive(attack_target):
-			break
+# The moment an attack animation connects.
+func _land_swing() -> void:
 	attack_hit_pending = false
-	# The target is gone, either before a hit or because of it.
-	if not is_alive(attack_target):
-		attack_closest_target()
+	_swing_weapon.land_attack(_swing_target)
 
-## Playback speed of the attack animation (stat attack_speed).
+## Playback speed of attack animations (stat attack_speed).
 ## The "hit" event and the fallback delay both scale with it automatically.
 func get_attack_speed() -> float:
 	return maxf(base_stats.attack_speed, 0.1)
 
-## Seconds between a hit connecting and the unit being able to attack again
-## (stat attack_cooldown).
-func get_attack_cooldown() -> float:
-	return maxf(base_stats.attack_cooldown, 0.01)
-
-## Damages `victim` with an attack value of `amount`, which can be a critical hit. The
-## victim's defense of type `defense_type` reduces it (see take_damage). Normal attacks and
-## skills should both use this, because it also reports the aggression (which can make a
-## neutral team turn hostile) and lets passives react. `is_direct` is false for damage dealt
-## by a passive: it triggers no other passives and does not make the victim flinch.
-func hit_unit(victim: BaseUnit, amount: float, defense_type: UnitBaseStats.DamageType,
-		is_direct: bool = true) -> void:
+## Damages `victim` with an attack value of `amount`, which can be a critical hit.
+## `physical_part` of it (0 to 1) is physical and the rest magic, each reduced by the victim's
+## defense against it. Normal attacks and skills should both use this, because it also reports
+## the aggression (which can make a neutral team turn hostile) and lets passives react.
+## `is_direct` is false for damage dealt by a passive: it triggers no other passives and does
+## not make the victim flinch.
+func hit_unit(victim: BaseUnit, amount: float, physical_part: float, is_direct: bool = true) -> void:
 	if not is_alive(victim):
 		return
 	if randf() * 100.0 < base_stats.crit_chance:
 		amount *= 1.0 + base_stats.crit_damage / 100.0
-	var damage := victim.take_damage(amount, defense_type, self, is_direct)
+	var damage := victim.take_damage(amount, physical_part, self, is_direct)
 	# Only a hit that connected counts as aggression.
 	Diplomacy.report_attack(team, victim.team)
 	if skills and is_direct:
@@ -1023,23 +1136,21 @@ func set_max_health(value: float) -> void:
 	health_bar.progress_bar.max_value = base_stats.max_health_points
 	health_bar.progress_bar.value = base_stats.current_health_points
 
-## Takes damage, reduced by the defense of type `defense_type`, and returns how much it
-## really was. `is_direct` is false for damage over time and damage from passives: the unit does not flinch, what it
-## is doing is not interrupted, and its own passive does not react.
-func take_damage(incoming_attack_stat: float, defense_type: UnitBaseStats.DamageType,
+## Takes damage, reduced by the unit's defenses (see hit_unit for `physical_part`), and
+## returns how much it really was. `is_direct` is false for damage over time and damage from
+## passives: the unit does not flinch, what it is doing is not interrupted, and its own
+## passives do not react.
+func take_damage(amount: float, physical_part: float,
 		attacker: BaseUnit = null, is_direct: bool = true) -> float:
 	if current_state == UnitState.DEAD:
 		return 0.0
-	# Every point of defense counts for less than the one before: 0 takes full
-	# damage, 100 takes half, 300 a quarter. Damage is never negative.
-	var defense := maxf(base_stats.get_defense(defense_type), 0.0)
-	var damage_taken_amount := maxf(incoming_attack_stat * 100.0 / (defense + 100.0), 0.0)
+	var damage_taken_amount := base_stats.reduce_damage(amount, physical_part)
 	base_stats.current_health_points -= damage_taken_amount
 	health_bar.progress_bar.value = base_stats.current_health_points
 	if base_stats.current_health_points > 0 and is_direct:
 		var can_flinch := _count_towards_flinch(damage_taken_amount) \
 				and animator != null and animator.has_state(&"hurt")
-		var mid_swing := current_action == &"attack"
+		var mid_swing := _is_attack_animation(current_action)
 		# A skill being cast is either cancelled by the hit or, if it cannot be
 		# interrupted, finishes without the unit flinching.
 		if _skill_casting:
@@ -1048,8 +1159,7 @@ func take_damage(incoming_attack_stat: float, defense_type: UnitBaseStats.Damage
 			else:
 				can_flinch = false
 		if can_flinch and (hurt_interrupts_attack or not mid_swing):
-			if attack_hit_pending:
-				_cancel_pending_attack()
+			_cancel_pending_attack()
 			_play_action(&"hurt")
 	if skills and is_direct:
 		skills.notify_damage_taken(attacker, damage_taken_amount)
@@ -1099,9 +1209,6 @@ func free_after_death() -> void:
 			return
 	await wait_battle_time(corpse_linger_time)
 	queue_free()
-
-func on_attack_cooldown_timer_timeout() -> void:
-	_end_attack_slowdown()
 
 ## Attacks the closest unit this team is hostile to (within aggro_radius, if it is
 ## above 0). With none available, the unit drops its target and goes idle.
@@ -1155,7 +1262,6 @@ func _on_relations_changed() -> void:
 func pause() -> void:
 	paused = true
 	velocity = Vector3.ZERO
-	attack_cooldown_timer.paused = true
 	if animator:
 		animator.set_paused(true)
 	if gun_effects:
@@ -1163,7 +1269,6 @@ func pause() -> void:
 
 func resume() -> void:
 	paused = false
-	attack_cooldown_timer.paused = false
 	if animator:
 		animator.set_paused(false)
 	if gun_effects:
@@ -1290,8 +1395,7 @@ func _on_action_finished(state: StringName) -> void:
 		_skill_anim_done = true
 		_try_finish_skill()
 	current_action = &""
-	if state == &"attack" and attack_hit_pending and not _attack_connected \
-			and animator and animator.has_event(&"attack", "hit"):
+	if _is_attack_animation(state) and attack_hit_pending and animator and animator.has_event(state, "hit"):
 		_cancel_pending_attack()  # swing ended without ever firing "hit"
 	if state == &"death":
 		death_animation_finished.emit()

@@ -5,12 +5,21 @@
 [ext_resource type="Resource" path="res://Resources/Units/A-Geeto/a-geeto_base_stats.tres" id="3_stats"]
 [ext_resource type="Resource" path="res://Resources/Units/Skills/Actives/active_skill_pincer_crush.tres" id="4_active"]
 [ext_resource type="Resource" path="res://Resources/Units/Skills/Passives/passive_revving_up.tres" id="5_passive"]
+[ext_resource type="Resource" path="res://Resources/Weapons/weapon_pincers.tres" id="6_weapon"]
+[ext_resource type="Resource" path="res://Resources/Weapons/weapon_y-ite_machine_gun.tres" id="7_gun"]
+[ext_resource type="Script" uid="uid://db1candpfydib" path="res://Scripts/base resources/item_data.gd" id="8_weapon_script"]
+[ext_resource type="Resource" path="res://Resources/Weapons/weapon_mortar_cannon.tres" id="20_cannon"]
+[ext_resource type="Resource" path="res://Resources/Weapons/weapon_long_rifle.tres" id="21_rifle"]
 
 [resource]
 script = ExtResource("1_data")
 display_name = "A-Geeto"
 model_scene = ExtResource("2_model")
 base_stats = ExtResource("3_stats")
+role = 1
+movement = 0
 active_skill = ExtResource("4_active")
 passive_skill = ExtResource("5_passive")
+melee_item = ExtResource("6_weapon")
+item_choices = Array[ExtResource("8_weapon_script")]([ExtResource("6_weapon"), ExtResource("7_gun"), ExtResource("20_cannon"), ExtResource("21_rifle")])
 metadata/_custom_type_script = "uid://ua6b30uhdqnw"

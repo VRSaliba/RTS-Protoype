@@ -1,0 +1,62 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://Scripts/Units/weapon_shell.gd" id="1_shell"]
+
+[sub_resource type="StandardMaterial3D" id="Shell_material"]
+albedo_color = Color(0.12, 0.12, 0.14, 1)
+roughness = 0.5
+emission_enabled = true
+emission = Color(1, 0.4, 0.1, 1)
+emission_energy_multiplier = 0.4
+
+[sub_resource type="CapsuleMesh" id="Shell_mesh"]
+material = SubResource("Shell_material")
+radius = 0.12
+height = 0.4
+radial_segments = 8
+rings = 2
+
+[sub_resource type="Gradient" id="Soft"]
+colors = PackedColorArray(1, 1, 1, 1, 1, 1, 1, 0)
+
+[sub_resource type="GradientTexture2D" id="Soft_texture"]
+gradient = SubResource("Soft")
+width = 32
+height = 32
+fill = 1
+fill_from = Vector2(0.5, 0.5)
+fill_to = Vector2(0.5, 0)
+
+[sub_resource type="StandardMaterial3D" id="Smoke_material"]
+transparency = 1
+shading_mode = 0
+vertex_color_use_as_albedo = true
+albedo_texture = SubResource("Soft_texture")
+billboard_mode = 3
+
+[sub_resource type="QuadMesh" id="Smoke_mesh"]
+material = SubResource("Smoke_material")
+size = Vector2(0.35, 0.35)
+
+[sub_resource type="Gradient" id="Smoke_fade"]
+colors = PackedColorArray(1, 0.8, 0.55, 0.7, 0.55, 0.55, 0.55, 0)
+
+[node name="Mortar Shell" type="Node3D"]
+script = ExtResource("1_shell")
+
+[node name="Body" type="MeshInstance3D" parent="."]
+physics_interpolation_mode = 2
+transform = Transform3D(1, 0, 0, 0, 0, 1, 0, -1, 0, 0, 0, 0)
+mesh = SubResource("Shell_mesh")
+
+[node name="Trail" type="CPUParticles3D" parent="."]
+physics_interpolation_mode = 2
+cast_shadow = 0
+amount = 30
+lifetime = 0.5
+mesh = SubResource("Smoke_mesh")
+direction = Vector3(0, 1, 0)
+spread = 180.0
+gravity = Vector3(0, 0, 0)
+initial_velocity_max = 0.2
+color_ramp = SubResource("Smoke_fade")

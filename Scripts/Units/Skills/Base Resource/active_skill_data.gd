@@ -180,6 +180,7 @@ func execute(caster: BaseUnit, targets: Array[BaseUnit]) -> void:
 
 ## Hides the settings that do not apply to the chosen target mode.
 func _validate_property(property: Dictionary) -> void:
+	super(property)
 	var automatic: bool = target_mode == TargetMode.AUTO_CAST
 	var hide: bool = false
 	match String(property.name):

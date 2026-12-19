@@ -5,12 +5,23 @@
 [ext_resource type="Resource" path="res://Resources/Units/Y-ite/y-ite_base_stats.tres" id="3_stats"]
 [ext_resource type="Resource" path="res://Resources/Units/Skills/Actives/active_skill_pollen_cloud.tres" id="4_skill"]
 [ext_resource type="Resource" path="res://Resources/Units/Skills/Passives/passive_scale_dust.tres" id="5_passive"]
+[ext_resource type="Resource" path="res://Resources/Weapons/weapon_y-ite_machine_gun.tres" id="6_weapon"]
+[ext_resource type="Resource" path="res://Resources/Weapons/weapon_proboscis.tres" id="7_melee"]
+[ext_resource type="Script" uid="uid://db1candpfydib" path="res://Scripts/base resources/item_data.gd" id="8_weapon_script"]
+[ext_resource type="Resource" path="res://Resources/Weapons/weapon_mortar_cannon.tres" id="20_cannon"]
+[ext_resource type="Resource" path="res://Resources/Weapons/weapon_long_rifle.tres" id="21_rifle"]
 
 [resource]
 script = ExtResource("1_data")
 display_name = "Y-ite"
 model_scene = ExtResource("2_model")
 base_stats = ExtResource("3_stats")
+role = 4
+movement = 1
 active_skill = ExtResource("4_skill")
 passive_skill = ExtResource("5_passive")
+melee_item = ExtResource("7_melee")
+gun_item = ExtResource("6_weapon")
+item_choices = Array[ExtResource("8_weapon_script")]([ExtResource("7_melee"), ExtResource("6_weapon"), ExtResource("20_cannon"), ExtResource("21_rifle")])
+preferred_weapon = 1
 metadata/_custom_type_script = "uid://ua6b30uhdqnw"

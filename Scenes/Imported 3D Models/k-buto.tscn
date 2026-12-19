@@ -6,6 +6,7 @@
 [ext_resource type="Script" uid="uid://crd1e4ffqqbve" path="res://Scripts/Units/3D Models/leg_setup.gd" id="4_legsetup"]
 [ext_resource type="Script" uid="uid://dm08xg0va7i3l" path="res://Scripts/Units/3D Models/procedural_legs.gd" id="5_legs"]
 [ext_resource type="Resource" path="res://Resources/3d models/K-buto/Teams/k-buto_team_materials.tres" id="6_team"]
+[ext_resource type="Script" uid="uid://tyyohv3aoxxp" path="res://Scripts/Units/3D Models/gun_effects.gd" id="7_gun_effects"]
 
 [sub_resource type="Resource" id="Resource_legFrontL"]
 script = ExtResource("4_legsetup")
@@ -125,8 +126,14 @@ wobble_smoothing = 30.0
 [node name="Slot Melee" type="BoneAttachment3D" parent="Armature/Skeleton3D"]
 bone_name = "Slot.Melee"
 
-[node name="Slot MachineGun" type="BoneAttachment3D" parent="Armature/Skeleton3D"]
-bone_name = "Slot.MachineGun"
+[node name="Slot MachineGun L" type="BoneAttachment3D" parent="Armature/Skeleton3D"]
+bone_name = "Slot.MachineGun.L"
+
+[node name="Slot MachineGun R" type="BoneAttachment3D" parent="Armature/Skeleton3D"]
+bone_name = "Slot.MachineGun.R"
 
 [node name="Slot Artillery" type="BoneAttachment3D" parent="Armature/Skeleton3D"]
 bone_name = "Slot.Artillery"
+
+[node name="GunEffects" type="Node" parent="."]
+script = ExtResource("7_gun_effects")

@@ -77,15 +77,41 @@ $p.WaitForExit(90000); Get-Content "$env:TEMP\gd_out.txt","$env:TEMP\gd_err.txt"
   events; without them, units fall back to a fixed delay. Team colors come from the model's
   `TeamMaterials` resource (material name -> replacement, per team), applied by
   `UnitModel.apply_team()`; the Player team keeps the model's own materials.
-- **Weapon slots:** weapons will be changeable equipment, so they are never part of a body
-  model. Every skeleton has slot bones `Slot.Melee`, `Slot.Artillery` and `Slot.MachineGun`
-  (or a `.L`/`.R` pair, like `Slot.Melee.L`). In Blender, slot bones point straight up with no
-  roll, so Godot sees them with no rotation. Each has a `BoneAttachment3D` in the model scene
-  (`Slot Melee L`...) holding the weapon scene. Weapons are their own `.glb` in
-  `Resources/3d models/Weapons/<weapon>/`, modeled for the left side with the origin at the mount,
-  with scenes in `Scenes/Imported 3D Models/Weapons/`; the right side is the same scene with X
-  scale -1. A weapon uses material names the body's `TeamMaterials` already lists, so it changes
-  color with the unit.
+- **Attacking:** every weapon a unit carries is a `UnitWeapon` (`unit.weapons`) with its own
+  cooldown and hits. The unit positions itself for `unit.main_weapon` (null = it never attacks);
+  the others pick their own targets, and guns and artillery fire in any state, like turrets.
+  Damage comes from the unit's attack stat of the weapon's slot (melee, gun or artillery
+  attack) times the weapon's `damage_multiplier`, split into physical and magic by the weapon. A ranged shot is instant or a shell
+  (`WeaponShell`, which lands where the target stood), and can hit an area: every unit that is
+  not allied with the shooter, neutrals included.
+- **Items:** items are changeable equipment, so they are never part of a body model. An item is
+  a weapon or an enhancer (one more passive: its own, or a slot the player fills). Every
+  skeleton has slot bones `Slot.Melee`, `Slot.Artillery` and `Slot.MachineGun` (or a `.L`/`.R`
+  pair, like `Slot.Melee.L`). In Blender, slot bones point straight up with no roll, so Godot
+  sees them with no rotation. A slot bone's parent is the bone its weapon moves with (K-buto's
+  `Slot.Melee` follows `Horn.003`, Y-ite's follows `Proboscis`), and a body part that is a
+  weapon (horn tip, proboscis, pincers) is not in the body model. Each has an empty `BoneAttachment3D` in the model scene
+  (`Slot Melee L`...). An item is an `ItemData` `.tres` in `Resources/Weapons/` (its type, slot, model
+  scene and `StatEffect`s), and a `UnitData` names one per slot. `UnitModel.equip_items()` puts
+  the weapon scenes in the slots (mirrored with X scale -1 on `.R`), and `BaseUnit` puts the
+  items' stat effects on the unit for the whole battle. Weapon models are their own `.glb` in
+  `Resources/3d models/Weapons/<Melee|Gun|Artillery>/<weapon>/`, modeled for the left side with the origin at the mount,
+  with scenes in `Scenes/Imported 3D Models/Weapons/`. A gun's tip is a `Marker3D` named
+  `Muzzle`, which `UnitModel` hands to `GunEffects`. A weapon uses material names the body's
+  `TeamMaterials` already lists, so it changes color with the unit. A weapon made for every unit
+  uses `Weapon_trim`, which each unit's `TeamMaterials` lists for all teams, the player's included.
+- **Squad:** Play opens Squad Setup (`Scripts/Menus/squad_setup.gd`), where the player picks
+  units from the roster and changes their skills, items and main weapon. What they can pick from is
+  `Resources/squad_catalog.tres`, and a unit is only offered the items in its `UnitData`'s
+  `item_choices` (never make an item name a unit back: the files would load each other).
+  Skills limit units instead: a skill ticks the roles, movements (`UnitTypes`) and carried weapons
+  that can equip it, and a unit must match all three (`UnitData.can_equip_skill()`). An
+  `exclusive` skill only allows its `exclusive_unit`, which is a file path for the same reason.
+  `GameManager` keeps the `Squad` while the game runs (not saved
+  to disk yet). A unit's loadout is a copy of its `UnitData`, so the battle reads it like any
+  other. A level's player units are spawned on the `Marker3D`s under its `Player Spawns` node,
+  whose count is how many units the level takes. Played on its own from the editor, a level
+  uses its `test_squad`.
 - **Movement:** units move through `_steer()` and `_move_with_avoidance()`, which handle
   turning, leg pacing and avoiding other units. Don't call `move_and_slide()` directly.
 - **Physics interpolation** is on: units move in physics steps and are drawn between them.

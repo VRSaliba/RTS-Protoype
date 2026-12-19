@@ -142,12 +142,12 @@ layout_mode = 2
 theme_override_constants/h_separation = 12
 columns = 4
 
-[node name="Physical Attack Title" type="Label" parent="Panel/Margin/Content/Numbers/Stats"]
+[node name="Melee Attack Title" type="Label" parent="Panel/Margin/Content/Numbers/Stats"]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.65, 0.68, 0.75, 1)
-text = "Physical Attack"
+text = "Melee Attack"
 
-[node name="Physical Attack" type="Label" parent="Panel/Margin/Content/Numbers/Stats"]
+[node name="Melee Attack" type="Label" parent="Panel/Margin/Content/Numbers/Stats"]
 custom_minimum_size = Vector2(48, 0)
 layout_mode = 2
 size_flags_horizontal = 3
@@ -162,12 +162,12 @@ custom_minimum_size = Vector2(48, 0)
 layout_mode = 2
 size_flags_horizontal = 3
 
-[node name="Magic Attack Title" type="Label" parent="Panel/Margin/Content/Numbers/Stats"]
+[node name="Gun Attack Title" type="Label" parent="Panel/Margin/Content/Numbers/Stats"]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.65, 0.68, 0.75, 1)
-text = "Magic Attack"
+text = "Gun Attack"
 
-[node name="Magic Attack" type="Label" parent="Panel/Margin/Content/Numbers/Stats"]
+[node name="Gun Attack" type="Label" parent="Panel/Margin/Content/Numbers/Stats"]
 custom_minimum_size = Vector2(48, 0)
 layout_mode = 2
 size_flags_horizontal = 3
@@ -182,12 +182,32 @@ custom_minimum_size = Vector2(48, 0)
 layout_mode = 2
 size_flags_horizontal = 3
 
+[node name="Artillery Attack Title" type="Label" parent="Panel/Margin/Content/Numbers/Stats"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.65, 0.68, 0.75, 1)
+text = "Artillery Attack"
+
+[node name="Artillery Attack" type="Label" parent="Panel/Margin/Content/Numbers/Stats"]
+custom_minimum_size = Vector2(48, 0)
+layout_mode = 2
+size_flags_horizontal = 3
+
 [node name="Crit Chance Title" type="Label" parent="Panel/Margin/Content/Numbers/Stats"]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.65, 0.68, 0.75, 1)
 text = "Crit Chance"
 
 [node name="Crit Chance" type="Label" parent="Panel/Margin/Content/Numbers/Stats"]
+custom_minimum_size = Vector2(48, 0)
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="Skill Power Title" type="Label" parent="Panel/Margin/Content/Numbers/Stats"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.65, 0.68, 0.75, 1)
+text = "Skill Power"
+
+[node name="Skill Power" type="Label" parent="Panel/Margin/Content/Numbers/Stats"]
 custom_minimum_size = Vector2(48, 0)
 layout_mode = 2
 size_flags_horizontal = 3
@@ -212,12 +232,12 @@ custom_minimum_size = Vector2(48, 0)
 layout_mode = 2
 size_flags_horizontal = 3
 
-[node name="Attack Cooldown Title" type="Label" parent="Panel/Margin/Content/Numbers/Stats"]
+[node name="Attack Cooldown Cut Title" type="Label" parent="Panel/Margin/Content/Numbers/Stats"]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.65, 0.68, 0.75, 1)
-text = "Attack Cooldown"
+text = "Attack Cooldown Cut"
 
-[node name="Attack Cooldown" type="Label" parent="Panel/Margin/Content/Numbers/Stats"]
+[node name="Attack Cooldown Cut" type="Label" parent="Panel/Margin/Content/Numbers/Stats"]
 custom_minimum_size = Vector2(48, 0)
 layout_mode = 2
 size_flags_horizontal = 3
@@ -232,12 +252,12 @@ custom_minimum_size = Vector2(48, 0)
 layout_mode = 2
 size_flags_horizontal = 3
 
-[node name="Cooldown Reduction Title" type="Label" parent="Panel/Margin/Content/Numbers/Stats"]
+[node name="Skill Cooldown Cut Title" type="Label" parent="Panel/Margin/Content/Numbers/Stats"]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.65, 0.68, 0.75, 1)
 text = "Skill Cooldown Cut"
 
-[node name="Cooldown Reduction" type="Label" parent="Panel/Margin/Content/Numbers/Stats"]
+[node name="Skill Cooldown Cut" type="Label" parent="Panel/Margin/Content/Numbers/Stats"]
 custom_minimum_size = Vector2(48, 0)
 layout_mode = 2
 size_flags_horizontal = 3
@@ -257,6 +277,18 @@ size_flags_horizontal = 4
 [node name="Label" type="Label" parent="Panel/Margin/Content/Skills/Passive"]
 layout_mode = 2
 text = "Passive"
+horizontal_alignment = 1
+
+[node name="Item Passives" type="VBoxContainer" parent="Panel/Margin/Content/Skills"]
+layout_mode = 2
+
+[node name="Slots" type="HBoxContainer" parent="Panel/Margin/Content/Skills/Item Passives"]
+layout_mode = 2
+alignment = 1
+
+[node name="Label" type="Label" parent="Panel/Margin/Content/Skills/Item Passives"]
+layout_mode = 2
+text = "From items"
 horizontal_alignment = 1
 
 [node name="Active" type="VBoxContainer" parent="Panel/Margin/Content/Skills"]

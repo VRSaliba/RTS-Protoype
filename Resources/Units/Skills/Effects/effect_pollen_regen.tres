@@ -6,7 +6,7 @@
 [resource]
 script = ExtResource("1_effect")
 attack_multiplier = 0.08
-attack_type = 1
+attack_stat = 1
 affects_allies = true
 has_duration = true
 duration = 5.0

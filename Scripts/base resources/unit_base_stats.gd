@@ -1,8 +1,11 @@
 extends Resource
 class_name UnitBaseStats
 
-## The two kinds of attack and defense. A skill effect picks which of them it uses.
+## The two kinds of damage, each with its own defense.
 enum DamageType { PHYSICAL, MAGIC }
+## The stats that make attacks and skills stronger. Skill files store the position in this
+## list, so only add new ones at the end.
+enum AttackStat { MELEE, SKILL_POWER, GUN, ARTILLERY }
 
 @export var max_health_points: float
 @export var current_health_points: float
@@ -14,15 +17,17 @@ enum DamageType { PHYSICAL, MAGIC }
 ## Mana regained per second. It comes in 4 equal steps, one every 0.25 seconds.
 @export var mana_regen: float
 @export var movement_speed: float
-## Seconds the unit must wait after a hit connects (the last one, for ranged units) before
-## it can attack again.
-@export var attack_cooldown: float = 1.0
-## How fast the attack animation plays (1.0 = normal). Does not change the cooldown.
+## Fraction taken off the cooldown of the unit's weapons (0.2 = 20% shorter, capped at 0.9).
+@export var attack_cooldown_reduction: float = 0.0
+## How fast attack animations and the hits of a burst play (1.0 = normal). Does not change the
+## cooldown.
 @export var attack_speed: float = 1.0
-## Used by normal attacks, and by skill effects set to Physical.
-@export var physical_attack: int
-## Used by skill effects set to Magic.
-@export var magic_attack: int
+## The damage of the unit's weapon of each kind. Skill effects can use these too.
+@export var melee_attack: int
+@export var gun_attack: int
+@export var artillery_attack: int
+## Only used by skill effects.
+@export var skill_power: int
 ## Reduces physical damage taken: damage = attack * 100 / (defense + 100).
 ## 0 = full damage, 100 = half, 300 = a quarter. Below 0 counts as 0.
 @export var physical_defense: int
@@ -50,23 +55,24 @@ enum DamageType { PHYSICAL, MAGIC }
 @export_range(0.0, 1.0) var min_turn_move_ratio: float = 0.5
 
 @export_group("Combat")
-## Ranged units stop and attack as soon as their target is in range. Melee units (off)
-## each take a spot of their own around the target.
-@export var is_ranged: bool = false
-## Ranged units only: how many hits one normal attack lands. They share the attack value
-## equally, so together they deal the damage of one full attack. Each hit can be a critical
-## hit on its own.
-@export_range(1, 20) var ranged_hits: int = 5
-## Ranged units only: seconds between those hits. Attack Speed scales it, like the animation.
-@export var ranged_hit_interval: float = 0.1
-## How far past touching (the two body radii) the unit can still strike.
-@export var attack_range_margin: float = 0.6
-## FALLBACK only: used when the attack animation has no "hit" event.
+## FALLBACK only: used when a melee attack animation has no "hit" event.
 ## Seconds after the attack animation starts before damage is applied.
 @export var attack_hit_delay: float = 0.6
 
-func get_attack(type: DamageType) -> int:
-	return magic_attack if type == DamageType.MAGIC else physical_attack
+func get_attack(stat: AttackStat) -> int:
+	match stat:
+		AttackStat.SKILL_POWER: return skill_power
+		AttackStat.GUN: return gun_attack
+		AttackStat.ARTILLERY: return artillery_attack
+	return melee_attack
 
-func get_defense(type: DamageType) -> int:
-	return magic_defense if type == DamageType.MAGIC else physical_defense
+## What is left of `amount` damage after the unit's defenses. `physical_part` of it (0 to 1)
+## meets the physical defense, and the rest the magic defense.
+func reduce_damage(amount: float, physical_part: float) -> float:
+	var physical := amount * physical_part
+	return _after_defense(physical, physical_defense) + _after_defense(amount - physical, magic_defense)
+
+# Every point of defense counts for less than the one before: 0 takes full damage, 100 takes
+# half, 300 a quarter. Damage is never negative.
+func _after_defense(amount: float, defense: float) -> float:
+	return maxf(amount * 100.0 / (maxf(defense, 0.0) + 100.0), 0.0)

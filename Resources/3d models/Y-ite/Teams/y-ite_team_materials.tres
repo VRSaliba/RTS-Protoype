@@ -113,9 +113,33 @@ cull_mode = 2
 albedo_color = Color(0.5568628, 0.5568628, 0.54901963, 1)
 roughness = 0.5
 
+[sub_resource type="StandardMaterial3D" id="player_weapon_trim"]
+resource_name = "Weapon_trim"
+albedo_color = Color(0.9, 0.4, 0.65, 1)
+roughness = 0.5
+
+[sub_resource type="StandardMaterial3D" id="ally_weapon_trim"]
+resource_name = "Weapon_trim"
+albedo_color = Color(0.55, 0.8, 0.95, 1)
+roughness = 0.5
+
+[sub_resource type="StandardMaterial3D" id="neutral_weapon_trim"]
+resource_name = "Weapon_trim"
+albedo_color = Color(0.72, 0.72, 0.7, 1)
+roughness = 0.5
+
+[sub_resource type="StandardMaterial3D" id="enemy_weapon_trim"]
+resource_name = "Weapon_trim"
+albedo_color = Color(0.48, 0.18, 0.66, 1)
+roughness = 0.5
+
 [resource]
 script = ExtResource("1_ce3sl")
+player = Dictionary[String, Material]({
+"Weapon_trim": SubResource("player_weapon_trim")
+})
 ally = Dictionary[String, Material]({
+"Weapon_trim": SubResource("ally_weapon_trim"),
 "Armor_white": SubResource("StandardMaterial3D_4ojmg"),
 "Eye_red": SubResource("StandardMaterial3D_2l0p3"),
 "Frame_purple": SubResource("StandardMaterial3D_fbt4u"),
@@ -123,6 +147,7 @@ ally = Dictionary[String, Material]({
 "Trim_pink": SubResource("StandardMaterial3D_5a06u")
 })
 neutral = Dictionary[String, Material]({
+"Weapon_trim": SubResource("neutral_weapon_trim"),
 "Armor_white": SubResource("StandardMaterial3D_ftvp2"),
 "Eye_red": SubResource("StandardMaterial3D_3n456"),
 "Frame_purple": SubResource("StandardMaterial3D_3lq7n"),
@@ -130,6 +155,7 @@ neutral = Dictionary[String, Material]({
 "Trim_pink": SubResource("StandardMaterial3D_7n7e8")
 })
 enemy = Dictionary[String, Material]({
+"Weapon_trim": SubResource("enemy_weapon_trim"),
 "Armor_white": SubResource("StandardMaterial3D_l3k0a"),
 "Eye_red": SubResource("StandardMaterial3D_6fy7i"),
 "Frame_purple": SubResource("StandardMaterial3D_n2sdc"),

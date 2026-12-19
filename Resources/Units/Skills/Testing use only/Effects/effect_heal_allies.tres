@@ -6,6 +6,6 @@
 script = ExtResource("1_effect")
 flat_amount = 50.0
 attack_multiplier = 0.4
-attack_type = 1
+attack_stat = 1
 affects_allies = true
 metadata/_custom_type_script = "uid://cclr0phpfnkrg"

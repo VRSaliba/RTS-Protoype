@@ -1,0 +1,282 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://Scripts/Menus/squad_setup.gd" id="1_script"]
+[ext_resource type="Theme" uid="uid://eg377eykkwl2" path="res://Resources/battle_ui_theme.tres" id="2_theme"]
+[ext_resource type="Script" path="res://Scripts/Menus/unit_preview.gd" id="3_preview"]
+
+[sub_resource type="Environment" id="Environment_preview"]
+background_mode = 1
+background_color = Color(0.1, 0.11, 0.13, 1)
+ambient_light_source = 2
+ambient_light_color = Color(0.75, 0.78, 0.85, 1)
+ambient_light_energy = 0.6
+
+[node name="SquadSetup" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme = ExtResource("2_theme")
+script = ExtResource("1_script")
+
+[node name="Background" type="ColorRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.1, 0.11, 0.13, 1)
+
+[node name="Margin" type="MarginContainer" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_constants/margin_left = 48
+theme_override_constants/margin_top = 32
+theme_override_constants/margin_right = 48
+theme_override_constants/margin_bottom = 32
+
+[node name="VBox" type="VBoxContainer" parent="Margin"]
+layout_mode = 2
+theme_override_constants/separation = 24
+
+[node name="Header" type="HBoxContainer" parent="Margin/VBox"]
+layout_mode = 2
+
+[node name="TitleLabel" type="Label" parent="Margin/VBox/Header"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 48
+text = "Squad Setup"
+
+[node name="SquadCountLabel" type="Label" parent="Margin/VBox/Header"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 8
+theme_override_font_sizes/font_size = 28
+text = "Squad: 0 / 0"
+
+[node name="Body" type="HBoxContainer" parent="Margin/VBox"]
+layout_mode = 2
+size_flags_vertical = 3
+theme_override_constants/separation = 24
+
+[node name="RosterPanel" type="PanelContainer" parent="Margin/VBox/Body"]
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="Margin" type="MarginContainer" parent="Margin/VBox/Body/RosterPanel"]
+layout_mode = 2
+theme_override_constants/margin_left = 24
+theme_override_constants/margin_top = 24
+theme_override_constants/margin_right = 24
+theme_override_constants/margin_bottom = 24
+
+[node name="VBox" type="VBoxContainer" parent="Margin/VBox/Body/RosterPanel/Margin"]
+layout_mode = 2
+theme_override_constants/separation = 16
+
+[node name="RosterTitle" type="Label" parent="Margin/VBox/Body/RosterPanel/Margin/VBox"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 32
+text = "Roster"
+
+[node name="Scroll" type="ScrollContainer" parent="Margin/VBox/Body/RosterPanel/Margin/VBox"]
+layout_mode = 2
+size_flags_vertical = 3
+horizontal_scroll_mode = 0
+
+[node name="RosterList" type="VBoxContainer" parent="Margin/VBox/Body/RosterPanel/Margin/VBox/Scroll"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 12
+
+[node name="Preview" type="Control" parent="Margin/VBox/Body"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_stretch_ratio = 1.6
+script = ExtResource("3_preview")
+
+[node name="ViewportContainer" type="SubViewportContainer" parent="Margin/VBox/Body/Preview"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+stretch = true
+
+[node name="SubViewport" type="SubViewport" parent="Margin/VBox/Body/Preview/ViewportContainer"]
+own_world_3d = true
+handle_input_locally = false
+size = Vector2i(2, 2)
+render_target_update_mode = 4
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="Margin/VBox/Body/Preview/ViewportContainer/SubViewport"]
+environment = SubResource("Environment_preview")
+
+[node name="Light" type="DirectionalLight3D" parent="Margin/VBox/Body/Preview/ViewportContainer/SubViewport"]
+transform = Transform3D(0.866, -0.25, 0.433, 0, 0.866, 0.5, -0.5, -0.433, 0.75, 0, 4, 0)
+
+[node name="Camera" type="Camera3D" parent="Margin/VBox/Body/Preview/ViewportContainer/SubViewport"]
+unique_name_in_owner = true
+physics_interpolation_mode = 2
+fov = 40.0
+
+[node name="Turntable" type="Node3D" parent="Margin/VBox/Body/Preview/ViewportContainer/SubViewport"]
+unique_name_in_owner = true
+physics_interpolation_mode = 2
+
+[node name="DetailsPanel" type="PanelContainer" parent="Margin/VBox/Body"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_stretch_ratio = 1.4
+
+[node name="Margin" type="MarginContainer" parent="Margin/VBox/Body/DetailsPanel"]
+layout_mode = 2
+theme_override_constants/margin_left = 24
+theme_override_constants/margin_top = 24
+theme_override_constants/margin_right = 24
+theme_override_constants/margin_bottom = 24
+
+[node name="Scroll" type="ScrollContainer" parent="Margin/VBox/Body/DetailsPanel/Margin"]
+layout_mode = 2
+horizontal_scroll_mode = 0
+
+[node name="Details" type="VBoxContainer" parent="Margin/VBox/Body/DetailsPanel/Margin/Scroll"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 12
+
+[node name="NameRow" type="HBoxContainer" parent="Margin/VBox/Body/DetailsPanel/Margin/Scroll/Details"]
+layout_mode = 2
+
+[node name="UnitNameLabel" type="Label" parent="Margin/VBox/Body/DetailsPanel/Margin/Scroll/Details/NameRow"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 36
+text = "Unit"
+
+[node name="TypesLabel" type="Label" parent="Margin/VBox/Body/DetailsPanel/Margin/Scroll/Details/NameRow"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 8
+theme_override_font_sizes/font_size = 22
+text = "Tank, Ground"
+
+[node name="StatsTitle" type="Label" parent="Margin/VBox/Body/DetailsPanel/Margin/Scroll/Details"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 28
+text = "Stats"
+
+[node name="StatsGrid" type="GridContainer" parent="Margin/VBox/Body/DetailsPanel/Margin/Scroll/Details"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/h_separation = 16
+theme_override_constants/v_separation = 4
+columns = 3
+
+[node name="SkillsTitle" type="Label" parent="Margin/VBox/Body/DetailsPanel/Margin/Scroll/Details"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 28
+text = "Skills"
+
+[node name="ActiveRow" type="HBoxContainer" parent="Margin/VBox/Body/DetailsPanel/Margin/Scroll/Details"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="Label" type="Label" parent="Margin/VBox/Body/DetailsPanel/Margin/Scroll/Details/ActiveRow"]
+custom_minimum_size = Vector2(160, 0)
+layout_mode = 2
+text = "Active"
+
+[node name="ActiveSkillOption" type="OptionButton" parent="Margin/VBox/Body/DetailsPanel/Margin/Scroll/Details/ActiveRow"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="ActiveSkillDescription" type="Label" parent="Margin/VBox/Body/DetailsPanel/Margin/Scroll/Details"]
+unique_name_in_owner = true
+modulate = Color(1, 1, 1, 0.7)
+layout_mode = 2
+autowrap_mode = 3
+
+[node name="PassiveRow" type="HBoxContainer" parent="Margin/VBox/Body/DetailsPanel/Margin/Scroll/Details"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="Label" type="Label" parent="Margin/VBox/Body/DetailsPanel/Margin/Scroll/Details/PassiveRow"]
+custom_minimum_size = Vector2(160, 0)
+layout_mode = 2
+text = "Passive"
+
+[node name="PassiveSkillOption" type="OptionButton" parent="Margin/VBox/Body/DetailsPanel/Margin/Scroll/Details/PassiveRow"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="PassiveSkillDescription" type="Label" parent="Margin/VBox/Body/DetailsPanel/Margin/Scroll/Details"]
+unique_name_in_owner = true
+modulate = Color(1, 1, 1, 0.7)
+layout_mode = 2
+autowrap_mode = 3
+
+[node name="ItemsTitle" type="Label" parent="Margin/VBox/Body/DetailsPanel/Margin/Scroll/Details"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 28
+text = "Items"
+
+[node name="MainWeaponRow" type="HBoxContainer" parent="Margin/VBox/Body/DetailsPanel/Margin/Scroll/Details"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="Label" type="Label" parent="Margin/VBox/Body/DetailsPanel/Margin/Scroll/Details/MainWeaponRow"]
+custom_minimum_size = Vector2(160, 0)
+layout_mode = 2
+text = "Main weapon"
+
+[node name="MainWeaponOption" type="OptionButton" parent="Margin/VBox/Body/DetailsPanel/Margin/Scroll/Details/MainWeaponRow"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+tooltip_text = "The unit moves to where it can attack with this weapon."
+
+[node name="ItemsList" type="VBoxContainer" parent="Margin/VBox/Body/DetailsPanel/Margin/Scroll/Details"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="Footer" type="HBoxContainer" parent="Margin/VBox"]
+layout_mode = 2
+
+[node name="BackButton" type="Button" parent="Margin/VBox/Footer"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(240, 64)
+layout_mode = 2
+theme_override_font_sizes/font_size = 28
+text = "Back"
+
+[node name="Spacer" type="Control" parent="Margin/VBox/Footer"]
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="StartButton" type="Button" parent="Margin/VBox/Footer"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(320, 64)
+layout_mode = 2
+theme_override_font_sizes/font_size = 28
+text = "Start Battle"
+
+[node name="NoticeDialog" type="AcceptDialog" parent="."]
+unique_name_in_owner = true
+title = "Skills changed"

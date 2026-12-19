@@ -1,6 +1,10 @@
 [gd_scene format=3 uid="uid://cejfrpisuro32"]
 
 [ext_resource type="Script" uid="uid://d4evsvaa1y0i8" path="res://Scripts/Globals/game_manager.gd" id="1_g8r8m"]
+[ext_resource type="PackedScene" path="res://Scenes/Menus/squad_setup.tscn" id="2_setup"]
+[ext_resource type="Resource" path="res://Resources/squad_catalog.tres" id="3_catalog"]
 
 [node name="Game Manager" type="Node" unique_id=934285111]
 script = ExtResource("1_g8r8m")
+squad_setup_scene = ExtResource("2_setup")
+squad_catalog = ExtResource("3_catalog")

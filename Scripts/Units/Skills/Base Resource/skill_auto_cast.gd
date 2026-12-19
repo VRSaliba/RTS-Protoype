@@ -6,6 +6,8 @@ extends RefCounted
 ## The rules:
 ## - Skills that hurt are only used in a fight, and never when they would hit somebody who
 ##   is not hostile (so they cannot provoke a neutral team by accident).
+## - A unit without any weapon is never in a fight, so it uses a skill that hurts as soon as
+##   the skill hits somebody.
 ## - Units below the healing threshold from the settings screen (Settings.auto_heal_threshold)
 ##   are healed, also outside a fight.
 ## - Other helpful effects are only used in a fight.
@@ -66,6 +68,6 @@ static func _get_score(unit: BaseUnit, target: BaseUnit) -> float:
 				help += 1.0
 	if not is_attack:
 		return help
-	if not fighting or enemies_hit.is_empty():
+	if not (fighting or unit.main_weapon == null) or enemies_hit.is_empty():
 		return 0.0
 	return enemies_hit.size() + (ATTACK_TARGET_BONUS if enemies_hit.has(unit.attack_target) else 0.0)

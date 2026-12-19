@@ -3,13 +3,13 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
-uid="uid://ccwj36verq3x6"
-path="res://.godot/imported/pincers.glb-f00c37a78cc07db47c8f8abc8632586f.scn"
+uid="uid://sk0lwfc2l1vd"
+path="res://.godot/imported/proboscis.glb-4b8b2a63c1d1286c9df1ecc460e78e2c.scn"
 
 [deps]
 
-source_file="res://Resources/3d models/Weapons/Pincers/pincers.glb"
-dest_files=["res://.godot/imported/pincers.glb-f00c37a78cc07db47c8f8abc8632586f.scn"]
+source_file="res://Resources/3d models/Weapons/Melee/Proboscis/proboscis.glb"
+dest_files=["res://.godot/imported/proboscis.glb-4b8b2a63c1d1286c9df1ecc460e78e2c.scn"]
 
 [params]
 

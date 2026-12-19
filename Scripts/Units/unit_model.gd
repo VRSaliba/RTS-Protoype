@@ -30,6 +30,9 @@ extends Node3D
 ## every team look the same.
 @export var team_materials: TeamMaterials
 
+# The team whose colors the model wears, so items equipped later get them too.
+var _team: Teams.Id = Teams.Id.PLAYER
+
 
 func _ready() -> void:
 	rotation_degrees.y += yaw_offset_degrees
@@ -38,9 +41,41 @@ func _ready() -> void:
 	if animator == null:
 		push_warning("UnitModel '%s' has no ModelAnimator." % name)
 
+## Puts every item of `data` in its slot, and empties the slots it has none for.
+func equip_items(data: UnitData) -> void:
+	for slot: ItemData.Slot in ItemData.Slot.values():
+		equip_item(slot, data.get_item(slot))
+
+## Puts `item` in `slot`, in place of what was there. Null empties the slot. The item goes in
+## every BoneAttachment3D of that slot: on a .L/.R pair it goes on both sides, mirrored on the
+## right one. Each slot attachment only holds its item, nothing else.
+func equip_item(slot: ItemData.Slot, item: ItemData) -> void:
+	var muzzles: Array[Node3D] = []
+	var bone := ItemData.get_bone_name(slot)
+	for attachment: BoneAttachment3D in find_children("*", "BoneAttachment3D", true, false):
+		var side := attachment.bone_name.trim_prefix(bone)
+		if not attachment.bone_name.begins_with(bone) or side not in ["", ".L", ".R"]:
+			continue
+		for child in attachment.get_children():
+			# Removed at once, so that the materials below are only put on the new one.
+			attachment.remove_child(child)
+			child.queue_free()
+		if item == null or item.scene == null:
+			continue
+		var item_model: Node3D = item.scene.instantiate()
+		if side == ".R":
+			item_model.scale.x = -1.0
+		attachment.add_child(item_model)
+		muzzles.append_array(item_model.find_children("Muzzle", "Marker3D", true, false))
+	var gun_effects: GunEffects = find_children("*", "GunEffects", true, false).pop_front()
+	if gun_effects:
+		gun_effects.muzzles[slot] = muzzles
+	apply_team(_team)
+
 ## Dresses the model in the colors of `team` (see Team Materials). The player's team, and any
 ## material without a replacement, keeps the model's own material.
 func apply_team(team: Teams.Id) -> void:
+	_team = team
 	if team_materials == null:
 		return
 	var replacements := team_materials.get_replacements(team)

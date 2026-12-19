@@ -60,19 +60,45 @@ cull_mode = 2
 albedo_color = Color(0.72, 0.72, 0.7, 1)
 roughness = 0.5
 
+[sub_resource type="StandardMaterial3D" id="player_weapon_trim"]
+resource_name = "Weapon_trim"
+albedo_color = Color(0.9, 0.45, 0.1, 1)
+roughness = 0.5
+
+[sub_resource type="StandardMaterial3D" id="ally_weapon_trim"]
+resource_name = "Weapon_trim"
+albedo_color = Color(0.55, 0.8, 0.95, 1)
+roughness = 0.5
+
+[sub_resource type="StandardMaterial3D" id="neutral_weapon_trim"]
+resource_name = "Weapon_trim"
+albedo_color = Color(0.72, 0.72, 0.7, 1)
+roughness = 0.5
+
+[sub_resource type="StandardMaterial3D" id="enemy_weapon_trim"]
+resource_name = "Weapon_trim"
+albedo_color = Color(0.48, 0.18, 0.66, 1)
+roughness = 0.5
+
 [resource]
 script = ExtResource("1_team")
+player = Dictionary[String, Material]({
+"Weapon_trim": SubResource("player_weapon_trim")
+})
 ally = Dictionary[String, Material]({
+"Weapon_trim": SubResource("ally_weapon_trim"),
 "Eye_red": SubResource("ally_eye"),
 "Hull_red": SubResource("ally_hull"),
 "Trim_orange": SubResource("ally_trim")
 })
 neutral = Dictionary[String, Material]({
+"Weapon_trim": SubResource("neutral_weapon_trim"),
 "Eye_red": SubResource("neutral_eye"),
 "Hull_red": SubResource("neutral_hull"),
 "Trim_orange": SubResource("neutral_trim")
 })
 enemy = Dictionary[String, Material]({
+"Weapon_trim": SubResource("enemy_weapon_trim"),
 "Eye_red": SubResource("enemy_eye"),
 "Hull_red": SubResource("enemy_hull"),
 "Trim_orange": SubResource("enemy_trim")

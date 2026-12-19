@@ -39,5 +39,6 @@ func apply_effects(unit: BaseUnit, target: BaseUnit = null, event_damage: float 
 	SkillEffectEntry.apply_all(effects, unit, targets, event_damage, true)
 
 func _validate_property(property: Dictionary) -> void:
+	super(property)
 	if property.name == "interval" and trigger != Trigger.INTERVAL:
 		property.usage = PROPERTY_USAGE_NO_EDITOR
