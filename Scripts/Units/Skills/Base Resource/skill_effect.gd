@@ -52,6 +52,16 @@ extends Resource
 ## Picture for the buffs and debuffs of the selected unit. Without one, the first letters
 ## of the name are used.
 @export var status_icon: Texture2D
+## For effects with a duration: the unit glows in this color while it is on it (see BuffGlow).
+## The alpha is how strong it glows. Transparent = no glow.
+@export var glow_color: Color = Color.TRANSPARENT
+
+@export_group("")
+## Optional scene played around every unit the effect lands on, at that moment. Mostly for
+## passives, because an active skill has a Visual of its own. Its root must use the SkillVisual
+## script. The ticks of an effect that lasts do not play it again, and neither does healing a
+## unit that has full health.
+@export var visual: PackedScene
 
 ## Applies the effect to everyone it affects among `targets`, with a separate roll of
 ## `chance` (in percent) for each of them. `event_damage` is the damage that triggered a
@@ -64,12 +74,19 @@ func apply(caster: BaseUnit, targets: Array[BaseUnit], chance: float, event_dama
 			continue
 		if chance < 100.0 and randf() * 100.0 >= chance:
 			continue
+		_show_visual(unit)
 		if stays_on_unit():
 			unit.statuses.add(self, get_amount(caster, unit, event_damage))
 			if is_harmful():
 				Diplomacy.report_attack(caster.team, unit.team)
 		else:
 			apply_once(caster, unit, get_amount(caster, unit, event_damage), from_passive)
+
+# A passive that triggers at the start of the battle does it before the unit is ready: there is
+# nothing to show yet.
+func _show_visual(unit: BaseUnit) -> void:
+	if visual != null and unit.is_node_ready() and is_useful_for(unit):
+		SkillVisual.spawn(visual, unit.get_parent(), unit.global_position, unit.get_body_radius())
 
 ## The units among `targets` this effect is for, plus the caster if it affects it.
 func get_affected_units(caster: BaseUnit, targets: Array[BaseUnit]) -> Array[BaseUnit]:

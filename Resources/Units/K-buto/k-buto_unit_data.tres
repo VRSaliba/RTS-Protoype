@@ -1,15 +1,16 @@
 [gd_resource type="Resource" script_class="UnitData" format=3 uid="uid://bcn2n8jyisaeh"]
 
 [ext_resource type="Resource" uid="uid://cjr7r5xpe74y0" path="res://Resources/Units/K-buto/k-buto_base_stats.tres" id="1_gspmx"]
-[ext_resource type="Resource" path="res://Resources/Units/Skills/Actives/active_skill_horn_sweep.tres" id="1_px7mu"]
+[ext_resource type="Resource" uid="uid://dta1kbkc0dgty" path="res://Resources/Units/Skills/Actives/active_skill_horn_sweep.tres" id="1_px7mu"]
 [ext_resource type="Texture2D" uid="uid://dvj7k1ionkibs" path="res://Resources/Icons/Screenshot 2026-11-23 180945.png" id="2_o8res"]
+[ext_resource type="Script" uid="uid://dmu845bi3fbg4" path="res://Scripts/Units/Skills/Base Resource/passive_skill_data.gd" id="3_a84kr"]
 [ext_resource type="PackedScene" uid="uid://qsxyj0k816w5" path="res://Scenes/Imported 3D Models/k-buto.tscn" id="3_otk63"]
 [ext_resource type="Script" uid="uid://ua6b30uhdqnw" path="res://Scripts/base resources/unit_data.gd" id="4_2xf7d"]
-[ext_resource type="Resource" path="res://Resources/Units/Skills/Passives/passive_hardened_shell.tres" id="5_vrvo8"]
+[ext_resource type="Resource" uid="uid://dcnn688bvg7lk" path="res://Resources/Units/Skills/Passives/passive_hardened_shell.tres" id="5_vrvo8"]
 [ext_resource type="Resource" path="res://Resources/Weapons/weapon_horn_tip.tres" id="6_weapon"]
 [ext_resource type="Script" uid="uid://db1candpfydib" path="res://Scripts/base resources/item_data.gd" id="8_weapon_script"]
-[ext_resource type="Resource" path="res://Resources/Weapons/weapon_mortar_cannon.tres" id="20_cannon"]
-[ext_resource type="Resource" path="res://Resources/Weapons/weapon_long_rifle.tres" id="21_rifle"]
+[ext_resource type="Resource" uid="uid://cbf54w6d1cmp4" path="res://Resources/Weapons/weapon_mortar_cannon.tres" id="20_cannon"]
+[ext_resource type="Resource" uid="uid://clckdi8huyaip" path="res://Resources/Weapons/weapon_long_rifle.tres" id="21_rifle"]
 [ext_resource type="Resource" path="res://Resources/Weapons/weapon_drill.tres" id="40_drill"]
 [ext_resource type="Resource" path="res://Resources/Weapons/weapon_flywheel.tres" id="41_flywheel"]
 [ext_resource type="Resource" path="res://Resources/Weapons/weapon_repeater.tres" id="42_repeater"]
@@ -26,7 +27,6 @@ icon = ExtResource("2_o8res")
 model_scene = ExtResource("3_otk63")
 base_stats = ExtResource("1_gspmx")
 role = 0
-movement = 0
 active_skill = ExtResource("1_px7mu")
 passive_skill = ExtResource("5_vrvo8")
 melee_item = ExtResource("6_weapon")

@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="ItemData" format=3]
+[gd_resource type="Resource" script_class="ItemData" format=3 uid="uid://clckdi8huyaip"]
 
 [ext_resource type="Script" uid="uid://db1candpfydib" path="res://Scripts/base resources/item_data.gd" id="1_data"]
 [ext_resource type="PackedScene" path="res://Scenes/Imported 3D Models/Weapons/long_rifle.tscn" id="2_scene"]
@@ -16,4 +16,6 @@ min_range = 5.0
 max_range = 14.0
 cooldown = 4.0
 shot_speed = 90.0
+shot_color = Color(0, 0, 0, 1)
+shot_length = 0.0
 stat_effects = Array[ExtResource("3_effect_script")]([ExtResource("4_effect")])

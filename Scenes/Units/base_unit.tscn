@@ -5,6 +5,10 @@
 [ext_resource type="PackedScene" path="res://Scenes/Units/stun_stars.tscn" id="20_stun"]
 [ext_resource type="PackedScene" path="res://Scenes/Units/root_snare.tscn" id="21_root"]
 [ext_resource type="PackedScene" path="res://Scenes/Units/silence_marks.tscn" id="22_silence"]
+[ext_resource type="PackedScene" path="res://Scenes/Units/disarm_marks.tscn" id="23_disarm"]
+[ext_resource type="Script" uid="uid://b0jfjvglw3rqg" path="res://Scripts/Units/buff_glow.gd" id="24_glow"]
+[ext_resource type="Shader" uid="uid://b0tbg62k7bvxn" path="res://Resources/shaders/buff_glow.gdshader" id="25_shader"]
+[ext_resource type="Shader" uid="uid://cdpy2j24jpbkd" path="res://Resources/shaders/buff_halo.gdshader" id="26_halo"]
 
 [sub_resource type="CapsuleShape3D" id="CapsuleShape3D_base"]
 radius = 0.4
@@ -18,6 +22,21 @@ inner_radius = 0.35
 outer_radius = 0.4
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_base"]
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_halo"]
+render_priority = 0
+shader = ExtResource("26_halo")
+shader_parameter/glow_color = Color(1, 1, 1, 1)
+shader_parameter/width = 0.05
+shader_parameter/push_back = 0.35
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_glow"]
+render_priority = 1
+next_pass = SubResource("ShaderMaterial_halo")
+shader = ExtResource("25_shader")
+shader_parameter/glow_color = Color(1, 1, 1, 1)
+shader_parameter/edge_sharpness = 3.0
+shader_parameter/middle_glow = 0.0
 
 [node name="Base Unit" type="CharacterBody3D" unique_id=1206759049]
 script = ExtResource("1_base")
@@ -44,3 +63,9 @@ surface_material_override/0 = SubResource("StandardMaterial3D_base")
 [node name="Root Snare" parent="." instance=ExtResource("21_root")]
 
 [node name="Silence Marks" parent="." instance=ExtResource("22_silence")]
+
+[node name="Disarm Marks" parent="." instance=ExtResource("23_disarm")]
+
+[node name="Buff Glow" type="Node" parent="."]
+script = ExtResource("24_glow")
+glow_material = SubResource("ShaderMaterial_glow")

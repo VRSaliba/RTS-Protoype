@@ -153,6 +153,13 @@ func get_cooldown_ratio() -> float:
 		return 0.0
 	return clampf(cooldown_left / cooldown_total, 0.0, 1.0)
 
+## The same for one of the unit's passives. Always 0 for a passive without a cooldown.
+func get_passive_cooldown_ratio(passive: PassiveSkillData) -> float:
+	if passive.cooldown <= 0.0 or not passive.trigger in \
+			[PassiveSkillData.Trigger.DAMAGE_DEALT, PassiveSkillData.Trigger.DAMAGE_TAKEN]:
+		return 0.0
+	return clampf(_passives[passive] / passive.cooldown, 0.0, 1.0)
+
 ## Called by the unit at the moment the skill's effect happens: pays the mana,
 ## applies the skill's effects to `targets` and starts the cooldown.
 func commit_active_use(targets: Array[BaseUnit]) -> void:

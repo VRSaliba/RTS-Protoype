@@ -2,9 +2,11 @@
 
 [ext_resource type="Script" uid="uid://dld3g3bwgphwd" path="res://Scripts/Units/Skills/Effects/damage_effect.gd" id="1_effect"]
 [ext_resource type="Texture2D" path="res://Resources/Icons/Skills/icon_venom.svg" id="2_icon"]
+[ext_resource type="PackedScene" path="res://Scenes/Skill Visuals/venom_visual.tscn" id="9_visual"]
 
 [resource]
 script = ExtResource("1_effect")
+glow_color = Color(0.75, 0.95, 0, 0.9)
 defense_type = 1
 attack_multiplier = 0.15
 attack_stat = 1
@@ -16,4 +18,5 @@ tick_interval = 0.5
 max_stacks = 3
 status_name = "Venom"
 status_icon = ExtResource("2_icon")
+visual = ExtResource("9_visual")
 metadata/_custom_type_script = "uid://dld3g3bwgphwd"

@@ -1,0 +1,15 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" uid="uid://de8who5oij5am" path="res://Scripts/Units/combat_number.gd" id="1_number"]
+
+[node name="Combat Number" type="Label3D"]
+physics_interpolation_mode = 2
+pixel_size = 0.01
+billboard = 1
+double_sided = false
+render_priority = 2
+outline_render_priority = 1
+outline_modulate = Color(0, 0, 0, 1)
+font_size = 30
+outline_size = 10
+script = ExtResource("1_number")

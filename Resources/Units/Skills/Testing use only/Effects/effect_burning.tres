@@ -4,6 +4,7 @@
 
 [resource]
 script = ExtResource("1_effect")
+glow_color = Color(1, 0.4, 0, 1)
 flat_amount = 4.0
 affects_neutrals = true
 affects_enemies = true

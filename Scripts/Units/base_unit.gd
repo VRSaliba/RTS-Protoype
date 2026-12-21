@@ -1,6 +1,8 @@
 extends CharacterBody3D
 class_name BaseUnit
 
+const COMBAT_NUMBER: PackedScene = preload("res://Scenes/Units/combat_number.tscn")
+
 @onready var nav_agent: NavigationAgent3D = $NavigationAgent3D
 @onready var selected_mesh: MeshInstance3D = $"Selected Mesh"
 @onready var health_bar: Sprite3D = $"Health Bar"
@@ -207,6 +209,8 @@ var _skill_serial: int = 0
 var _push_time: float = 0.0
 var _push_left: float = 0.0
 var _push_velocity: Vector3 = Vector3.ZERO
+# Whether the last push was a knockback (see knock_back) and not the unit's own lunge.
+var _push_is_knockback: bool = false
 
 const AUTO_CAST_INTERVAL: float = 0.25
 var _auto_cast_timer: float = 0.0
@@ -284,8 +288,8 @@ func _physics_process(delta: float) -> void:
 	_update_target_scan(delta)
 	_update_auto_cast(delta)
 	_update_weapons(delta)
-	# A unit being pushed (see push_along_ground) does nothing else until the push ends, and a
-	# stunned one until the stun ends.
+	# A lunging unit (see push_along_ground) does nothing else until the lunge ends, and a
+	# stunned or knocked back one until that ends.
 	if not _update_push(delta) and not is_stunned():
 		match current_state:
 			UnitState.MOVING: state_moving()
@@ -537,7 +541,9 @@ func _update_weapons(delta: float) -> void:
 		return
 	for weapon in weapons:
 		weapon.update(delta)
-		if not is_stunned() and weapon != main_weapon and not weapon.is_melee() and weapon.aim(delta):
+		if weapon == main_weapon or weapon.is_melee() or is_stunned() or is_disarmed():
+			continue
+		if weapon.aim(delta):
 			weapon.land_attack(weapon.get_target())
 
 ## Whether this unit decides by itself who to attack and when to use its skill. AI units
@@ -652,8 +658,8 @@ func get_ground_height(point: Vector3) -> float:
 	return hit["position"].y if hit else point.y
 
 ## Slides the unit along the ground by `offset` (only its flat part counts) over `time`
-## seconds of battle time, starting fast and slowing to a stop. Used by KnockbackEffect and
-## LungeEffect. The unit keeps its state but does nothing else until the push ends.
+## seconds of battle time, starting fast and slowing to a stop. Used by LungeEffect, and
+## by knock_back(). The unit keeps its state but does nothing else until the push ends.
 func push_along_ground(offset: Vector3, time: float) -> void:
 	if current_state == UnitState.DEAD:
 		return
@@ -662,10 +668,20 @@ func push_along_ground(offset: Vector3, time: float) -> void:
 	_push_left = _push_time
 	# The speed falls evenly to zero, so it starts at twice the average speed.
 	_push_velocity = offset * 2.0 / _push_time
+	_push_is_knockback = false
 
-## Whether the unit is being pushed right now.
-func is_being_pushed() -> bool:
-	return _push_left > 0.0
+## Pushes the unit against its will (see push_along_ground). Until the push ends it acts as if
+## stunned. Used by KnockbackEffect.
+func knock_back(offset: Vector3, time: float) -> void:
+	if current_state == UnitState.DEAD:
+		return
+	interrupt()
+	push_along_ground(offset, time)
+	_push_is_knockback = true
+
+## Whether the unit is being knocked back right now.
+func is_knocked_back() -> bool:
+	return _push_is_knockback and _push_left > 0.0
 
 # Moves the unit during a push. Returns whether the unit is being pushed.
 func _update_push(delta: float) -> bool:
@@ -860,14 +876,18 @@ func is_using_skill() -> bool:
 
 # --- Crowd control (see ControlEffect) -----------------------------------------
 
+## Whether the unit can do nothing: a stun is on it, or it is being knocked back.
 func is_stunned() -> bool:
-	return statuses.has_kind(StunEffect)
+	return statuses.has_kind(StunEffect) or is_knocked_back()
 
 func is_rooted() -> bool:
 	return statuses.has_kind(RootEffect)
 
 func is_silenced() -> bool:
 	return statuses.has_kind(SilenceEffect)
+
+func is_disarmed() -> bool:
+	return statuses.has_kind(DisarmEffect)
 
 ## Stops the attack or skill the unit is in the middle of. An order it has not started yet
 ## stays. A skill that did not take effect yet costs nothing.
@@ -878,6 +898,13 @@ func interrupt() -> void:
 	for weapon in weapons:
 		weapon.cancel()
 	velocity = Vector3.ZERO
+
+## Stops the attack the unit is in the middle of. The hits that are left are lost.
+func cancel_attack() -> void:
+	if attack_hit_pending:
+		_interrupt_swing()
+	for weapon in weapons:
+		weapon.cancel()
 
 ## Gives up the skill the unit was ordered to use, unless it already took effect.
 func cancel_skill() -> void:
@@ -1106,7 +1133,7 @@ func attack(weapon: UnitWeapon, target: BaseUnit) -> void:
 # Whether `weapon` can start an attack right now. Attacks with an animation wait for the one
 # that is playing, because the body can only do one at a time.
 func _can_attack_with(weapon: UnitWeapon) -> bool:
-	if not weapon.is_ready() or current_action == &"hurt" or attack_hit_pending:
+	if is_disarmed() or not weapon.is_ready() or current_action == &"hurt" or attack_hit_pending:
 		return false
 	return not (_is_attack_animation(current_action) and _swing_weapon != weapon)
 
@@ -1177,9 +1204,10 @@ func get_attack_speed() -> float:
 func hit_unit(victim: BaseUnit, amount: float, physical_part: float, is_direct: bool = true) -> void:
 	if not is_alive(victim):
 		return
-	if randf() * 100.0 < base_stats.crit_chance:
+	var is_crit := randf() * 100.0 < base_stats.crit_chance
+	if is_crit:
 		amount *= 1.0 + base_stats.crit_damage / 100.0
-	var damage := victim.take_damage(amount, physical_part, self, is_direct)
+	var damage := victim.take_damage(amount, physical_part, self, is_direct, is_crit)
 	# Only a hit that connected counts as aggression.
 	Diplomacy.report_attack(team, victim.team)
 	if skills and is_direct:
@@ -1190,9 +1218,10 @@ func hit_unit(victim: BaseUnit, amount: float, physical_part: float, is_direct: 
 func heal(amount: float) -> void:
 	if current_state == UnitState.DEAD or amount <= 0.0:
 		return
-	base_stats.current_health_points = minf(
-			base_stats.current_health_points + amount, base_stats.max_health_points)
+	amount = minf(amount, base_stats.max_health_points - base_stats.current_health_points)
+	base_stats.current_health_points += amount
 	health_bar.progress_bar.value = base_stats.current_health_points
+	_show_number(amount, CombatNumber.Kind.HEALING)
 
 ## Changes the unit's maximum health. When it goes up, the unit gains the same amount of
 ## health. When it goes down, the unit only loses what is above the new maximum.
@@ -1207,12 +1236,15 @@ func set_max_health(value: float) -> void:
 ## Takes damage, reduced by the unit's defenses (see hit_unit for `physical_part`), and
 ## returns how much it really was. `is_direct` is false for damage over time and damage from
 ## passives: the unit does not flinch, what it is doing is not interrupted, and its own
-## passives do not react.
+## passives do not react. `is_crit` only changes how the damage number looks.
 func take_damage(amount: float, physical_part: float,
-		attacker: BaseUnit = null, is_direct: bool = true) -> float:
+		attacker: BaseUnit = null, is_direct: bool = true, is_crit: bool = false) -> float:
 	if current_state == UnitState.DEAD:
 		return 0.0
-	var damage_taken_amount := base_stats.reduce_damage(amount, physical_part)
+	var damage := base_stats.reduce_damage(amount, physical_part)
+	_show_number(damage.x, CombatNumber.Kind.PHYSICAL, is_crit)
+	_show_number(damage.y, CombatNumber.Kind.MAGIC, is_crit)
+	var damage_taken_amount := damage.x + damage.y
 	base_stats.current_health_points -= damage_taken_amount
 	health_bar.progress_bar.value = base_stats.current_health_points
 	if base_stats.current_health_points > 0 and is_direct:
@@ -1233,6 +1265,16 @@ func take_damage(amount: float, physical_part: float,
 		skills.notify_damage_taken(attacker, damage_taken_amount)
 	damage_taken.emit()
 	return damage_taken_amount
+
+# Pops up a number above the health bar. Nothing for an amount of 0. It is not part of the health
+# bar, which disappears at once when the unit dies.
+func _show_number(amount: float, kind: CombatNumber.Kind, is_crit: bool = false) -> void:
+	if amount <= 0.0:
+		return
+	var number: CombatNumber = COMBAT_NUMBER.instantiate()
+	add_child(number)
+	number.position = health_bar.position
+	number.show_amount(amount, kind, is_crit)
 
 # Adds a hit to the recent ones. True when together they are enough to make the unit flinch.
 func _count_towards_flinch(damage: float) -> bool:
@@ -1447,7 +1489,7 @@ func _update_animation() -> void:
 	if animator == null or action_playing or paused or current_state == UnitState.DEAD:
 		return
 	var moving := current_state in [UnitState.MOVING, UnitState.ATTACKING] \
-		and (velocity.length() > 0.1 or is_turning)
+		and (velocity.length() > 0.1 or is_turning) and not is_stunned()
 	if moving and animator.has_state(&"walk"):
 		animator.play(&"walk")
 	else:

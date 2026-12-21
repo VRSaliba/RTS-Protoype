@@ -1,7 +1,7 @@
-[gd_resource type="Resource" script_class="HealEffect" format=3]
+[gd_resource type="Resource" script_class="HealEffect" format=3 uid="uid://e82wkx8juyko"]
 
 [ext_resource type="Script" uid="uid://cclr0phpfnkrg" path="res://Scripts/Units/Skills/Effects/heal_effect.gd" id="1_effect"]
-[ext_resource type="Texture2D" path="res://Resources/Icons/Skills/icon_pollen_cloud.svg" id="2_icon"]
+[ext_resource type="Texture2D" uid="uid://df1griyulok6c" path="res://Resources/Icons/Skills/icon_pollen_cloud.svg" id="2_icon"]
 
 [resource]
 script = ExtResource("1_effect")
@@ -13,4 +13,5 @@ duration = 5.0
 tick_interval = 0.5
 status_name = "Pollen"
 status_icon = ExtResource("2_icon")
+glow_color = null
 metadata/_custom_type_script = "uid://cclr0phpfnkrg"

@@ -67,11 +67,12 @@ func get_attack(stat: AttackStat) -> int:
 		AttackStat.ARTILLERY: return artillery_attack
 	return melee_attack
 
-## What is left of `amount` damage after the unit's defenses. `physical_part` of it (0 to 1)
+## What is left of `amount` damage after the unit's defenses: physical damage in x and magic
+## damage in y. `physical_part` of it (0 to 1)
 ## meets the physical defense, and the rest the magic defense.
-func reduce_damage(amount: float, physical_part: float) -> float:
+func reduce_damage(amount: float, physical_part: float) -> Vector2:
 	var physical := amount * physical_part
-	return _after_defense(physical, physical_defense) + _after_defense(amount - physical, magic_defense)
+	return Vector2(_after_defense(physical, physical_defense), _after_defense(amount - physical, magic_defense))
 
 # Every point of defense counts for less than the one before: 0 takes full damage, 100 takes
 # half, 300 a quarter. Damage is never negative.

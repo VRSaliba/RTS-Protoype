@@ -1,7 +1,8 @@
-[gd_resource type="Resource" script_class="StatEffect" format=3]
+[gd_resource type="Resource" script_class="StatEffect" format=3 uid="uid://boff3m4jgvqi2"]
 
 [ext_resource type="Script" uid="uid://cihy1wotmmw2j" path="res://Scripts/Units/Skills/Effects/stat_effect.gd" id="1_effect"]
-[ext_resource type="Texture2D" path="res://Resources/Icons/Skills/icon_revving_up.svg" id="2_icon"]
+[ext_resource type="Texture2D" uid="uid://bvk5nds4drjae" path="res://Resources/Icons/Skills/icon_revving_up.svg" id="2_icon"]
+[ext_resource type="PackedScene" path="res://Scenes/Skill Visuals/revving_up_visual.tscn" id="9_visual"]
 
 [resource]
 script = ExtResource("1_effect")
@@ -13,8 +14,9 @@ percent_changes = Dictionary[int, float]({
 })
 affects_caster = true
 has_duration = true
-duration = 3.0
 max_stacks = 3
 status_name = "Revving Up"
 status_icon = ExtResource("2_icon")
+glow_color = Color(1, 0.65, 0.1, 0.8)
+visual = ExtResource("9_visual")
 metadata/_custom_type_script = "uid://cihy1wotmmw2j"

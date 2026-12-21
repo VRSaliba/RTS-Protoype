@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="ItemData" format=3]
+[gd_resource type="Resource" script_class="ItemData" format=3 uid="uid://cbf54w6d1cmp4"]
 
 [ext_resource type="Script" uid="uid://db1candpfydib" path="res://Scripts/base resources/item_data.gd" id="1_data"]
 [ext_resource type="PackedScene" path="res://Scenes/Imported 3D Models/Weapons/mortar_cannon.tscn" id="2_scene"]

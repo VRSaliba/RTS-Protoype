@@ -1,8 +1,8 @@
 class_name SkillVisual
 extends Node3D
-## Root of a visual effect scene: the Visual of an ActiveSkillData, or the Impact Visual of a
-## weapon with an area. The unit
-## places it where the skill takes effect, at that moment, and calls play(). Every
+## Root of a visual effect scene: the Visual of an ActiveSkillData or a SkillEffect, or the
+## Impact Visual of a weapon with an area. It is placed where the skill takes effect (on the
+## floor) or on the unit the effect lands on (at the middle of its body), and plays at once. Every
 ## CPUParticles3D under it fires once. It freezes while the battle is paused and removes
 ## itself when its time is up.
 

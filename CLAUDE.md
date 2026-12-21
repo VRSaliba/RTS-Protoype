@@ -46,13 +46,14 @@ $p.WaitForExit(90000); Get-Content "$env:TEMP\gd_out.txt","$env:TEMP\gd_err.txt"
   their death animation, so check units with `BaseUnit.is_alive()`, not just `is_instance_valid()`.
 - **Damage and healing:** use `hit_unit()` and `heal()`. `hit_unit()` also rolls critical
   hits, applies physical or magic defense, reports aggression to `Diplomacy` and triggers
-  passives. Damage over time uses `take_damage()` directly, so it never crits.
+  passives. Damage over time uses `take_damage()` directly, so it never crits. Both pop up a
+  `CombatNumber` above the health bar, so never change health directly.
 - **Pause:** it is custom, not `get_tree().paused`. The level calls `pause()` and
   `resume()` on units. Anything that counts time must stop while `paused` is true.
 - **Skills:** a skill is a `.tres` made in the inspector (`ActiveSkillData` or
   `PassiveSkillData`) and put in a `UnitData`. What it does is its list of `SkillEffect`s
   (`DamageEffect`, `HealEffect`, `StatEffect`, `KnockbackEffect`, `LungeEffect`, and the crowd control
-  `StunEffect`, `RootEffect`, `SilenceEffect`), applied in
+  `StunEffect`, `RootEffect`, `SilenceEffect`, `DisarmEffect`), applied in
   order, each with its own strength, duration and choice of who it affects. Every effect is its
   own `.tres` file that several skills can share. The list holds `SkillEffectEntry`s: an effect
   file, its chance to work in that skill, and a Wait After time before the next effects
@@ -64,7 +65,9 @@ $p.WaitForExit(90000); Get-Content "$env:TEMP\gd_out.txt","$env:TEMP\gd_err.txt"
   the unit (like `push_along_ground()`) or in `StatusComponent`.
   `SkillTargeting.resolve()` is the only place that decides who a skill hits.
   An active skill's optional `visual` scene (root: `SkillVisual`, in `Scenes/Skill Visuals/`)
-  is spawned where it takes effect; the level pauses it through the `SkillVisual.GROUP` group.
+  is spawned where it takes effect, and an effect's own `visual` (used by passives) on every unit it
+  lands on; the level pauses them through the `SkillVisual.GROUP` group. A buff or debuff that lasts sets its
+  effect's `glow_color`, and `BuffGlow` makes the unit glow until it ends.
 - **Acting by itself:** a unit picks targets and uses its skill by itself when
   `_acts_by_itself()` is true: always for AI units, and for the whole player team while the
   Auto button is on (`PlayerUnit.auto_mode`). That behaviour lives in `BaseUnit`, so both
@@ -74,7 +77,9 @@ $p.WaitForExit(90000); Get-Content "$env:TEMP\gd_out.txt","$env:TEMP\gd_err.txt"
   `StatEffect`, because writing to `unit.base_stats` can be overwritten. Current health and
   mana are the exception.
 - **Crowd control:** a `ControlEffect` on the unit is the only record of it. Ask `unit.is_stunned()`,
-  `is_rooted()` or `is_silenced()`; never store it in the unit or fake it with a stat change.
+  `is_rooted()`, `is_silenced()` or `is_disarmed()`; never store it in the unit or fake it with a stat
+  change. The one exception is a knockback (`knock_back()`), which also counts as stunned until the push
+  ends. A unit's own lunge uses `push_along_ground()` and does not.
 - **Models:** the scene root uses `UnitModel`, with a `ModelAnimator` that maps generic
   states (`walk`, `attack`, `hurt`...) to animations. Animations fire `hit` and `cast`
   events; without them, units fall back to a fixed delay. Team colors come from the model's

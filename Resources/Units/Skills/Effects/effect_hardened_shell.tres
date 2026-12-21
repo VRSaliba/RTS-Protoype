@@ -1,7 +1,8 @@
-[gd_resource type="Resource" script_class="StatEffect" format=3]
+[gd_resource type="Resource" script_class="StatEffect" format=3 uid="uid://basxbhsofpxsv"]
 
 [ext_resource type="Script" uid="uid://cihy1wotmmw2j" path="res://Scripts/Units/Skills/Effects/stat_effect.gd" id="1_effect"]
-[ext_resource type="Texture2D" path="res://Resources/Icons/Skills/icon_hardened_shell.svg" id="2_icon"]
+[ext_resource type="Texture2D" uid="uid://37jpio1ajb70" path="res://Resources/Icons/Skills/icon_hardened_shell.svg" id="2_icon"]
+[ext_resource type="PackedScene" path="res://Scenes/Skill Visuals/hardened_shell_visual.tscn" id="9_visual"]
 
 [resource]
 script = ExtResource("1_effect")
@@ -15,4 +16,6 @@ duration = 4.0
 max_stacks = 5
 status_name = "Hardened Shell"
 status_icon = ExtResource("2_icon")
+glow_color = Color(0.6, 0.85, 1, 0.8)
+visual = ExtResource("9_visual")
 metadata/_custom_type_script = "uid://cihy1wotmmw2j"

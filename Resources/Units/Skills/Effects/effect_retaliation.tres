@@ -1,10 +1,12 @@
 [gd_resource type="Resource" script_class="DamageEffect" format=3]
 
 [ext_resource type="Script" uid="uid://dld3g3bwgphwd" path="res://Scripts/Units/Skills/Effects/damage_effect.gd" id="1_effect"]
+[ext_resource type="PackedScene" path="res://Scenes/Skill Visuals/retaliation_visual.tscn" id="9_visual"]
 
 [resource]
 script = ExtResource("1_effect")
 event_damage_multiplier = 0.25
 affects_neutrals = true
 affects_enemies = true
+visual = ExtResource("9_visual")
 metadata/_custom_type_script = "uid://dld3g3bwgphwd"

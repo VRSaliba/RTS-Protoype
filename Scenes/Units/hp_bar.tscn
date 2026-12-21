@@ -46,21 +46,21 @@ corner_radius_bottom_left = 3
 
 [node name="Health Bar" type="Sprite3D" unique_id=1765719624]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.1241179, 0)
+offset = Vector2(0, -23)
 billboard = 1
 texture = SubResource("ViewportTexture_x07em")
 script = ExtResource("1_4k1fj")
 
 [node name="SubViewport" type="SubViewport" parent="." unique_id=1745598685]
 transparent_bg = true
-size = Vector2i(232, 99)
+size = Vector2i(232, 145)
 render_target_update_mode = 4
 
 [node name="Panel" type="Panel" parent="SubViewport" unique_id=585770195]
-anchors_preset = 15
+anchors_preset = 10
 anchor_right = 1.0
-anchor_bottom = 1.0
+offset_bottom = 99.0
 grow_horizontal = 2
-grow_vertical = 2
 theme_override_styles/panel = SubResource("StyleBoxEmpty_x07em")
 
 [node name="ProgressBar" type="ProgressBar" parent="SubViewport/Panel" unique_id=1712145838]
@@ -80,8 +80,9 @@ theme_override_styles/background = SubResource("StyleBoxFlat_x07em")
 theme_override_styles/fill = SubResource("StyleBoxFlat_hfmnt")
 value = 100.0
 rounded = true
+show_percentage = false
 
-[node name="Mana Bar" type="ProgressBar" parent="SubViewport/Panel"]
+[node name="Mana Bar" type="ProgressBar" parent="SubViewport/Panel" unique_id=880592373]
 layout_mode = 1
 anchors_preset = -1
 anchor_left = 0.042
@@ -113,19 +114,19 @@ text = "IDLE"
 horizontal_alignment = 1
 vertical_alignment = 1
 
-[node name="Status Label" type="Label" parent="SubViewport"]
-anchors_preset = 7
-anchor_left = 0.5
-anchor_top = 1.0
-anchor_right = 0.5
-anchor_bottom = 1.0
-offset_left = -20.0
-offset_top = -23.0
-offset_right = 20.0
+[node name="Status Label" type="Label" parent="SubViewport" unique_id=923830546]
+anchors_preset = 10
+anchor_right = 1.0
+offset_left = 4.0
+offset_top = 76.0
+offset_right = -4.0
+offset_bottom = 145.0
 grow_horizontal = 2
-grow_vertical = 0
 theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
+theme_override_constants/line_spacing = -1
 theme_override_constants/outline_size = 5
 theme_override_font_sizes/font_size = 16
 horizontal_alignment = 1
-vertical_alignment = 1
+autowrap_mode = 2
+text_overrun_behavior = 3
+max_lines_visible = 3

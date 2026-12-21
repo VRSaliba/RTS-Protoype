@@ -1,0 +1,36 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" uid="uid://bdp1f4d6myltc" path="res://Scripts/Units/control_visual.gd" id="1_visual"]
+[ext_resource type="Script" uid="uid://bid8wey3fxfn3" path="res://Scripts/Units/Skills/Effects/disarm_effect.gd" id="2_kind"]
+[ext_resource type="Texture2D" path="res://Resources/Skill Visuals/disarm_mark.svg" id="3_icon"]
+
+[node name="Disarm Marks" type="Node3D"]
+script = ExtResource("1_visual")
+kind = ExtResource("2_kind")
+width = 1.5
+height_offset = -0.75
+turn_speed = 0.25
+
+[node name="Mark 1" type="Sprite3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.000, 0, 1.000)
+cast_shadow = 0
+pixel_size = 0.0075
+billboard = 1
+alpha_cut = 1
+texture = ExtResource("3_icon")
+
+[node name="Mark 2" type="Sprite3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.866, 0, -0.500)
+cast_shadow = 0
+pixel_size = 0.0075
+billboard = 1
+alpha_cut = 1
+texture = ExtResource("3_icon")
+
+[node name="Mark 3" type="Sprite3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.866, 0, -0.500)
+cast_shadow = 0
+pixel_size = 0.0075
+billboard = 1
+alpha_cut = 1
+texture = ExtResource("3_icon")

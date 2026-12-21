@@ -1,9 +1,11 @@
 [gd_resource type="Resource" script_class="HealEffect" format=3]
 
 [ext_resource type="Script" uid="uid://cclr0phpfnkrg" path="res://Scripts/Units/Skills/Effects/heal_effect.gd" id="1_effect"]
+[ext_resource type="PackedScene" path="res://Scenes/Skill Visuals/self_repair_visual.tscn" id="9_visual"]
 
 [resource]
 script = ExtResource("1_effect")
 target_max_health_multiplier = 0.01
 affects_caster = true
+visual = ExtResource("9_visual")
 metadata/_custom_type_script = "uid://cclr0phpfnkrg"

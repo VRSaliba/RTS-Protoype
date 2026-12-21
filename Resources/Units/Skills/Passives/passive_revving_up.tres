@@ -2,7 +2,7 @@
 
 [ext_resource type="Script" uid="uid://dmu845bi3fbg4" path="res://Scripts/Units/Skills/Base Resource/passive_skill_data.gd" id="0_skill"]
 [ext_resource type="Script" uid="uid://cr78jjmfm21m1" path="res://Scripts/Units/Skills/Base Resource/skill_effect_entry.gd" id="1_entry"]
-[ext_resource type="Resource" path="res://Resources/Units/Skills/Effects/effect_revving_up.tres" id="2_revving"]
+[ext_resource type="Resource" uid="uid://boff3m4jgvqi2" path="res://Resources/Units/Skills/Effects/effect_revving_up.tres" id="2_revving"]
 [ext_resource type="Texture2D" uid="uid://bvk5nds4drjae" path="res://Resources/Icons/Skills/icon_revving_up.svg" id="3_icon"]
 
 [sub_resource type="Resource" id="Resource_entry1"]

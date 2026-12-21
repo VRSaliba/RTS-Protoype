@@ -2,11 +2,6 @@
 
 [ext_resource type="Script" uid="uid://cwxohm0l7sfcb" path="res://Scripts/Units/3D Models/team_materials.gd" id="1_team"]
 
-[sub_resource type="StandardMaterial3D" id="ally_weapon_trim"]
-resource_name = "Weapon_trim"
-albedo_color = Color(0.55, 0.8, 0.95, 1)
-roughness = 0.5
-
 [sub_resource type="StandardMaterial3D" id="ally_eye"]
 resource_name = "Eye_red"
 cull_mode = 2
@@ -27,9 +22,9 @@ cull_mode = 2
 albedo_color = Color(0.55, 0.8, 0.95, 1)
 roughness = 0.5
 
-[sub_resource type="StandardMaterial3D" id="enemy_weapon_trim"]
+[sub_resource type="StandardMaterial3D" id="ally_weapon_trim"]
 resource_name = "Weapon_trim"
-albedo_color = Color(0.48, 0.18, 0.66, 1)
+albedo_color = Color(0.55, 0.8, 0.95, 1)
 roughness = 0.5
 
 [sub_resource type="StandardMaterial3D" id="enemy_eye"]
@@ -52,9 +47,9 @@ cull_mode = 2
 albedo_color = Color(0.48, 0.18, 0.66, 1)
 roughness = 0.5
 
-[sub_resource type="StandardMaterial3D" id="neutral_weapon_trim"]
+[sub_resource type="StandardMaterial3D" id="enemy_weapon_trim"]
 resource_name = "Weapon_trim"
-albedo_color = Color(0.72, 0.72, 0.7, 1)
+albedo_color = Color(0.48, 0.18, 0.66, 1)
 roughness = 0.5
 
 [sub_resource type="StandardMaterial3D" id="neutral_eye"]
@@ -72,6 +67,11 @@ roughness = 0.55
 [sub_resource type="StandardMaterial3D" id="neutral_trim"]
 resource_name = "Trim_orange"
 cull_mode = 2
+albedo_color = Color(0.72, 0.72, 0.7, 1)
+roughness = 0.5
+
+[sub_resource type="StandardMaterial3D" id="neutral_weapon_trim"]
+resource_name = "Weapon_trim"
 albedo_color = Color(0.72, 0.72, 0.7, 1)
 roughness = 0.5
 

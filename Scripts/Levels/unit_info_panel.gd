@@ -88,7 +88,13 @@ func _refresh() -> void:
 	_attack_cooldown_cut.text = "%d%%" % roundi(minf(stats.attack_cooldown_reduction, UnitWeapon.MAX_COOLDOWN_REDUCTION) * 100.0)
 	_move_speed.text = "%.1f" % stats.movement_speed
 	_skill_cooldown_cut.text = "%d%%" % roundi(stats.skill_cooldown_reduction * 100.0)
-	active_slot.show_cooldown(_unit.skills.get_cooldown_ratio())
+	var skills: SkillComponent = _unit.skills
+	active_slot.show_cooldown(skills.get_cooldown_ratio())
+	if skills.passive_skill:
+		_passive.show_cooldown(skills.get_passive_cooldown_ratio(skills.passive_skill))
+	for i in skills.item_passives.size():
+		var slot: IconSlot = _item_passives.get_child(i)
+		slot.show_cooldown(skills.get_passive_cooldown_ratio(skills.item_passives[i]))
 	_refresh_statuses()
 
 # Health is rounded up, so a living unit never shows 0. A bar whose maximum is 0 would look
