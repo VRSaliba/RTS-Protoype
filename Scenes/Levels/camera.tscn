@@ -1,6 +1,6 @@
 [gd_scene format=3 uid="uid://b6x25b48736qc"]
 
-[ext_resource type="Script" uid="uid://deb4j1be6b1bh" path="res://Scripts/Units/camera_control.gd" id="1_rtr5j"]
+[ext_resource type="Script" uid="uid://deb4j1be6b1bh" path="res://Scripts/Levels/camera_control.gd" id="1_rtr5j"]
 
 [sub_resource type="QuadMesh" id="QuadMesh_x07em"]
 flip_faces = true

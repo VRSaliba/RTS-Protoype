@@ -1,6 +1,6 @@
 [gd_scene format=3]
 
-[ext_resource type="Script" uid="uid://de8who5oij5am" path="res://Scripts/Units/combat_number.gd" id="1_number"]
+[ext_resource type="Script" uid="uid://de8who5oij5am" path="res://Scripts/Ui/combat_number.gd" id="1_number"]
 
 [node name="Combat Number" type="Label3D"]
 physics_interpolation_mode = 2

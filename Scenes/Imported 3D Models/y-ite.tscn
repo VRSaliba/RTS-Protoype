@@ -1,10 +1,10 @@
 [gd_scene format=3 uid="uid://bn81jdcfl3q40"]
 
 [ext_resource type="PackedScene" uid="uid://dh8w1so5ufvs7" path="res://Resources/3d models/Y-ite/y-ite.glb" id="1_model"]
-[ext_resource type="Script" uid="uid://cnpwu5d1mhh0y" path="res://Scripts/Units/unit_model.gd" id="2_unit_model"]
+[ext_resource type="Script" uid="uid://cnpwu5d1mhh0y" path="res://Scripts/Units/3D Models/unit_model.gd" id="2_unit_model"]
 [ext_resource type="Script" uid="uid://ctmbvrnpv0tf4" path="res://Scripts/Units/3D Models/model_animator.gd" id="3_animator"]
 [ext_resource type="Script" uid="uid://tyyohv3aoxxp" path="res://Scripts/Units/3D Models/gun_effects.gd" id="4_gun_effects"]
-[ext_resource type="Resource" path="res://Resources/3d models/Y-ite/Teams/y-ite_team_materials.tres" id="5_team"]
+[ext_resource type="Resource" uid="uid://ter4ojoj6hhn" path="res://Resources/3d models/Y-ite/Teams/y-ite_team_materials.tres" id="5_team"]
 
 [node name="Y-ite" unique_id=479036205 instance=ExtResource("1_model")]
 transform = Transform3D(0.3, 0, 0, 0, 0.3, 0, 0, 0, 0.3, 0, 0, 0)

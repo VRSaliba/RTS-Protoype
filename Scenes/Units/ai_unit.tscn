@@ -1,7 +1,7 @@
 [gd_scene format=3 uid="uid://bwx4np8cy5ppf"]
 
 [ext_resource type="PackedScene" uid="uid://p34l07qi7va1" path="res://Scenes/Units/base_unit.tscn" id="1_3hdac"]
-[ext_resource type="Script" uid="uid://cbb0t3l7hv4jv" path="res://Scripts/Units/ai_unit.gd" id="2_njici"]
+[ext_resource type="Script" uid="uid://cbb0t3l7hv4jv" path="res://Scripts/Units/Base Scripts/ai_unit.gd" id="2_njici"]
 
 [sub_resource type="ViewportTexture" id="ViewportTexture_3hdac"]
 viewport_path = NodePath("SubViewport")
@@ -11,7 +11,7 @@ albedo_color = Color(0.65707064, 0, 0.07196129, 1)
 
 [node name="Ai Unit" unique_id=562399450 instance=ExtResource("1_3hdac")]
 script = ExtResource("2_njici")
-scan_interval = 0.5
+uses_skill = true
 detects_threats = true
 threat_radius = 8.0
 warning_time = 2.0
@@ -33,6 +33,7 @@ zone_ring_width = 0.15
 zone_height_offset = -0.65
 
 [node name="Health Bar" parent="." index="3" unique_id=1307685597]
+offset = Vector2(0, 0)
 texture = SubResource("ViewportTexture_3hdac")
 
 [node name="Selected Mesh" parent="." index="4" unique_id=1465411022]

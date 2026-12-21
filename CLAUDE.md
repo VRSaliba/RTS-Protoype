@@ -26,10 +26,14 @@ $p.WaitForExit(90000); Get-Content "$env:TEMP\gd_out.txt","$env:TEMP\gd_err.txt"
 - `Scripts/Globals/`: autoloads `GlobalSignals` and `Diplomacy`, plus `GameManager`
   (root of the main scene, `Scenes/Levels/game_manager.tscn`, which loads Level 1).
 - `Scripts/Levels/`: `BaseBattleLevel` (selection, orders, aiming, pause, camera
-  switching) and the battle UI. Levels extend `BaseBattleLevel`.
-- `Scripts/Units/`: `BaseUnit`, with `PlayerUnit` and `AIUnit` extending it.
+  switching), the battle UI and the camera (`CameraControl`). Levels extend `BaseBattleLevel`.
+- `Scripts/Ui/`: what is drawn over units: health bar, damage numbers (`CombatNumber`) and
+  crowd control visuals (`ControlVisual`).
+- `Scripts/Units/Base Scripts/`: `BaseUnit`, with `PlayerUnit` and `AIUnit` extending it.
+- `Scripts/Units/Combat/`: `UnitWeapon`, `MeleeSlot`, `Teams` and `BuffGlow`.
+- `Scripts/Units/Pathfind/`: `DetourPlanner` (walking around other units).
 - `Scripts/Units/Skills/`, `Threat system/`, `3D Models/`: skills, neutral warnings,
-  model animation and procedural legs.
+  and models (`UnitModel`, animation, procedural legs, gun effects, `WeaponShell`).
 - `Scripts/base resources/`: the Resource classes (`UnitData`, `UnitBaseStats`, `SkillData`).
 - `Resources/Units/`: the `.tres` files holding unit and skill numbers.
 - `addons/dialogic/`: third-party. Don't edit it.

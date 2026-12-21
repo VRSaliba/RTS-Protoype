@@ -1,7 +1,7 @@
 [gd_scene format=3 uid="uid://c7we3vpyp5kdn"]
 
 [ext_resource type="PackedScene" uid="uid://p34l07qi7va1" path="res://Scenes/Units/base_unit.tscn" id="1_base"]
-[ext_resource type="Script" uid="uid://chuvcikpix7mu" path="res://Scripts/Units/player_unit.gd" id="2_player"]
+[ext_resource type="Script" uid="uid://chuvcikpix7mu" path="res://Scripts/Units/Base Scripts/player_unit.gd" id="2_player"]
 
 [sub_resource type="TorusMesh" id="TorusMesh_confirmed"]
 inner_radius = 0.7
@@ -19,7 +19,10 @@ move_marker_radius = 0.35
 path_desired_distance = 0.8
 path_height_offset = 0.15
 
-[node name="Confirmed Mesh" type="MeshInstance3D" parent="." index="6" unique_id=1109953853]
+[node name="Health Bar" parent="." index="3" unique_id=1307685597]
+offset = Vector2(0, 0)
+
+[node name="Confirmed Mesh" type="MeshInstance3D" parent="." index="5" unique_id=1109953853]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.6678342, 0)
 visible = false
 mesh = SubResource("TorusMesh_confirmed")

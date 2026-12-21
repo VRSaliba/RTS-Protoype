@@ -1,7 +1,7 @@
 [gd_scene format=3]
 
-[ext_resource type="PackedScene" path="res://Resources/3d models/Mantis/mantis.glb" id="1_model"]
-[ext_resource type="Script" uid="uid://cnpwu5d1mhh0y" path="res://Scripts/Units/unit_model.gd" id="2_unit_model"]
+[ext_resource type="PackedScene" uid="uid://babulalexf53w" path="res://Resources/3d models/Mantis/mantis.glb" id="1_model"]
+[ext_resource type="Script" uid="uid://cnpwu5d1mhh0y" path="res://Scripts/Units/3D Models/unit_model.gd" id="2_unit_model"]
 [ext_resource type="Script" uid="uid://ctmbvrnpv0tf4" path="res://Scripts/Units/3D Models/model_animator.gd" id="3_animator"]
 [ext_resource type="Script" uid="uid://crd1e4ffqqbve" path="res://Scripts/Units/3D Models/leg_setup.gd" id="4_legsetup"]
 [ext_resource type="Script" uid="uid://dm08xg0va7i3l" path="res://Scripts/Units/3D Models/procedural_legs.gd" id="5_legs"]

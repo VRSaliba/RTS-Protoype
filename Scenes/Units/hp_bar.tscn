@@ -1,6 +1,6 @@
 [gd_scene format=3 uid="uid://drv4ofrxjx5mq"]
 
-[ext_resource type="Script" uid="uid://kqqrlnenpksr" path="res://Scripts/Units/health_bar.gd" id="1_4k1fj"]
+[ext_resource type="Script" uid="uid://kqqrlnenpksr" path="res://Scripts/Ui/health_bar.gd" id="1_4k1fj"]
 
 [sub_resource type="ViewportTexture" id="ViewportTexture_x07em"]
 viewport_path = NodePath("SubViewport")

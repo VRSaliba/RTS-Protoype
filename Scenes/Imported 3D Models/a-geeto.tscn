@@ -1,9 +1,9 @@
 [gd_scene format=3]
 
 [ext_resource type="PackedScene" uid="uid://csrj3mtkxhirn" path="res://Resources/3d models/A-Geeto/a-geeto.glb" id="1_model"]
-[ext_resource type="Script" uid="uid://cnpwu5d1mhh0y" path="res://Scripts/Units/unit_model.gd" id="2_unit_model"]
+[ext_resource type="Script" uid="uid://cnpwu5d1mhh0y" path="res://Scripts/Units/3D Models/unit_model.gd" id="2_unit_model"]
 [ext_resource type="Script" uid="uid://ctmbvrnpv0tf4" path="res://Scripts/Units/3D Models/model_animator.gd" id="3_animator"]
-[ext_resource type="Resource" path="res://Resources/3d models/A-Geeto/Teams/a-geeto_team_materials.tres" id="4_team"]
+[ext_resource type="Resource" uid="uid://bdn3bf1yo8d" path="res://Resources/3d models/A-Geeto/Teams/a-geeto_team_materials.tres" id="4_team"]
 [ext_resource type="Script" uid="uid://tyyohv3aoxxp" path="res://Scripts/Units/3D Models/gun_effects.gd" id="7_gun_effects"]
 [ext_resource type="Script" uid="uid://crd1e4ffqqbve" path="res://Scripts/Units/3D Models/leg_setup.gd" id="5_legsetup"]
 [ext_resource type="Script" uid="uid://dm08xg0va7i3l" path="res://Scripts/Units/3D Models/procedural_legs.gd" id="6_legs"]

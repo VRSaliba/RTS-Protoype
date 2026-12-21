@@ -1,12 +1,12 @@
 [gd_scene format=3 uid="uid://p34l07qi7va1"]
 
-[ext_resource type="Script" uid="uid://c3gkeyk0y65gc" path="res://Scripts/Units/base_unit.gd" id="1_base"]
+[ext_resource type="Script" uid="uid://c3gkeyk0y65gc" path="res://Scripts/Units/Base Scripts/base_unit.gd" id="1_base"]
 [ext_resource type="PackedScene" uid="uid://drv4ofrxjx5mq" path="res://Scenes/Units/hp_bar.tscn" id="2_hpbar"]
+[ext_resource type="Script" uid="uid://b0jfjvglw3rqg" path="res://Scripts/Units/Combat/buff_glow.gd" id="7_bfccs"]
 [ext_resource type="PackedScene" path="res://Scenes/Units/stun_stars.tscn" id="20_stun"]
 [ext_resource type="PackedScene" path="res://Scenes/Units/root_snare.tscn" id="21_root"]
 [ext_resource type="PackedScene" path="res://Scenes/Units/silence_marks.tscn" id="22_silence"]
 [ext_resource type="PackedScene" path="res://Scenes/Units/disarm_marks.tscn" id="23_disarm"]
-[ext_resource type="Script" uid="uid://b0jfjvglw3rqg" path="res://Scripts/Units/buff_glow.gd" id="24_glow"]
 [ext_resource type="Shader" uid="uid://b0tbg62k7bvxn" path="res://Resources/shaders/buff_glow.gdshader" id="25_shader"]
 [ext_resource type="Shader" uid="uid://cdpy2j24jpbkd" path="res://Resources/shaders/buff_halo.gdshader" id="26_halo"]
 
@@ -58,14 +58,14 @@ visible = false
 mesh = SubResource("TorusMesh_base")
 surface_material_override/0 = SubResource("StandardMaterial3D_base")
 
-[node name="Stun Stars" parent="." instance=ExtResource("20_stun")]
+[node name="Stun Stars" parent="." unique_id=929940644 instance=ExtResource("20_stun")]
 
-[node name="Root Snare" parent="." instance=ExtResource("21_root")]
+[node name="Root Snare" parent="." unique_id=747674016 instance=ExtResource("21_root")]
 
-[node name="Silence Marks" parent="." instance=ExtResource("22_silence")]
+[node name="Silence Marks" parent="." unique_id=563571519 instance=ExtResource("22_silence")]
 
-[node name="Disarm Marks" parent="." instance=ExtResource("23_disarm")]
+[node name="Disarm Marks" parent="." unique_id=809800923 instance=ExtResource("23_disarm")]
 
-[node name="Buff Glow" type="Node" parent="."]
-script = ExtResource("24_glow")
+[node name="Buff Glow" type="Node" parent="." unique_id=1678966034]
+script = ExtResource("7_bfccs")
 glow_material = SubResource("ShaderMaterial_glow")

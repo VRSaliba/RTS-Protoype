@@ -1,6 +1,6 @@
 [gd_scene format=3]
 
-[ext_resource type="Script" uid="uid://bdp1f4d6myltc" path="res://Scripts/Units/control_visual.gd" id="1_visual"]
+[ext_resource type="Script" uid="uid://bdp1f4d6myltc" path="res://Scripts/Ui/control_visual.gd" id="1_visual"]
 [ext_resource type="Script" uid="uid://bid8wey3fxfn3" path="res://Scripts/Units/Skills/Effects/disarm_effect.gd" id="2_kind"]
 [ext_resource type="Texture2D" path="res://Resources/Skill Visuals/disarm_mark.svg" id="3_icon"]
 

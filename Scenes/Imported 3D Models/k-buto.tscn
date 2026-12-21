@@ -1,11 +1,11 @@
 [gd_scene format=3 uid="uid://qsxyj0k816w5"]
 
 [ext_resource type="PackedScene" uid="uid://ijkkcyei2ilp" path="res://Resources/3d models/K-buto/k-buto.glb" id="1_o3crp"]
-[ext_resource type="Script" uid="uid://cnpwu5d1mhh0y" path="res://Scripts/Units/unit_model.gd" id="2_riey3"]
+[ext_resource type="Script" uid="uid://cnpwu5d1mhh0y" path="res://Scripts/Units/3D Models/unit_model.gd" id="2_riey3"]
 [ext_resource type="Script" uid="uid://ctmbvrnpv0tf4" path="res://Scripts/Units/3D Models/model_animator.gd" id="3_criip"]
 [ext_resource type="Script" uid="uid://crd1e4ffqqbve" path="res://Scripts/Units/3D Models/leg_setup.gd" id="4_legsetup"]
 [ext_resource type="Script" uid="uid://dm08xg0va7i3l" path="res://Scripts/Units/3D Models/procedural_legs.gd" id="5_legs"]
-[ext_resource type="Resource" path="res://Resources/3d models/K-buto/Teams/k-buto_team_materials.tres" id="6_team"]
+[ext_resource type="Resource" uid="uid://cdf1fpxlns0f8" path="res://Resources/3d models/K-buto/Teams/k-buto_team_materials.tres" id="6_team"]
 [ext_resource type="Script" uid="uid://tyyohv3aoxxp" path="res://Scripts/Units/3D Models/gun_effects.gd" id="7_gun_effects"]
 
 [sub_resource type="Resource" id="Resource_legFrontL"]
@@ -107,7 +107,23 @@ height = 1.4
 melee_mount_tilt = 38.0
 team_materials = ExtResource("6_team")
 
-[node name="Plane" parent="." index="1" unique_id=1807191638]
+[node name="Slot Melee" type="BoneAttachment3D" parent="Armature/Skeleton3D" parent_id_path=PackedInt32Array(1211919831) index="47" unique_id=169999371]
+bone_name = "Slot.Melee"
+bone_idx = 59
+
+[node name="Slot MachineGun L" type="BoneAttachment3D" parent="Armature/Skeleton3D" parent_id_path=PackedInt32Array(1211919831) index="48" unique_id=1917374932]
+bone_name = "Slot.MachineGun.L"
+bone_idx = 27
+
+[node name="Slot MachineGun R" type="BoneAttachment3D" parent="Armature/Skeleton3D" parent_id_path=PackedInt32Array(1211919831) index="49" unique_id=18618666]
+bone_name = "Slot.MachineGun.R"
+bone_idx = 29
+
+[node name="Slot Artillery" type="BoneAttachment3D" parent="Armature/Skeleton3D" parent_id_path=PackedInt32Array(1211919831) index="50" unique_id=608040126]
+bone_name = "Slot.Artillery"
+bone_idx = 25
+
+[node name="Plane" parent="." index="1" unique_id=634627044]
 visible = false
 
 [node name="ModelAnimator" type="Node" parent="." index="3" unique_id=1046947680]
@@ -124,17 +140,5 @@ wobble_sway_ratio = 0.05
 wobble_bob_ratio = 0.04
 wobble_smoothing = 30.0
 
-[node name="Slot Melee" type="BoneAttachment3D" parent="Armature/Skeleton3D"]
-bone_name = "Slot.Melee"
-
-[node name="Slot MachineGun L" type="BoneAttachment3D" parent="Armature/Skeleton3D"]
-bone_name = "Slot.MachineGun.L"
-
-[node name="Slot MachineGun R" type="BoneAttachment3D" parent="Armature/Skeleton3D"]
-bone_name = "Slot.MachineGun.R"
-
-[node name="Slot Artillery" type="BoneAttachment3D" parent="Armature/Skeleton3D"]
-bone_name = "Slot.Artillery"
-
-[node name="GunEffects" type="Node" parent="."]
+[node name="GunEffects" type="Node" parent="." index="5" unique_id=203548429]
 script = ExtResource("7_gun_effects")
