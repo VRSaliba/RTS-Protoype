@@ -1,0 +1,37 @@
+[gd_resource type="Resource" script_class="ActiveSkillData" format=3]
+
+[ext_resource type="Script" uid="uid://c36qxocnjc4dj" path="res://Scripts/Units/Skills/Base Resource/active_skill_data.gd" id="0_skill"]
+[ext_resource type="Script" uid="uid://cr78jjmfm21m1" path="res://Scripts/Units/Skills/Base Resource/skill_effect_entry.gd" id="1_entry"]
+[ext_resource type="Resource" path="res://Resources/Units/Skills/Effects/effect_web_burst_damage.tres" id="2_effect"]
+[ext_resource type="Resource" path="res://Resources/Units/Skills/Effects/effect_webbed.tres" id="3_effect"]
+[ext_resource type="Texture2D" path="res://Resources/Icons/Skills/icon_web_burst.svg" id="8_icon"]
+[ext_resource type="PackedScene" path="res://Scenes/Skill Visuals/web_burst_visual.tscn" id="9_visual"]
+
+[sub_resource type="Resource" id="Resource_entry1"]
+script = ExtResource("1_entry")
+effect = ExtResource("2_effect")
+metadata/_custom_type_script = "uid://cr78jjmfm21m1"
+
+[sub_resource type="Resource" id="Resource_entry2"]
+script = ExtResource("1_entry")
+effect = ExtResource("3_effect")
+metadata/_custom_type_script = "uid://cr78jjmfm21m1"
+
+[resource]
+script = ExtResource("0_skill")
+target_mode = 1
+cast_range = 8.0
+area_radius = 2.5
+cooldown = 10.0
+has_cost = true
+mana_cost = 45.0
+visual = ExtResource("9_visual")
+effects = Array[ExtResource("1_entry")]([SubResource("Resource_entry1"), SubResource("Resource_entry2")])
+name = "Web Burst"
+icon = ExtResource("8_icon")
+description = "Aim a circle up to 8 m away. The spider covers it in webbing: 0.8 times its skill power in magic damage to every enemy inside, which then moves 50% slower, turns 40% slower and attacks 25% slower for 4 seconds."
+exclusive = true
+exclusive_unit = "res://Resources/Units/Spider/spider_unit_data.tres"
+allowed_roles = 24
+allowed_movements = 1
+metadata/_custom_type_script = "uid://c36qxocnjc4dj"

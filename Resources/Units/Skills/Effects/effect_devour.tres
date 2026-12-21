@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="HealEffect" format=3]
+
+[ext_resource type="Script" uid="uid://cclr0phpfnkrg" path="res://Scripts/Units/Skills/Effects/heal_effect.gd" id="1_effect"]
+
+[resource]
+script = ExtResource("1_effect")
+event_damage_multiplier = 0.2
+max_missing_health_bonus = 1.0
+affects_caster = true
+metadata/_custom_type_script = "uid://cclr0phpfnkrg"

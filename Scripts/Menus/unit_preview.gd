@@ -17,14 +17,25 @@ extends Control
 @export var camera_distance_ratio: float = 2.0
 ## How far above the model's middle the camera is, in model heights. It looks down at it from there.
 @export var camera_height_ratio: float = 0.5
+## Room left at the sides of a wide model, as a share of how far it reaches (0.25 = 25%). The
+## camera moves further back than Camera Distance Ratio when a model needs it. The model is
+## measured in one pose, so this also has to cover wings that spread wider while it idles.
+@export var side_margin: float = 0.25
 
 @onready var _turntable: Node3D = %Turntable
 @onready var _camera: Camera3D = %Camera
 
 var _model: UnitModel
+# How far the model reaches from the middle of the turntable, with its legs, wings and items.
+var _model_reach: float = 0.0
 var _dragging: bool = false
 # Seconds since the last drag ended. It starts past the delay, so the model spins at once.
 var _time_since_drag: float = INF
+
+
+func _ready() -> void:
+	# How much fits at the sides depends on the shape of the preview.
+	resized.connect(_frame_model)
 
 
 func _process(delta: float) -> void:
@@ -66,18 +77,51 @@ func show_unit(data: UnitData) -> void:
 		legs.free()
 	_model = instance
 	_turntable.add_child(_model)
+	_model_reach = 0.0
+	# Puts the model in its idle pose at once, so that pose is the one measured.
+	if _model.animator and _model.animator.animation_player:
+		_model.animator.animation_player.advance(0.0)
 	show_items(data)
-	_frame_model()
 
 ## Puts the items `data` carries on the model shown, after they changed.
 func show_items(data: UnitData) -> void:
-	if _model:
-		_model.equip_items(data)
+	if _model == null:
+		return
+	_model.equip_items(data)
+	# The meshes and items only follow a new pose once the skeleton updates, later in this frame.
+	var model := _model
+	var skeleton: Skeleton3D = model.find_children("*", "Skeleton3D", true, false).pop_front()
+	if skeleton:
+		await skeleton.skeleton_updated
+	if _model != model:
+		return
+	# It never shrinks for the same model, so the camera does not jump around as items change.
+	_model_reach = maxf(_model_reach, _get_reach(model))
+	_frame_model()
 
-# Moves the camera so that the whole model fits, looking at its middle.
+# Moves the camera so that the whole model fits at every angle, looking at its middle.
 func _frame_model() -> void:
-	var size := maxf(_model.height, _model.radius * 2.0)
+	if _model == null or size.y <= 0.0:
+		return
+	var model_size := maxf(_model.height, _model.radius * 2.0)
+	# The camera's fov is the vertical one, so the horizontal one depends on the preview's shape.
+	var half_side_angle := atan(tan(deg_to_rad(_camera.fov / 2.0)) * size.x / size.y)
+	var side_distance := _model_reach * (1.0 + side_margin) / sin(half_side_angle)
 	var middle := Vector3(0.0, _model.height / 2.0, 0.0)
 	_camera.position = middle + Vector3(0.0, _model.height * camera_height_ratio,
-			size * camera_distance_ratio)
+			maxf(model_size * camera_distance_ratio, side_distance))
 	_camera.look_at(middle)
+
+# The distance on the ground from the middle of the turntable to the furthest point of the model,
+# in the pose it has now.
+func _get_reach(model: UnitModel) -> float:
+	var reach := 0.0
+	for mesh: MeshInstance3D in model.find_children("*", "MeshInstance3D", true, false):
+		if not mesh.is_visible_in_tree():
+			continue
+		var to_turntable := _turntable.global_transform.affine_inverse() * mesh.global_transform
+		var shape: Mesh = mesh.bake_mesh_from_current_skeleton_pose() if mesh.skin else mesh.mesh
+		for point in shape.get_faces():
+			var placed := to_turntable * point
+			reach = maxf(reach, Vector2(placed.x, placed.z).length())
+	return reach

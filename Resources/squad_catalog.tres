@@ -8,6 +8,8 @@
 [ext_resource type="Resource" path="res://Resources/Units/K-buto/k-buto_unit_data.tres" id="2_kbuto"]
 [ext_resource type="Resource" path="res://Resources/Units/Y-ite/y-ite_unit_data.tres" id="3_yite"]
 [ext_resource type="Resource" path="res://Resources/Units/A-Geeto/a-geeto_unit_data.tres" id="4_ageeto"]
+[ext_resource type="Resource" path="res://Resources/Units/Spider/spider_unit_data.tres" id="24_spider"]
+[ext_resource type="Resource" path="res://Resources/Units/Mantis/mantis_unit_data.tres" id="25_mantis"]
 [ext_resource type="Resource" path="res://Resources/Weapons/weapon_pincers.tres" id="5_pincers"]
 [ext_resource type="Resource" path="res://Resources/Weapons/weapon_y-ite_machine_gun.tres" id="6_gun"]
 [ext_resource type="Resource" path="res://Resources/Weapons/weapon_horn_tip.tres" id="17_horn_tip"]
@@ -23,10 +25,43 @@
 [ext_resource type="Resource" path="res://Resources/Units/Skills/Passives/passive_quick_recovery.tres" id="21_quick_recovery"]
 [ext_resource type="Resource" path="res://Resources/Weapons/weapon_mortar_cannon.tres" id="22_cannon"]
 [ext_resource type="Resource" path="res://Resources/Weapons/weapon_long_rifle.tres" id="23_rifle"]
+[ext_resource type="Resource" path="res://Resources/Units/Skills/Actives/active_skill_web_burst.tres" id="26_web_burst"]
+[ext_resource type="Resource" path="res://Resources/Units/Skills/Actives/active_skill_raptorial_strike.tres" id="27_raptorial"]
+[ext_resource type="Resource" path="res://Resources/Units/Skills/Passives/passive_venom.tres" id="28_venom"]
+[ext_resource type="Resource" path="res://Resources/Units/Skills/Passives/passive_devour.tres" id="29_devour"]
+[ext_resource type="Resource" path="res://Resources/Weapons/weapon_fangs.tres" id="30_fangs"]
+[ext_resource type="Resource" path="res://Resources/Weapons/weapon_raptorial_arms.tres" id="31_raptorial_arms"]
+[ext_resource type="Resource" path="res://Resources/Weapons/weapon_drill.tres" id="40_drill"]
+[ext_resource type="Resource" path="res://Resources/Weapons/weapon_flywheel.tres" id="41_flywheel"]
+[ext_resource type="Resource" path="res://Resources/Weapons/weapon_rangefinders.tres" id="42_rangefinders"]
+[ext_resource type="Resource" path="res://Resources/Weapons/weapon_repeater.tres" id="43_repeater"]
+[ext_resource type="Resource" path="res://Resources/Weapons/weapon_laser_gun.tres" id="44_laser_gun"]
+[ext_resource type="Resource" path="res://Resources/Weapons/weapon_side_plates.tres" id="45_side_plates"]
+[ext_resource type="Resource" path="res://Resources/Weapons/weapon_booster_pods.tres" id="46_booster_pods"]
+[ext_resource type="Resource" path="res://Resources/Weapons/weapon_fury_pump.tres" id="47_fury_pump"]
+[ext_resource type="Resource" path="res://Resources/Weapons/weapon_focus_dish.tres" id="48_focus_dish"]
+[ext_resource type="Resource" path="res://Resources/Units/Skills/Actives/active_skill_brace.tres" id="50_brace"]
+[ext_resource type="Resource" path="res://Resources/Units/Skills/Actives/active_skill_overdrive.tres" id="51_overdrive"]
+[ext_resource type="Resource" path="res://Resources/Units/Skills/Actives/active_skill_shockwave.tres" id="52_shockwave"]
+[ext_resource type="Resource" path="res://Resources/Units/Skills/Actives/active_skill_field_repair.tres" id="53_field_repair"]
+[ext_resource type="Resource" path="res://Resources/Units/Skills/Actives/active_skill_mark_target.tres" id="54_mark_target"]
+[ext_resource type="Resource" path="res://Resources/Units/Skills/Passives/passive_retaliation.tres" id="55_retaliation"]
+[ext_resource type="Resource" path="res://Resources/Units/Skills/Passives/passive_glass_cannon.tres" id="56_glass_cannon"]
+[ext_resource type="Resource" path="res://Resources/Units/Skills/Passives/passive_self_repair.tres" id="57_self_repair"]
+[ext_resource type="Resource" path="res://Resources/Units/Skills/Passives/passive_light_frame.tres" id="58_light_frame"]
+[ext_resource type="Resource" path="res://Resources/Units/Skills/Passives/passive_capacitor.tres" id="59_capacitor"]
+[ext_resource type="Resource" path="res://Resources/Units/Skills/Actives/active_skill_concussion.tres" id="60_concussion"]
+[ext_resource type="Resource" path="res://Resources/Units/Skills/Actives/active_skill_shock_field.tres" id="61_shock_field"]
+[ext_resource type="Resource" path="res://Resources/Units/Skills/Actives/active_skill_snare_field.tres" id="62_snare_field"]
+[ext_resource type="Resource" path="res://Resources/Units/Skills/Actives/active_skill_signal_jammer.tres" id="63_signal_jammer"]
+[ext_resource type="Resource" path="res://Resources/Units/Skills/Passives/passive_stunning_blow.tres" id="64_stunning_blow"]
+[ext_resource type="Resource" path="res://Resources/Units/Skills/Passives/passive_power_surge.tres" id="65_power_surge"]
+[ext_resource type="Resource" path="res://Resources/Units/Skills/Passives/passive_second_wind.tres" id="66_second_wind"]
+[ext_resource type="Resource" path="res://Resources/Units/Skills/Passives/passive_feedback.tres" id="67_feedback"]
 
 [resource]
 script = ExtResource("1_catalog")
-roster = Array[ExtResource("13_unit_script")]([ExtResource("2_kbuto"), ExtResource("3_yite"), ExtResource("4_ageeto")])
-items = Array[ExtResource("14_weapon_script")]([ExtResource("17_horn_tip"), ExtResource("18_proboscis"), ExtResource("5_pincers"), ExtResource("6_gun"), ExtResource("22_cannon"), ExtResource("23_rifle")])
-active_skills = Array[ExtResource("15_active_script")]([ExtResource("7_horn"), ExtResource("8_pollen"), ExtResource("9_pincer"), ExtResource("19_heavy_strike")])
-passive_skills = Array[ExtResource("16_passive_script")]([ExtResource("10_shell"), ExtResource("11_dust"), ExtResource("12_revving"), ExtResource("20_sharpened_edge"), ExtResource("21_quick_recovery")])
+roster = Array[ExtResource("13_unit_script")]([ExtResource("2_kbuto"), ExtResource("3_yite"), ExtResource("4_ageeto"), ExtResource("24_spider"), ExtResource("25_mantis")])
+items = Array[ExtResource("14_weapon_script")]([ExtResource("17_horn_tip"), ExtResource("18_proboscis"), ExtResource("5_pincers"), ExtResource("30_fangs"), ExtResource("31_raptorial_arms"), ExtResource("40_drill"), ExtResource("41_flywheel"), ExtResource("42_rangefinders"), ExtResource("6_gun"), ExtResource("43_repeater"), ExtResource("44_laser_gun"), ExtResource("45_side_plates"), ExtResource("46_booster_pods"), ExtResource("22_cannon"), ExtResource("23_rifle"), ExtResource("47_fury_pump"), ExtResource("48_focus_dish")])
+active_skills = Array[ExtResource("15_active_script")]([ExtResource("7_horn"), ExtResource("8_pollen"), ExtResource("9_pincer"), ExtResource("26_web_burst"), ExtResource("27_raptorial"), ExtResource("19_heavy_strike"), ExtResource("50_brace"), ExtResource("51_overdrive"), ExtResource("52_shockwave"), ExtResource("53_field_repair"), ExtResource("54_mark_target"), ExtResource("60_concussion"), ExtResource("61_shock_field"), ExtResource("62_snare_field"), ExtResource("63_signal_jammer")])
+passive_skills = Array[ExtResource("16_passive_script")]([ExtResource("10_shell"), ExtResource("11_dust"), ExtResource("12_revving"), ExtResource("28_venom"), ExtResource("29_devour"), ExtResource("20_sharpened_edge"), ExtResource("21_quick_recovery"), ExtResource("55_retaliation"), ExtResource("56_glass_cannon"), ExtResource("57_self_repair"), ExtResource("58_light_frame"), ExtResource("59_capacitor"), ExtResource("64_stunning_blow"), ExtResource("65_power_surge"), ExtResource("66_second_wind"), ExtResource("67_feedback")])

@@ -93,6 +93,14 @@ func get_main_weapon_slot() -> int:
 		return -1
 	return preferred_weapon if slots.has(preferred_weapon) else slots[0]
 
+## The weapons that the item in `slot` makes: a gun that is not the main weapon makes one for
+## each side of the unit, any other weapon a single one.
+func get_weapon_sides(slot: ItemData.Slot) -> Array[ItemData.MountSide]:
+	if slot == ItemData.Slot.GUN and slot != get_main_weapon_slot() and get_item(slot) != null \
+			and get_item(slot).is_weapon():
+		return [ItemData.MountSide.LEFT, ItemData.MountSide.RIGHT]
+	return [ItemData.MountSide.BOTH]
+
 func get_weapon_targeting(slot: ItemData.Slot) -> ActiveSkillData.AutoTargetOrder:
 	return weapon_targeting.get(slot, ActiveSkillData.AutoTargetOrder.CLOSEST)
 

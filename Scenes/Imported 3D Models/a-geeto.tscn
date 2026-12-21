@@ -5,12 +5,117 @@
 [ext_resource type="Script" uid="uid://ctmbvrnpv0tf4" path="res://Scripts/Units/3D Models/model_animator.gd" id="3_animator"]
 [ext_resource type="Resource" path="res://Resources/3d models/A-Geeto/Teams/a-geeto_team_materials.tres" id="4_team"]
 [ext_resource type="Script" uid="uid://tyyohv3aoxxp" path="res://Scripts/Units/3D Models/gun_effects.gd" id="7_gun_effects"]
+[ext_resource type="Script" uid="uid://crd1e4ffqqbve" path="res://Scripts/Units/3D Models/leg_setup.gd" id="5_legsetup"]
+[ext_resource type="Script" uid="uid://dm08xg0va7i3l" path="res://Scripts/Units/3D Models/procedural_legs.gd" id="6_legs"]
+
+[sub_resource type="Resource" id="Resource_LegFrontL"]
+resource_name = "LegFront Left"
+script = ExtResource("5_legsetup")
+root_bone = "LegFrontHip.L"
+end_bone = "LegFrontAnkle.L"
+tip_bone = "LegFrontToe.L"
+auto_fit_homes = false
+fit_from_speed = false
+home_forward_offset_ratio = 0.1
+ahead_limit_ratio = 0.45
+behind_limit_ratio = 0.15
+horizontal_speed = 2.0
+lower_speed = 1.5
+step_height_ratio = 0.2
+landing_lead_scale = 2.5
+landing_lead_max_ratio = 0.4
+
+[sub_resource type="Resource" id="Resource_LegFrontR"]
+resource_name = "LegFront Right"
+script = ExtResource("5_legsetup")
+root_bone = "LegFrontHip.R"
+end_bone = "LegFrontAnkle.R"
+tip_bone = "LegFrontToe.R"
+gait_group = 1
+auto_fit_homes = false
+fit_from_speed = false
+home_forward_offset_ratio = 0.1
+ahead_limit_ratio = 0.45
+behind_limit_ratio = 0.15
+horizontal_speed = 2.0
+lower_speed = 1.5
+step_height_ratio = 0.2
+landing_lead_scale = 2.5
+landing_lead_max_ratio = 0.4
+
+[sub_resource type="Resource" id="Resource_LegMiddleL"]
+resource_name = "LegMiddle Left"
+script = ExtResource("5_legsetup")
+root_bone = "LegMiddleHip.L"
+end_bone = "LegMiddleAnkle.L"
+tip_bone = "LegMiddleToe.L"
+gait_group = 1
+auto_fit_homes = false
+fit_from_speed = false
+home_forward_offset_ratio = 0.1
+ahead_limit_ratio = 0.45
+behind_limit_ratio = 0.15
+horizontal_speed = 2.0
+lower_speed = 1.5
+step_height_ratio = 0.2
+landing_lead_scale = 2.5
+landing_lead_max_ratio = 0.4
+
+[sub_resource type="Resource" id="Resource_LegMiddleR"]
+resource_name = "LegMiddle Right"
+script = ExtResource("5_legsetup")
+root_bone = "LegMiddleHip.R"
+end_bone = "LegMiddleAnkle.R"
+tip_bone = "LegMiddleToe.R"
+auto_fit_homes = false
+fit_from_speed = false
+home_forward_offset_ratio = 0.1
+ahead_limit_ratio = 0.45
+behind_limit_ratio = 0.15
+horizontal_speed = 2.0
+lower_speed = 1.5
+step_height_ratio = 0.2
+landing_lead_scale = 2.5
+landing_lead_max_ratio = 0.4
+
+[sub_resource type="Resource" id="Resource_LegBackL"]
+resource_name = "LegBack Left"
+script = ExtResource("5_legsetup")
+root_bone = "LegBackHip.L"
+end_bone = "LegBackAnkle.L"
+tip_bone = "LegBackToe.L"
+auto_fit_homes = false
+fit_from_speed = false
+ahead_limit_ratio = 0.45
+behind_limit_ratio = 0.15
+horizontal_speed = 2.0
+lower_speed = 1.5
+step_height_ratio = 0.2
+landing_lead_scale = 2.5
+landing_lead_max_ratio = 0.4
+
+[sub_resource type="Resource" id="Resource_LegBackR"]
+resource_name = "LegBack Right"
+script = ExtResource("5_legsetup")
+root_bone = "LegBackHip.R"
+end_bone = "LegBackAnkle.R"
+tip_bone = "LegBackToe.R"
+gait_group = 1
+auto_fit_homes = false
+fit_from_speed = false
+ahead_limit_ratio = 0.45
+behind_limit_ratio = 0.15
+horizontal_speed = 2.0
+lower_speed = 1.5
+step_height_ratio = 0.2
+landing_lead_scale = 2.5
+landing_lead_max_ratio = 0.4
 
 [node name="A-Geeto" instance=ExtResource("1_model")]
 transform = Transform3D(0.3, 0, 0, 0, 0.3, 0, 0, 0, 0.3, 0, 0, 0)
 script = ExtResource("2_unit_model")
-radius = 0.55
-height = 1.1
+radius = 0.65
+height = 1.0
 team_materials = ExtResource("4_team")
 
 [node name="Slot Melee L" type="BoneAttachment3D" parent="Armature/Skeleton3D"]
@@ -37,8 +142,14 @@ animation_map = {
 "idle": "Idle",
 "idle_look": "IdleLookAround",
 "special": "SpecialAttack",
-"walk": "Drive"
+"walk": "Walk"
 }
+
+[node name="ProceduralLegs" type="Node" parent="."]
+script = ExtResource("6_legs")
+legs = Array[ExtResource("5_legsetup")]([SubResource("Resource_LegFrontL"), SubResource("Resource_LegFrontR"), SubResource("Resource_LegMiddleL"), SubResource("Resource_LegMiddleR"), SubResource("Resource_LegBackL"), SubResource("Resource_LegBackR")])
+body_bone = "Body"
+abdomen_bone = "Abdomen"
 
 [node name="GunEffects" type="Node" parent="."]
 script = ExtResource("7_gun_effects")

@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="UnitBaseStats" format=3]
+
+[ext_resource type="Script" uid="uid://c6r5jtj10c3ie" path="res://Scripts/base resources/unit_base_stats.gd" id="1_stats"]
+
+[resource]
+script = ExtResource("1_stats")
+max_health_points = 400.0
+current_health_points = 400.0
+mana_points = 100.0
+max_mana_points = 100.0
+mana_regen = 10.0
+movement_speed = 3.0
+melee_attack = 100
+gun_attack = 50
+artillery_attack = 40
+attack_hit_delay = 0.42
+metadata/_custom_type_script = "uid://c6r5jtj10c3ie"

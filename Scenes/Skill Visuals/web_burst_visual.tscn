@@ -1,0 +1,96 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://Scripts/Units/Skills/Base Resource/skill_visual.gd" id="1_visual"]
+[ext_resource type="Texture2D" path="res://Resources/Skill Visuals/web_ground.svg" id="2_web"]
+
+[sub_resource type="Gradient" id="Gradient_dot"]
+colors = PackedColorArray(1, 1, 1, 1, 1, 1, 1, 0)
+
+[sub_resource type="GradientTexture2D" id="Texture_dot"]
+gradient = SubResource("Gradient_dot")
+width = 32
+height = 32
+fill = 1
+fill_from = Vector2(0.5, 0.5)
+fill_to = Vector2(0.5, 0)
+
+[sub_resource type="StandardMaterial3D" id="Material_dot"]
+transparency = 1
+shading_mode = 0
+vertex_color_use_as_albedo = true
+albedo_texture = SubResource("Texture_dot")
+billboard_mode = 3
+
+[sub_resource type="StandardMaterial3D" id="Material_web"]
+transparency = 1
+cull_mode = 2
+shading_mode = 0
+vertex_color_use_as_albedo = true
+albedo_texture = ExtResource("2_web")
+
+[sub_resource type="PlaneMesh" id="Mesh_web"]
+material = SubResource("Material_web")
+size = Vector2(5, 5)
+
+[sub_resource type="Curve" id="Curve_web"]
+_data = [Vector2(0, 0.2), 0.0, 0.0, 0, 0, Vector2(0.05, 1), 0.0, 0.0, 0, 0, Vector2(1, 1), 0.0, 0.0, 0, 0]
+point_count = 3
+
+[sub_resource type="Gradient" id="Gradient_web"]
+offsets = PackedFloat32Array(0, 0.8, 1)
+colors = PackedColorArray(1, 1, 1, 0.9, 1, 1, 1, 0.8, 1, 1, 1, 0)
+
+[sub_resource type="QuadMesh" id="Mesh_silk"]
+material = SubResource("Material_dot")
+size = Vector2(0.12, 0.12)
+
+[sub_resource type="Curve" id="Curve_silk"]
+_data = [Vector2(0, 1), 0.0, 0.0, 0, 0, Vector2(1, 0.2), 0.0, 0.0, 0, 0]
+point_count = 2
+
+[sub_resource type="Gradient" id="Gradient_silk"]
+offsets = PackedFloat32Array(0, 0.6, 1)
+colors = PackedColorArray(1, 1, 0.95, 1, 1, 1, 0.95, 0.8, 1, 1, 0.95, 0)
+
+[node name="Web Burst" type="Node3D"]
+script = ExtResource("1_visual")
+lifetime = 4.2
+
+[node name="Web" type="CPUParticles3D" parent="."]
+physics_interpolation_mode = 2
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.05, 0)
+cast_shadow = 0
+emitting = false
+one_shot = true
+explosiveness = 1.0
+amount = 1
+lifetime = 4.0
+mesh = SubResource("Mesh_web")
+gravity = Vector3(0, 0, 0)
+scale_amount_curve = SubResource("Curve_web")
+color_ramp = SubResource("Gradient_web")
+
+[node name="Silk" type="CPUParticles3D" parent="."]
+physics_interpolation_mode = 2
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.3, 0)
+cast_shadow = 0
+emitting = false
+one_shot = true
+explosiveness = 1.0
+amount = 60
+lifetime = 0.7
+randomness = 0.3
+mesh = SubResource("Mesh_silk")
+emission_shape = 6
+emission_ring_axis = Vector3(0, 1, 0)
+emission_ring_height = 0.2
+emission_ring_radius = 2.5
+emission_ring_inner_radius = 0.0
+emission_ring_cone_angle = 90.0
+direction = Vector3(0, 1, 0)
+spread = 60.0
+gravity = Vector3(0, -8, 0)
+initial_velocity_min = 1.5
+initial_velocity_max = 3.5
+scale_amount_curve = SubResource("Curve_silk")
+color_ramp = SubResource("Gradient_silk")

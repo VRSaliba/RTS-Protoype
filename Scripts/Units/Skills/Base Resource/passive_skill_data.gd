@@ -23,6 +23,9 @@ enum Trigger { BATTLE_START, DAMAGE_DEALT, DAMAGE_TAKEN, INTERVAL }
 		notify_property_list_changed()
 ## INTERVAL only: seconds of battle time between one time and the next.
 @export_range(0.1, 60.0, 0.1, "or_greater", "suffix:s") var interval: float = 1.0
+## DAMAGE_DEALT and DAMAGE_TAKEN only: seconds of battle time before the passive can happen
+## again. Hits during that time do nothing. 0 = every hit counts.
+@export_range(0.0, 60.0, 0.1, "or_greater", "suffix:s") var cooldown: float = 0.0
 
 @export_group("")
 ## What the skill does, in this order. Every entry is an effect file, its chance to work and
@@ -40,5 +43,11 @@ func apply_effects(unit: BaseUnit, target: BaseUnit = null, event_damage: float 
 
 func _validate_property(property: Dictionary) -> void:
 	super(property)
-	if property.name == "interval" and trigger != Trigger.INTERVAL:
+	var hide: bool = false
+	match String(property.name):
+		"interval":
+			hide = trigger != Trigger.INTERVAL
+		"cooldown":
+			hide = trigger != Trigger.DAMAGE_DEALT and trigger != Trigger.DAMAGE_TAKEN
+	if hide:
 		property.usage = PROPERTY_USAGE_NO_EDITOR

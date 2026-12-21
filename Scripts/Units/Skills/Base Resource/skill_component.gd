@@ -21,7 +21,8 @@ var passive_skill: PassiveSkillData
 var item_passives: Array[PassiveSkillData] = []
 var cooldown_left: float = 0.0
 var cooldown_total: float = 0.0
-# Every passive above, with the time until it applies its effects again (INTERVAL only).
+# Every passive above, with the time until it applies its effects again (INTERVAL), or until
+# it can (its cooldown).
 var _passives: Dictionary[PassiveSkillData, float] = {}
 # Time until the next step of mana regeneration.
 var _mana_regen_left: float = MANA_REGEN_INTERVAL
@@ -49,7 +50,7 @@ func setup(owner_unit: BaseUnit) -> void:
 func _add_passive(passive: PassiveSkillData) -> PassiveSkillData:
 	var copy := passive.duplicate() as PassiveSkillData
 	_warn_about_effects(copy, copy.effects)
-	_passives[copy] = copy.interval
+	_passives[copy] = copy.interval if copy.trigger == PassiveSkillData.Trigger.INTERVAL else 0.0
 	return copy
 
 # An effect for nobody, or an empty place in the list, is easy to miss in the inspector.
@@ -86,6 +87,7 @@ func _physics_process(delta: float) -> void:
 	
 	for passive in _passives:
 		if passive.trigger != PassiveSkillData.Trigger.INTERVAL:
+			_passives[passive] = maxf(_passives[passive] - delta, 0.0)
 			continue
 		_passives[passive] -= delta
 		if _passives[passive] <= 0.0:
@@ -95,10 +97,11 @@ func _physics_process(delta: float) -> void:
 # --- Active skill ------------------------------------------------------------
 
 ## True when the active skill exists, is off cooldown and the unit has enough
-## mana for it. The targets are not checked here.
+## mana for it and is not silenced. The targets are not checked here.
 func is_active_ready() -> bool:
 	return active_skill != null \
 			and cooldown_left <= 0.0 \
+			and not unit.is_silenced() \
 			and has_enough_mana()
 
 ## Whether the unit's current mana (a unit stat) covers the skill's mana_cost.
@@ -106,7 +109,7 @@ func has_enough_mana() -> bool:
 	return active_skill != null and unit.base_stats.mana_points >= active_skill.get_mana_cost()
 
 ## Why the active skill cannot be used right now, or an empty name if it can:
-## &"no_skill", &"cooldown", &"mana", &"no_target" (CHOOSE_UNIT without a valid
+## &"no_skill", &"silenced", &"cooldown", &"mana", &"no_target" (CHOOSE_UNIT without a valid
 ## unit), &"bad_target" (the wrong side), &"no_targets" (an automatic skill finds
 ## nobody) and &"useless" (no effect would do anything, like healing a healthy unit).
 ## UI can use the reason to explain itself.
@@ -115,6 +118,8 @@ func has_enough_mana() -> bool:
 func get_use_block_reason(target: BaseUnit = null, point: Vector3 = Vector3.ZERO) -> StringName:
 	if active_skill == null:
 		return &"no_skill"
+	if unit.is_silenced():
+		return &"silenced"
 	if cooldown_left > 0.0:
 		return &"cooldown"
 	if not has_enough_mana():
@@ -135,11 +140,11 @@ func can_use_active(target: BaseUnit = null, point: Vector3 = Vector3.ZERO) -> b
 	return get_use_block_reason(target, point) == &""
 
 ## The skill's cooldown after the unit's skill_cooldown_reduction stat, which is
-## read as a fraction (0.2 = 20% shorter).
+## read as a fraction (0.2 = 20% shorter, -0.2 = 20% longer).
 func get_effective_cooldown() -> float:
 	if active_skill == null:
 		return 0.0
-	var reduction: float = clampf(unit.base_stats.skill_cooldown_reduction, 0.0, 0.9)
+	var reduction: float = minf(unit.base_stats.skill_cooldown_reduction, 0.9)
 	return maxf(active_skill.get_cooldown() * (1.0 - reduction), 0.0)
 
 ## 0 = ready, 1 = the cooldown just started. For cooldown displays.
@@ -172,5 +177,6 @@ func notify_damage_taken(attacker: BaseUnit, amount: float) -> void:
 func _trigger_passives(trigger: PassiveSkillData.Trigger, target: BaseUnit = null,
 		damage: float = 0.0) -> void:
 	for passive in _passives:
-		if passive.trigger == trigger:
+		if passive.trigger == trigger and _passives[passive] <= 0.0:
+			_passives[passive] = passive.cooldown
 			passive.apply_effects(unit, target, damage)

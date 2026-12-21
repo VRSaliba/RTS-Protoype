@@ -104,6 +104,7 @@ transform = Transform3D(0.3, 0, 0, 0, 0.3, 0, 0, 0, 0.3, 0, 0, 0)
 script = ExtResource("2_riey3")
 radius = 0.7
 height = 1.4
+melee_mount_tilt = 38.0
 team_materials = ExtResource("6_team")
 
 [node name="Plane" parent="." index="1" unique_id=1807191638]

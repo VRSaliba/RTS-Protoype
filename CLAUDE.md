@@ -51,7 +51,8 @@ $p.WaitForExit(90000); Get-Content "$env:TEMP\gd_out.txt","$env:TEMP\gd_err.txt"
   `resume()` on units. Anything that counts time must stop while `paused` is true.
 - **Skills:** a skill is a `.tres` made in the inspector (`ActiveSkillData` or
   `PassiveSkillData`) and put in a `UnitData`. What it does is its list of `SkillEffect`s
-  (`DamageEffect`, `HealEffect`, `StatEffect`, `KnockbackEffect`, `LungeEffect`), applied in
+  (`DamageEffect`, `HealEffect`, `StatEffect`, `KnockbackEffect`, `LungeEffect`, and the crowd control
+  `StunEffect`, `RootEffect`, `SilenceEffect`), applied in
   order, each with its own strength, duration and choice of who it affects. Every effect is its
   own `.tres` file that several skills can share. The list holds `SkillEffectEntry`s: an effect
   file, its chance to work in that skill, and a Wait After time before the next effects
@@ -72,6 +73,8 @@ $p.WaitForExit(90000); Get-Content "$env:TEMP\gd_out.txt","$env:TEMP\gd_err.txt"
   and works changed stats out again from their normal values. Change stats with a
   `StatEffect`, because writing to `unit.base_stats` can be overwritten. Current health and
   mana are the exception.
+- **Crowd control:** a `ControlEffect` on the unit is the only record of it. Ask `unit.is_stunned()`,
+  `is_rooted()` or `is_silenced()`; never store it in the unit or fake it with a stat change.
 - **Models:** the scene root uses `UnitModel`, with a `ModelAnimator` that maps generic
   states (`walk`, `attack`, `hurt`...) to animations. Animations fire `hit` and `cast`
   events; without them, units fall back to a fixed delay. Team colors come from the model's
@@ -79,7 +82,10 @@ $p.WaitForExit(90000); Get-Content "$env:TEMP\gd_out.txt","$env:TEMP\gd_err.txt"
   `UnitModel.apply_team()`; the Player team keeps the model's own materials.
 - **Attacking:** every weapon a unit carries is a `UnitWeapon` (`unit.weapons`) with its own
   cooldown and hits. The unit positions itself for `unit.main_weapon` (null = it never attacks);
-  the others pick their own targets, and guns and artillery fire in any state, like turrets.
+  the others pick their own targets, and guns and artillery aim and fire in any state, like
+  turrets (`UnitWeapon.aim()` turns the item model on its mount). A gun that is not the main weapon
+  is two `UnitWeapon`s, one per side (`ItemData.MountSide`), each with half the damage. A gun only
+  shoots inside its arc: `max_angle` to both sides of `starting_angle`, or of the front for a main gun.
   Damage comes from the unit's attack stat of the weapon's slot (melee, gun or artillery
   attack) times the weapon's `damage_multiplier`, split into physical and magic by the weapon. A ranged shot is instant or a shell
   (`WeaponShell`, which lands where the target stood), and can hit an area: every unit that is
@@ -95,7 +101,8 @@ $p.WaitForExit(90000); Get-Content "$env:TEMP\gd_out.txt","$env:TEMP\gd_err.txt"
   scene and `StatEffect`s), and a `UnitData` names one per slot. `UnitModel.equip_items()` puts
   the weapon scenes in the slots (mirrored with X scale -1 on `.R`), and `BaseUnit` puts the
   items' stat effects on the unit for the whole battle. Weapon models are their own `.glb` in
-  `Resources/3d models/Weapons/<Melee|Gun|Artillery>/<weapon>/`, modeled for the left side with the origin at the mount,
+  `Resources/3d models/Weapons/<Melee|Gun|Artillery>/<weapon>/`, modeled for the left side with the origin at the mount and
+  pointing straight ahead (`UnitModel.melee_mount_tilt` tilts melee items to the unit's mount, like K-buto's horn),
   with scenes in `Scenes/Imported 3D Models/Weapons/`. A gun's tip is a `Marker3D` named
   `Muzzle`, which `UnitModel` hands to `GunEffects`. A weapon uses material names the body's
   `TeamMaterials` already lists, so it changes color with the unit. A weapon made for every unit

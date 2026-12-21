@@ -1,0 +1,114 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://Resources/3d models/Mantis/mantis.glb" id="1_model"]
+[ext_resource type="Script" uid="uid://cnpwu5d1mhh0y" path="res://Scripts/Units/unit_model.gd" id="2_unit_model"]
+[ext_resource type="Script" uid="uid://ctmbvrnpv0tf4" path="res://Scripts/Units/3D Models/model_animator.gd" id="3_animator"]
+[ext_resource type="Script" uid="uid://crd1e4ffqqbve" path="res://Scripts/Units/3D Models/leg_setup.gd" id="4_legsetup"]
+[ext_resource type="Script" uid="uid://dm08xg0va7i3l" path="res://Scripts/Units/3D Models/procedural_legs.gd" id="5_legs"]
+[ext_resource type="Resource" path="res://Resources/3d models/Mantis/Teams/mantis_team_materials.tres" id="6_team"]
+[ext_resource type="Script" uid="uid://tyyohv3aoxxp" path="res://Scripts/Units/3D Models/gun_effects.gd" id="7_gun_effects"]
+
+[sub_resource type="Resource" id="Resource_LegFrontL"]
+resource_name = "LegFront Left"
+script = ExtResource("4_legsetup")
+root_bone = "LegFrontHip.L"
+end_bone = "LegFrontAnkle.L"
+tip_bone = "LegFrontToe.L"
+auto_fit_homes = false
+fit_from_speed = false
+horizontal_speed = 0.8
+lift_speed = 0.8
+lower_speed = 2.1
+step_height_ratio = 0.2
+ahead_limit_ratio = 0.22
+behind_limit_ratio = 0.22
+
+[sub_resource type="Resource" id="Resource_LegFrontR"]
+resource_name = "LegFront Right"
+script = ExtResource("4_legsetup")
+root_bone = "LegFrontHip.R"
+end_bone = "LegFrontAnkle.R"
+tip_bone = "LegFrontToe.R"
+gait_group = 1
+auto_fit_homes = false
+fit_from_speed = false
+horizontal_speed = 0.8
+lift_speed = 0.8
+lower_speed = 2.1
+step_height_ratio = 0.2
+ahead_limit_ratio = 0.22
+behind_limit_ratio = 0.22
+
+[sub_resource type="Resource" id="Resource_LegBackL"]
+resource_name = "LegBack Left"
+script = ExtResource("4_legsetup")
+root_bone = "LegBackHip.L"
+end_bone = "LegBackAnkle.L"
+tip_bone = "LegBackToe.L"
+gait_group = 1
+auto_fit_homes = false
+fit_from_speed = false
+horizontal_speed = 0.8
+lift_speed = 0.8
+lower_speed = 2.1
+step_height_ratio = 0.2
+ahead_limit_ratio = 0.22
+behind_limit_ratio = 0.22
+
+[sub_resource type="Resource" id="Resource_LegBackR"]
+resource_name = "LegBack Right"
+script = ExtResource("4_legsetup")
+root_bone = "LegBackHip.R"
+end_bone = "LegBackAnkle.R"
+tip_bone = "LegBackToe.R"
+auto_fit_homes = false
+fit_from_speed = false
+horizontal_speed = 0.8
+lift_speed = 0.8
+lower_speed = 2.1
+step_height_ratio = 0.2
+ahead_limit_ratio = 0.22
+behind_limit_ratio = 0.22
+
+[node name="Mantis" instance=ExtResource("1_model")]
+transform = Transform3D(0.3, 0, 0, 0, 0.3, 0, 0, 0, 0.3, 0, 0, 0)
+script = ExtResource("2_unit_model")
+radius = 0.65
+height = 1.4
+team_materials = ExtResource("6_team")
+
+[node name="Slot Melee L" type="BoneAttachment3D" parent="Armature/Skeleton3D"]
+bone_name = "Slot.Melee.L"
+
+[node name="Slot Melee R" type="BoneAttachment3D" parent="Armature/Skeleton3D"]
+bone_name = "Slot.Melee.R"
+
+[node name="Slot MachineGun L" type="BoneAttachment3D" parent="Armature/Skeleton3D"]
+bone_name = "Slot.MachineGun.L"
+
+[node name="Slot MachineGun R" type="BoneAttachment3D" parent="Armature/Skeleton3D"]
+bone_name = "Slot.MachineGun.R"
+
+[node name="Slot Artillery" type="BoneAttachment3D" parent="Armature/Skeleton3D"]
+bone_name = "Slot.Artillery"
+
+[node name="ModelAnimator" type="Node" parent="."]
+script = ExtResource("3_animator")
+animation_map = {
+"attack": "Attack",
+"death": "Death",
+"hurt": "TakingDamage",
+"idle": "Idle",
+"idle_look": "IdleLookAround",
+"special": "SpecialAttack",
+"walk": "Walk"
+}
+
+[node name="ProceduralLegs" type="Node" parent="."]
+script = ExtResource("5_legs")
+legs = Array[ExtResource("4_legsetup")]([SubResource("Resource_LegFrontL"), SubResource("Resource_LegFrontR"), SubResource("Resource_LegBackL"), SubResource("Resource_LegBackR")])
+body_bone = "Body"
+abdomen_bone = "Abdomen"
+
+[node name="GunEffects" type="Node" parent="."]
+script = ExtResource("7_gun_effects")

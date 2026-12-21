@@ -7,6 +7,11 @@ extends RefCounted
 ## The main weapon attacks the unit's target, and the unit walks to where it can. The others
 ## pick their own targets: guns and artillery fire at any hostile unit in range, whatever the
 ## unit is doing, like a turret. A melee weapon is used while the unit is in a fight.
+## They leave neutral units alone, except the one the player ordered the unit to attack.
+##
+## Guns and artillery that are not the main weapon turn to their target by themselves, wherever
+## the body faces, and fire once they point at it. A gun is then two weapons, one on each side of
+## the unit: each has its own target and half of the damage, and only shoots at its own side.
 
 ## The animation of the model for an attack with a weapon of each slot. Without it, a gun or
 ## artillery weapon fires at once.
@@ -25,24 +30,34 @@ const ATTACK_STATS: Dictionary[ItemData.Slot, UnitBaseStats.AttackStat] = {
 const MAX_COOLDOWN_REDUCTION: float = 0.9
 ## Seconds between two searches for a target, for weapons that are not the main one.
 const SEARCH_INTERVAL: float = 0.2
+## A weapon points at its target when it is at most this far off, in radians.
+const AIM_TOLERANCE: float = 0.05
 
 var item: ItemData
+## Which of the guns on the unit's sides this is.
+var side: ItemData.MountSide
 var cooldown_left: float = 0.0
 
 var _unit: BaseUnit
 # Who the weapon attacks when it picks its own target.
 var _targeting: ActiveSkillData.AutoTargetOrder
-# The attack that is landing: who it hits, how many hits are left and the time to the next.
+# Who the weapon aims at, or hits with the attack that is landing.
 var _target: BaseUnit
+# Where the weapon points: the angle from the front of the body, in radians. Left is positive.
+var _aim_angle: float
+# The attack that is landing: how many hits are left and the time to the next.
 var _hits_left: int = 0
 var _hit_timer: float = 0.0
 # Spread out, so that all units do not search on the same frame.
 var _search_timer: float = randf() * SEARCH_INTERVAL
 
-func _init(unit: BaseUnit, weapon_item: ItemData, targeting: ActiveSkillData.AutoTargetOrder) -> void:
+func _init(unit: BaseUnit, weapon_item: ItemData, weapon_side: ItemData.MountSide,
+		targeting: ActiveSkillData.AutoTargetOrder) -> void:
 	_unit = unit
 	item = weapon_item
+	side = weapon_side
 	_targeting = targeting
+	_aim_angle = item.get_rest_angle(side)
 
 func is_melee() -> bool:
 	return item.slot == ItemData.Slot.MELEE
@@ -61,6 +76,44 @@ func is_landing() -> bool:
 func is_in_range(target: BaseUnit) -> bool:
 	var distance := _unit.edge_distance_to(target)
 	return distance >= item.min_range and distance <= item.max_range
+
+## Whether the target is where the weapon can turn to. Only guns are limited (see Max Angle in
+## ItemData). Touching the edge of the arc with its body is enough.
+func is_in_arc(target: BaseUnit) -> bool:
+	if item.slot != ItemData.Slot.GUN:
+		return true
+	var angle := _get_angle_to(target, _unit.global_position)
+	var distance := maxf(_unit.ground_distance_to(target), 0.01)
+	var body_angle := asin(minf(target.get_body_radius() / distance, 1.0))
+	return absf(angle_difference(_get_nearest_aim(angle), angle)) <= body_angle
+
+## Who the weapon aims at, or is hitting.
+func get_target() -> BaseUnit:
+	return _target
+
+## Picks who to aim at and turns the weapon there, or back to its starting angle without a
+## target. Returns whether it can fire now. Only for guns and artillery that are not the main
+## weapon, and while the battle is not paused.
+func aim(delta: float) -> bool:
+	if not is_landing():
+		if _target != null and not BaseUnit.is_alive(_target):
+			# Look for the next one at once.
+			_target = null
+			_search_timer = 0.0
+		if _search_timer <= 0.0:
+			_target = find_target()
+	var has_target := BaseUnit.is_alive(_target)
+	var wanted := _get_aim_angle(_target) if has_target else item.get_rest_angle(side)
+	var step := deg_to_rad(item.aim_speed) * delta
+	if side == ItemData.MountSide.BOTH:
+		_aim_angle = rotate_toward(_aim_angle, wanted, step)
+	else:
+		# Not the shortest way around, which could go through the body.
+		_aim_angle = move_toward(_aim_angle, wanted, step)
+	if _unit.current_model:
+		_unit.current_model.aim_item(item.slot, side, _aim_angle)
+	return has_target and is_ready() and _may_attack(_target) and is_in_range(_target) \
+			and is_in_arc(_target) and absf(angle_difference(_aim_angle, wanted)) <= AIM_TOLERANCE
 
 ## Counts the time. Only call it while the battle is not paused.
 func update(delta: float) -> void:
@@ -85,26 +138,65 @@ func cancel() -> void:
 
 ## Seconds between two attacks, after the unit's attack cooldown reduction.
 func get_cooldown() -> float:
-	var reduction := clampf(_unit.base_stats.attack_cooldown_reduction, 0.0, MAX_COOLDOWN_REDUCTION)
+	var reduction := minf(_unit.base_stats.attack_cooldown_reduction, MAX_COOLDOWN_REDUCTION)
 	return maxf(item.cooldown * (1.0 - reduction), 0.01)
 
-## The best hostile unit in range for a weapon that is not the main one. Null when there is
-## none, or when it is not time to search yet.
+## The best unit in range for a weapon that is not the main one: a hostile unit, or the neutral
+## unit the player ordered an attack on. Null when there is none, or when it is not time to
+## search yet.
 func find_target() -> BaseUnit:
 	if _search_timer > 0.0:
 		return null
 	_search_timer = SEARCH_INTERVAL
 	var order := _targeting
 	if order == ActiveSkillData.AutoTargetOrder.CURRENT_TARGET:
-		if BaseUnit.is_alive(_unit.attack_target) and is_in_range(_unit.attack_target):
+		if BaseUnit.is_alive(_unit.attack_target) and is_in_range(_unit.attack_target) \
+				and is_in_arc(_unit.attack_target):
 			return _unit.attack_target
 		order = ActiveSkillData.AutoTargetOrder.CLOSEST
+	var candidates := _unit.get_hostile_units()
+	# Units never pick a target that is not hostile by themselves, so this one is an order from
+	# the player. The rest of its team is left alone until it is provoked.
+	if BaseUnit.is_alive(_unit.attack_target) \
+			and not Diplomacy.is_hostile(_unit.team, _unit.attack_target.team):
+		candidates.append(_unit.attack_target)
 	var best: BaseUnit = null
-	for candidate in _unit.get_hostile_units():
-		if is_in_range(candidate) \
+	for candidate in candidates:
+		if is_in_range(candidate) and is_in_arc(candidate) \
 				and (best == null or SkillTargeting.comes_first(_unit, candidate, best, order)):
 			best = candidate
 	return best
+
+# Whether the weapon may still attack a target it picked a moment ago. The relations between the
+# teams and the player's order can change meanwhile.
+func _may_attack(target: BaseUnit) -> bool:
+	return target == _unit.attack_target or Diplomacy.is_hostile(_unit.team, target.team)
+
+# The angle to `target` as seen from `from`, measured from the front of the unit's body.
+func _get_angle_to(target: BaseUnit, from: Vector3) -> float:
+	var offset := target.global_position - from
+	return angle_difference(_unit.global_rotation.y, atan2(offset.x, offset.z))
+
+# Where the weapon has to point to hit `target`, seen from its mount on the model.
+func _get_aim_angle(target: BaseUnit) -> float:
+	var item_model: Node3D = null
+	if _unit.current_model:
+		item_model = _unit.current_model.get_item_model(item.slot, side)
+	var from := item_model.global_position if item_model else _unit.global_position
+	return _get_nearest_aim(_get_angle_to(target, from))
+
+# The closest a gun can point to `angle`: at most Max Angle away from its starting angle, and
+# never across the body. Artillery stands on top of the unit and turns all the way around.
+func _get_nearest_aim(angle: float) -> float:
+	if item.slot != ItemData.Slot.GUN:
+		return angle
+	var rest := item.get_rest_angle(side)
+	var limit := deg_to_rad(item.max_angle)
+	var nearest := rest + clampf(angle_difference(rest, angle), -limit, limit)
+	match side:
+		ItemData.MountSide.LEFT: return clampf(nearest, 0.0, PI)
+		ItemData.MountSide.RIGHT: return clampf(nearest, -PI, 0.0)
+	return nearest
 
 func _get_hit_interval() -> float:
 	return item.hit_interval / _unit.get_attack_speed()
@@ -113,19 +205,26 @@ func _land_hit() -> void:
 	if not BaseUnit.is_alive(_target):
 		cancel()
 		return
+	# The body turned away in the middle of the attack: the hits that are left are lost.
+	if not is_in_arc(_target):
+		cancel()
+		return
 	_hits_left -= 1
 	_hit_timer += _get_hit_interval()
 	var amount := _unit.base_stats.get_attack(ATTACK_STATS[item.slot]) * item.damage_multiplier \
 			/ float(item.hits)
+	# The guns on both sides share the damage.
+	if side != ItemData.MountSide.BOTH:
+		amount /= 2.0
 	if is_melee():
 		_hit(_target, amount)
 	elif item.shot == ItemData.Shot.SHELL:
 		_fire_shell(amount)
 	else:
 		if _unit.gun_effects:
-			_unit.gun_effects.shoot(_target.global_position, item.slot, item.shot_speed)
+			_unit.gun_effects.shoot(_target.global_position, item, side)
 		if item.area_of_effect:
-			_hit_area(_unit.get_ground_below(_target.global_position),
+			_hit_area(_target.global_position,
 					_target.global_position - _unit.global_position, amount)
 		else:
 			_hit(_target, amount)
@@ -137,14 +236,16 @@ func _fire_shell(amount: float) -> void:
 		push_warning("The weapon '%s' needs a Shell Scene with the WeaponShell script on its root." % item.name)
 		return
 	var start := _unit.global_position
-	var has_muzzle: bool = _unit.gun_effects != null and _unit.gun_effects.has_muzzle(item.slot)
+	var has_muzzle: bool = _unit.gun_effects != null and _unit.gun_effects.has_muzzle(item.slot, side)
 	if has_muzzle:
-		start = _unit.gun_effects.next_muzzle(item.slot)
+		start = _unit.gun_effects.next_muzzle(item.slot, side)
 	# Added to the level, so it keeps flying when this unit moves or dies.
 	_unit.get_parent().add_child(shell)
-	shell.launch(self, _target, start, _unit.get_ground_below(_target.global_position), amount)
+	var end := _target.global_position
+	end.y = _unit.get_ground_height(end)
+	shell.launch(self, _target, start, end, amount)
 	if has_muzzle:
-		_unit.gun_effects.flash(start, shell.get_velocity())
+		_unit.gun_effects.flash(start, shell.get_velocity(), item.shot_color)
 
 ## A shell hits the ground at `point` after flying in `direction`: damages everyone in its area,
 ## or just `target` if it is still standing there.
@@ -157,7 +258,7 @@ func land_shell(target: BaseUnit, point: Vector3, direction: Vector3, amount: fl
 	elif BaseUnit.is_alive(target) and _is_standing_on(target, point):
 		_hit(target, amount)
 
-# Damages every unit in the weapon's area around `point`, and shows its effect there.
+# Damages every unit in the weapon's area around `point`, and shows its effect on the floor there.
 func _hit_area(point: Vector3, direction: Vector3, amount: float) -> void:
 	var flat_direction := SkillTargeting.area_direction(Vector3.ZERO, direction, Vector3.FORWARD)
 	for victim in SkillTargeting.units_in_weapon_area(item, _unit, point, flat_direction):
@@ -168,6 +269,7 @@ func _hit_area(point: Vector3, direction: Vector3, amount: float) -> void:
 		var radius := item.area_radius if is_circle else item.area_length / 2.0
 		if not is_circle:
 			point += Vector3(flat_direction.x, 0.0, flat_direction.y) * radius
+		point.y = _unit.get_ground_height(point)
 		SkillVisual.spawn(item.impact_visual, _unit.get_parent(), point, radius)
 
 static func _is_standing_on(unit: BaseUnit, point: Vector3) -> bool:

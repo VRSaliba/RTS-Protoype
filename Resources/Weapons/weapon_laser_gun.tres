@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" uid="uid://db1candpfydib" path="res://Scripts/base resources/item_data.gd" id="1_data"]
+[ext_resource type="PackedScene" path="res://Scenes/Imported 3D Models/Weapons/laser_gun.tscn" id="2_scene"]
+[ext_resource type="Script" uid="uid://cihy1wotmmw2j" path="res://Scripts/Units/Skills/Effects/stat_effect.gd" id="3_effect_script"]
+[ext_resource type="Resource" path="res://Resources/Weapons/Effects/effect_weapon_laser_gun.tres" id="4_effect"]
+
+[resource]
+script = ExtResource("1_data")
+name = "Laser Gun"
+description = "Fires a slow, weak beam of magic damage that ignores physical defense."
+slot = 1
+scene = ExtResource("2_scene")
+damage_multiplier = 0.7
+physical_percent = 0.0
+min_range = 1.5
+max_range = 8.0
+cooldown = 2.5
+max_angle = 70.0
+shot_speed = 90.0
+shot_color = Color(0.25, 1, 0.75, 1)
+shot_length = 2.5
+stat_effects = Array[ExtResource("3_effect_script")]([ExtResource("4_effect")])

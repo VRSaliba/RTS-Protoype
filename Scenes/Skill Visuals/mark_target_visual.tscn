@@ -1,0 +1,63 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://Scripts/Units/Skills/Base Resource/skill_visual.gd" id="1_visual"]
+
+[sub_resource type="Gradient" id="Gradient_dot"]
+colors = PackedColorArray(1, 1, 1, 1, 1, 1, 1, 0)
+
+[sub_resource type="GradientTexture2D" id="Texture_dot"]
+gradient = SubResource("Gradient_dot")
+width = 32
+height = 32
+fill = 1
+fill_from = Vector2(0.5, 0.5)
+fill_to = Vector2(0.5, 0)
+
+[sub_resource type="StandardMaterial3D" id="Material_dot"]
+transparency = 1
+blend_mode = 1
+shading_mode = 0
+vertex_color_use_as_albedo = true
+albedo_texture = SubResource("Texture_dot")
+billboard_mode = 3
+
+[sub_resource type="QuadMesh" id="Mesh_dot"]
+material = SubResource("Material_dot")
+size = Vector2(0.2, 0.2)
+
+[sub_resource type="Gradient" id="Gradient_fade"]
+offsets = PackedFloat32Array(0, 0.15, 0.6, 1)
+colors = PackedColorArray(1, 0.3, 0.4, 0, 1, 0.3, 0.4, 1, 1, 0.3, 0.4, 0.8, 1, 0.3, 0.4, 0)
+
+[node name="Mark Target" type="Node3D"]
+script = ExtResource("1_visual")
+lifetime = 1.2000000000000002
+fit_to_area = true
+
+[node name="Marks" type="CPUParticles3D" parent="."]
+physics_interpolation_mode = 2
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.2, 0)
+cast_shadow = 0
+emitting = false
+amount = 40
+lifetime = 0.8
+one_shot = true
+randomness = 0.3
+mesh = SubResource("Mesh_dot")
+emission_shape = 6
+emission_ring_axis = Vector3(0, 1, 0)
+emission_ring_height = 0.2
+emission_ring_cone_angle = 90.0
+gravity = Vector3(0, 0, 0)
+explosiveness = 0.7
+emission_ring_radius = 0.7
+emission_ring_inner_radius = 0.55
+direction = Vector3(0, 1, 0)
+spread = 8.0
+initial_velocity_min = 0.6
+initial_velocity_max = 1.4
+damping_min = 0.5
+damping_max = 1.0
+scale_amount_min = 0.7
+scale_amount_max = 1.4
+color_ramp = SubResource("Gradient_fade")

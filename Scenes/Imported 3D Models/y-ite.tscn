@@ -12,6 +12,7 @@ script = ExtResource("2_unit_model")
 team_materials = ExtResource("5_team")
 radius = 0.6
 height = 1.6
+melee_mount_tilt = -20.0
 health_bar_gap = 0.9
 
 [node name="Slot MachineGun L" type="BoneAttachment3D" parent="Armature/Skeleton3D"]
@@ -29,6 +30,7 @@ bone_name = "Slot.Artillery"
 [node name="ModelAnimator" type="Node" parent="." index="2" unique_id=1779516423]
 script = ExtResource("3_animator")
 animation_map = {
+"attack": "MeleeAttack",
 "gun_attack": "Attack",
 "death": "Death",
 "hurt": "TakingDamage",

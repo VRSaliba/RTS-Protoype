@@ -6,10 +6,16 @@
 [ext_resource type="Resource" path="res://Resources/Units/Skills/Actives/active_skill_pincer_crush.tres" id="4_active"]
 [ext_resource type="Resource" path="res://Resources/Units/Skills/Passives/passive_revving_up.tres" id="5_passive"]
 [ext_resource type="Resource" path="res://Resources/Weapons/weapon_pincers.tres" id="6_weapon"]
-[ext_resource type="Resource" path="res://Resources/Weapons/weapon_y-ite_machine_gun.tres" id="7_gun"]
 [ext_resource type="Script" uid="uid://db1candpfydib" path="res://Scripts/base resources/item_data.gd" id="8_weapon_script"]
 [ext_resource type="Resource" path="res://Resources/Weapons/weapon_mortar_cannon.tres" id="20_cannon"]
 [ext_resource type="Resource" path="res://Resources/Weapons/weapon_long_rifle.tres" id="21_rifle"]
+[ext_resource type="Resource" path="res://Resources/Weapons/weapon_rangefinders.tres" id="40_rangefinders"]
+[ext_resource type="Resource" path="res://Resources/Weapons/weapon_repeater.tres" id="41_repeater"]
+[ext_resource type="Resource" path="res://Resources/Weapons/weapon_laser_gun.tres" id="42_laser_gun"]
+[ext_resource type="Resource" path="res://Resources/Weapons/weapon_side_plates.tres" id="43_side_plates"]
+[ext_resource type="Resource" path="res://Resources/Weapons/weapon_booster_pods.tres" id="44_booster_pods"]
+[ext_resource type="Resource" path="res://Resources/Weapons/weapon_fury_pump.tres" id="45_fury_pump"]
+[ext_resource type="Resource" path="res://Resources/Weapons/weapon_focus_dish.tres" id="46_focus_dish"]
 
 [resource]
 script = ExtResource("1_data")
@@ -21,5 +27,5 @@ movement = 0
 active_skill = ExtResource("4_active")
 passive_skill = ExtResource("5_passive")
 melee_item = ExtResource("6_weapon")
-item_choices = Array[ExtResource("8_weapon_script")]([ExtResource("6_weapon"), ExtResource("7_gun"), ExtResource("20_cannon"), ExtResource("21_rifle")])
+item_choices = Array[ExtResource("8_weapon_script")]([ExtResource("6_weapon"), ExtResource("20_cannon"), ExtResource("21_rifle"), ExtResource("40_rangefinders"), ExtResource("41_repeater"), ExtResource("42_laser_gun"), ExtResource("43_side_plates"), ExtResource("44_booster_pods"), ExtResource("45_fury_pump"), ExtResource("46_focus_dish")])
 metadata/_custom_type_script = "uid://ua6b30uhdqnw"

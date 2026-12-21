@@ -1,0 +1,26 @@
+[gd_resource type="Resource" script_class="ActiveSkillData" format=3]
+
+[ext_resource type="Script" uid="uid://c36qxocnjc4dj" path="res://Scripts/Units/Skills/Base Resource/active_skill_data.gd" id="0_skill"]
+[ext_resource type="Script" uid="uid://cr78jjmfm21m1" path="res://Scripts/Units/Skills/Base Resource/skill_effect_entry.gd" id="1_entry"]
+[ext_resource type="Resource" path="res://Resources/Units/Skills/Effects/effect_mark_target.tres" id="2_effect"]
+[ext_resource type="Texture2D" path="res://Resources/Icons/Skills/icon_mark_target.svg" id="8_icon"]
+[ext_resource type="PackedScene" path="res://Scenes/Skill Visuals/mark_target_visual.tscn" id="9_visual"]
+
+[sub_resource type="Resource" id="Resource_entry1"]
+script = ExtResource("1_entry")
+effect = ExtResource("2_effect")
+metadata/_custom_type_script = "uid://cr78jjmfm21m1"
+
+[resource]
+script = ExtResource("0_skill")
+target_mode = 0
+cast_range = 12.0
+cooldown = 8.0
+has_cost = true
+mana_cost = 30.0
+visual = ExtResource("9_visual")
+effects = Array[ExtResource("1_entry")]([SubResource("Resource_entry1")])
+name = "Mark Target"
+icon = ExtResource("8_icon")
+description = "Choose an enemy up to 12 m away and expose its weak spots for 6 seconds: 20 less physical and magic defense, and it moves 25% slower. The whole team benefits."
+metadata/_custom_type_script = "uid://c36qxocnjc4dj"

@@ -10,6 +10,14 @@
 [ext_resource type="Script" uid="uid://db1candpfydib" path="res://Scripts/base resources/item_data.gd" id="8_weapon_script"]
 [ext_resource type="Resource" path="res://Resources/Weapons/weapon_mortar_cannon.tres" id="20_cannon"]
 [ext_resource type="Resource" path="res://Resources/Weapons/weapon_long_rifle.tres" id="21_rifle"]
+[ext_resource type="Resource" path="res://Resources/Weapons/weapon_drill.tres" id="40_drill"]
+[ext_resource type="Resource" path="res://Resources/Weapons/weapon_flywheel.tres" id="41_flywheel"]
+[ext_resource type="Resource" path="res://Resources/Weapons/weapon_repeater.tres" id="42_repeater"]
+[ext_resource type="Resource" path="res://Resources/Weapons/weapon_laser_gun.tres" id="43_laser_gun"]
+[ext_resource type="Resource" path="res://Resources/Weapons/weapon_side_plates.tres" id="44_side_plates"]
+[ext_resource type="Resource" path="res://Resources/Weapons/weapon_booster_pods.tres" id="45_booster_pods"]
+[ext_resource type="Resource" path="res://Resources/Weapons/weapon_fury_pump.tres" id="46_fury_pump"]
+[ext_resource type="Resource" path="res://Resources/Weapons/weapon_focus_dish.tres" id="47_focus_dish"]
 
 [resource]
 script = ExtResource("1_data")
@@ -22,6 +30,6 @@ active_skill = ExtResource("4_skill")
 passive_skill = ExtResource("5_passive")
 melee_item = ExtResource("7_melee")
 gun_item = ExtResource("6_weapon")
-item_choices = Array[ExtResource("8_weapon_script")]([ExtResource("7_melee"), ExtResource("6_weapon"), ExtResource("20_cannon"), ExtResource("21_rifle")])
+item_choices = Array[ExtResource("8_weapon_script")]([ExtResource("7_melee"), ExtResource("6_weapon"), ExtResource("20_cannon"), ExtResource("21_rifle"), ExtResource("40_drill"), ExtResource("41_flywheel"), ExtResource("42_repeater"), ExtResource("43_laser_gun"), ExtResource("44_side_plates"), ExtResource("45_booster_pods"), ExtResource("46_fury_pump"), ExtResource("47_focus_dish")])
 preferred_weapon = 1
 metadata/_custom_type_script = "uid://ua6b30uhdqnw"

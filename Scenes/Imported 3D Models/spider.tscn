@@ -1,0 +1,168 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://Resources/3d models/Spider/spider.glb" id="1_model"]
+[ext_resource type="Script" uid="uid://cnpwu5d1mhh0y" path="res://Scripts/Units/unit_model.gd" id="2_unit_model"]
+[ext_resource type="Script" uid="uid://ctmbvrnpv0tf4" path="res://Scripts/Units/3D Models/model_animator.gd" id="3_animator"]
+[ext_resource type="Script" uid="uid://crd1e4ffqqbve" path="res://Scripts/Units/3D Models/leg_setup.gd" id="4_legsetup"]
+[ext_resource type="Script" uid="uid://dm08xg0va7i3l" path="res://Scripts/Units/3D Models/procedural_legs.gd" id="5_legs"]
+[ext_resource type="Resource" path="res://Resources/3d models/Spider/Teams/spider_team_materials.tres" id="6_team"]
+[ext_resource type="Script" uid="uid://tyyohv3aoxxp" path="res://Scripts/Units/3D Models/gun_effects.gd" id="7_gun_effects"]
+
+[sub_resource type="Resource" id="Resource_Leg1L"]
+resource_name = "Leg1 Left"
+script = ExtResource("4_legsetup")
+root_bone = "Leg1Hip.L"
+end_bone = "Leg1Ankle.L"
+tip_bone = "Leg1Toe.L"
+auto_fit_homes = false
+fit_from_speed = false
+horizontal_speed = 0.8
+lift_speed = 0.8
+lower_speed = 2.1
+step_height_ratio = 0.2
+end_zone_ratio = 0.2
+
+[sub_resource type="Resource" id="Resource_Leg1R"]
+resource_name = "Leg1 Right"
+script = ExtResource("4_legsetup")
+root_bone = "Leg1Hip.R"
+end_bone = "Leg1Ankle.R"
+tip_bone = "Leg1Toe.R"
+gait_group = 1
+auto_fit_homes = false
+fit_from_speed = false
+horizontal_speed = 0.8
+lift_speed = 0.8
+lower_speed = 2.1
+step_height_ratio = 0.2
+end_zone_ratio = 0.2
+
+[sub_resource type="Resource" id="Resource_Leg2L"]
+resource_name = "Leg2 Left"
+script = ExtResource("4_legsetup")
+root_bone = "Leg2Hip.L"
+end_bone = "Leg2Ankle.L"
+tip_bone = "Leg2Toe.L"
+gait_group = 1
+auto_fit_homes = false
+fit_from_speed = false
+horizontal_speed = 0.8
+lift_speed = 0.8
+lower_speed = 2.1
+step_height_ratio = 0.2
+end_zone_ratio = 0.2
+
+[sub_resource type="Resource" id="Resource_Leg2R"]
+resource_name = "Leg2 Right"
+script = ExtResource("4_legsetup")
+root_bone = "Leg2Hip.R"
+end_bone = "Leg2Ankle.R"
+tip_bone = "Leg2Toe.R"
+auto_fit_homes = false
+fit_from_speed = false
+horizontal_speed = 0.8
+lift_speed = 0.8
+lower_speed = 2.1
+step_height_ratio = 0.2
+end_zone_ratio = 0.2
+
+[sub_resource type="Resource" id="Resource_Leg3L"]
+resource_name = "Leg3 Left"
+script = ExtResource("4_legsetup")
+root_bone = "Leg3Hip.L"
+end_bone = "Leg3Ankle.L"
+tip_bone = "Leg3Toe.L"
+auto_fit_homes = false
+fit_from_speed = false
+horizontal_speed = 0.8
+lift_speed = 0.8
+lower_speed = 2.1
+step_height_ratio = 0.2
+end_zone_ratio = 0.2
+
+[sub_resource type="Resource" id="Resource_Leg3R"]
+resource_name = "Leg3 Right"
+script = ExtResource("4_legsetup")
+root_bone = "Leg3Hip.R"
+end_bone = "Leg3Ankle.R"
+tip_bone = "Leg3Toe.R"
+gait_group = 1
+auto_fit_homes = false
+fit_from_speed = false
+horizontal_speed = 0.8
+lift_speed = 0.8
+lower_speed = 2.1
+step_height_ratio = 0.2
+end_zone_ratio = 0.2
+
+[sub_resource type="Resource" id="Resource_Leg4L"]
+resource_name = "Leg4 Left"
+script = ExtResource("4_legsetup")
+root_bone = "Leg4Hip.L"
+end_bone = "Leg4Ankle.L"
+tip_bone = "Leg4Toe.L"
+gait_group = 1
+auto_fit_homes = false
+fit_from_speed = false
+horizontal_speed = 0.8
+lift_speed = 0.8
+lower_speed = 2.1
+step_height_ratio = 0.2
+end_zone_ratio = 0.2
+
+[sub_resource type="Resource" id="Resource_Leg4R"]
+resource_name = "Leg4 Right"
+script = ExtResource("4_legsetup")
+root_bone = "Leg4Hip.R"
+end_bone = "Leg4Ankle.R"
+tip_bone = "Leg4Toe.R"
+auto_fit_homes = false
+fit_from_speed = false
+horizontal_speed = 0.8
+lift_speed = 0.8
+lower_speed = 2.1
+step_height_ratio = 0.2
+end_zone_ratio = 0.2
+
+[node name="Spider" instance=ExtResource("1_model")]
+transform = Transform3D(0.3, 0, 0, 0, 0.3, 0, 0, 0, 0.3, 0, 0, 0)
+script = ExtResource("2_unit_model")
+radius = 0.75
+height = 1.0
+team_materials = ExtResource("6_team")
+
+[node name="Slot Melee L" type="BoneAttachment3D" parent="Armature/Skeleton3D"]
+bone_name = "Slot.Melee.L"
+
+[node name="Slot Melee R" type="BoneAttachment3D" parent="Armature/Skeleton3D"]
+bone_name = "Slot.Melee.R"
+
+[node name="Slot MachineGun L" type="BoneAttachment3D" parent="Armature/Skeleton3D"]
+bone_name = "Slot.MachineGun.L"
+
+[node name="Slot MachineGun R" type="BoneAttachment3D" parent="Armature/Skeleton3D"]
+bone_name = "Slot.MachineGun.R"
+
+[node name="Slot Artillery" type="BoneAttachment3D" parent="Armature/Skeleton3D"]
+bone_name = "Slot.Artillery"
+
+[node name="ModelAnimator" type="Node" parent="."]
+script = ExtResource("3_animator")
+animation_map = {
+"attack": "Attack",
+"death": "Death",
+"hurt": "TakingDamage",
+"idle": "Idle",
+"idle_look": "IdleLookAround",
+"special": "SpecialAttack",
+"walk": "Walk"
+}
+
+[node name="ProceduralLegs" type="Node" parent="."]
+script = ExtResource("5_legs")
+legs = Array[ExtResource("4_legsetup")]([SubResource("Resource_Leg1L"), SubResource("Resource_Leg1R"), SubResource("Resource_Leg2L"), SubResource("Resource_Leg2R"), SubResource("Resource_Leg3L"), SubResource("Resource_Leg3R"), SubResource("Resource_Leg4L"), SubResource("Resource_Leg4R")])
+body_bone = "Body"
+abdomen_bone = "Abdomen"
+
+[node name="GunEffects" type="Node" parent="."]
+script = ExtResource("7_gun_effects")

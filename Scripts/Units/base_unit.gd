@@ -241,10 +241,12 @@ func _ready() -> void:
 				statuses.add(effect, 0.0)
 
 	for slot in unit_data.get_weapon_slots():
-		var weapon := UnitWeapon.new(self, unit_data.get_item(slot), unit_data.get_weapon_targeting(slot))
-		weapons.append(weapon)
-		if slot == unit_data.get_main_weapon_slot():
-			main_weapon = weapon
+		for side in unit_data.get_weapon_sides(slot):
+			var weapon := UnitWeapon.new(self, unit_data.get_item(slot), side,
+					unit_data.get_weapon_targeting(slot))
+			weapons.append(weapon)
+			if slot == unit_data.get_main_weapon_slot():
+				main_weapon = weapon
 
 	# Skills. This runs before the health bar below is set up, so a passive that
 	# changes the unit's stats (more health, for example) is already counted.
@@ -282,8 +284,9 @@ func _physics_process(delta: float) -> void:
 	_update_target_scan(delta)
 	_update_auto_cast(delta)
 	_update_weapons(delta)
-	# A unit being pushed (see push_along_ground) does nothing else until the push ends.
-	if not _update_push(delta):
+	# A unit being pushed (see push_along_ground) does nothing else until the push ends, and a
+	# stunned one until the stun ends.
+	if not _update_push(delta) and not is_stunned():
 		match current_state:
 			UnitState.MOVING: state_moving()
 			UnitState.ATTACKING: state_attacking()
@@ -426,9 +429,9 @@ func state_attacking() -> void:
 	if in_range or _is_side_swinging():
 		velocity = Vector3.ZERO
 	_move_with_avoidance()
-	if in_range and _can_attack_with(main_weapon):
+	if in_range and main_weapon.is_in_arc(attack_target) and _can_attack_with(main_weapon):
 		attack(main_weapon, attack_target)
-	var is_cornered := _backing_away and _back_away_point == Vector3.INF
+	var is_cornered := is_rooted() or (_backing_away and _back_away_point == Vector3.INF)
 	if in_range or is_cornered:
 		_may_side_swing = true
 	for weapon in weapons:
@@ -470,7 +473,9 @@ func _walk_into_firing_range() -> bool:
 	var weapon := main_weapon.item
 	var distance := edge_distance_to(attack_target)
 	var far_enough := minf(weapon.min_range + back_away_extra, (weapon.min_range + weapon.max_range) / 2.0)
-	if distance < weapon.min_range:
+	if is_rooted():
+		_backing_away = false
+	elif distance < weapon.min_range:
 		_backing_away = true
 	elif distance >= far_enough:
 		_backing_away = false
@@ -525,17 +530,15 @@ func _find_point_away_from(target: BaseUnit, distance: float) -> Vector3:
 func fights_in_melee() -> bool:
 	return main_weapon != null and main_weapon.is_melee()
 
-# Counts the time of every weapon. Guns and artillery that are not the main weapon also fire
-# by themselves here, whatever the unit is doing and without turning it.
+# Counts the time of every weapon. Guns and artillery that are not the main weapon also aim and
+# fire by themselves here, whatever the unit is doing and without turning it.
 func _update_weapons(delta: float) -> void:
 	if paused or current_state == UnitState.DEAD:
 		return
 	for weapon in weapons:
 		weapon.update(delta)
-		if weapon != main_weapon and not weapon.is_melee() and weapon.is_ready():
-			var target := weapon.find_target()
-			if target:
-				weapon.land_attack(target)
+		if not is_stunned() and weapon != main_weapon and not weapon.is_melee() and weapon.aim(delta):
+			weapon.land_attack(weapon.get_target())
 
 ## Whether this unit decides by itself who to attack and when to use its skill. AI units
 ## always do, player units while Auto is on.
@@ -636,6 +639,18 @@ func get_ground_below(point: Vector3) -> Vector3:
 	return NavigationServer3D.map_get_closest_point_to_segment(nav_agent.get_navigation_map(),
 			point, point + Vector3.DOWN * nav_agent.height)
 
+## How high the floor is at `point`, which can be at body height: the middle of a unit, or a
+## unit under the mouse. For things drawn on the floor, because the navigation mesh floats
+## too far above it.
+func get_ground_height(point: Vector3) -> float:
+	var query := PhysicsRayQueryParameters3D.create(point + Vector3.UP * 0.1, point + Vector3.DOWN * 10.0, 1)
+	var bodies: Array[RID] = []
+	for unit in SkillTargeting.living_units(self):
+		bodies.append(unit.get_rid())
+	query.exclude = bodies
+	var hit := get_world_3d().direct_space_state.intersect_ray(query)
+	return hit["position"].y if hit else point.y
+
 ## Slides the unit along the ground by `offset` (only its flat part counts) over `time`
 ## seconds of battle time, starting fast and slowing to a stop. Used by KnockbackEffect and
 ## LungeEffect. The unit keeps its state but does nothing else until the push ends.
@@ -684,6 +699,11 @@ func _update_push(delta: float) -> bool:
 ## _on_avoidance_velocity_computed() is what actually moves the unit.
 func _move_with_avoidance() -> void:
 	_moved_this_frame = true
+	if is_rooted():
+		velocity = Vector3.ZERO
+		_turn_shift = Vector3.ZERO
+		# Not moving is no reason to give up a move order.
+		_reset_stuck_check()
 	is_walking = velocity.length() >= 0.05
 	if not nav_agent.avoidance_enabled or current_state == UnitState.DEAD:
 		velocity += _turn_shift
@@ -799,8 +819,8 @@ func _steer(direction: Vector3, distance: float) -> Vector3:
 
 ## Queues the active skill. `target` is the unit chosen for a CHOOSE_UNIT skill and
 ## `point` the aimed ground point of a CHOOSE_AREA skill; automatic skills need
-## neither. The unit walks to a chosen target if it is out of range, plays the
-## animation and applies the effect. Like attack orders, nothing happens while the
+## neither. The unit walks to a chosen target if it is out of range, turns to face where
+## the skill will hit, plays the animation and applies the effect. Like attack orders, nothing happens while the
 ## battle is paused. Returns false when the skill cannot be used (cooldown, mana,
 ## nobody to affect...). SkillComponent's get_use_block_reason() tells why.
 func use_active_skill(target: BaseUnit = null, point: Vector3 = Vector3.ZERO) -> bool:
@@ -826,7 +846,7 @@ func _casts_by_itself() -> bool:
 # Uses the skill by itself at a good moment (see SkillAutoCast). It never interrupts a
 # move order, an attack that has not fully landed yet, or a flinch.
 func _update_auto_cast(delta: float) -> void:
-	if paused or not _casts_by_itself():
+	if paused or is_stunned() or not _casts_by_itself():
 		return
 	_auto_cast_timer -= delta
 	if _auto_cast_timer > 0.0 or is_attack_landing() or current_action == &"hurt" \
@@ -837,6 +857,36 @@ func _update_auto_cast(delta: float) -> void:
 
 func is_using_skill() -> bool:
 	return _skill_active
+
+# --- Crowd control (see ControlEffect) -----------------------------------------
+
+func is_stunned() -> bool:
+	return statuses.has_kind(StunEffect)
+
+func is_rooted() -> bool:
+	return statuses.has_kind(RootEffect)
+
+func is_silenced() -> bool:
+	return statuses.has_kind(SilenceEffect)
+
+## Stops the attack or skill the unit is in the middle of. An order it has not started yet
+## stays. A skill that did not take effect yet costs nothing.
+func interrupt() -> void:
+	if _skill_casting:
+		_end_skill()
+	_interrupt_swing()
+	for weapon in weapons:
+		weapon.cancel()
+	velocity = Vector3.ZERO
+
+## Gives up the skill the unit was ordered to use, unless it already took effect.
+func cancel_skill() -> void:
+	if not _skill_active or _skill_effect_done:
+		return
+	if _skill_casting:
+		# Its animation ends too.
+		_interrupt_swing()
+	_end_skill()
 
 func state_using_skill() -> void:
 	if not _skill_active:
@@ -862,7 +912,23 @@ func state_using_skill() -> void:
 			_steer_to(skill_target.position, skill_target, skill.get_range())
 			_move_with_avoidance()
 			return
-	_begin_skill_cast()
+	if _turn_to_skill_point():
+		_begin_skill_cast()
+
+# Turns on the spot toward the place the skill will hit. Returns whether the unit faces it. A
+# skill on the unit itself, or on the ground under it, needs no turning.
+func _turn_to_skill_point() -> bool:
+	var skill: ActiveSkillData = skills.active_skill
+	var offset := SkillTargeting.resolve(skill, self, skill_target, skill_point).point - global_position
+	offset.y = 0.0
+	if offset.length() <= get_body_radius():
+		return true
+	# A dodge from the walk here would turn the unit past its target.
+	_dodge_direction = Vector3.ZERO
+	_steer(offset, offset.length())
+	velocity = Vector3.ZERO
+	_move_with_avoidance()
+	return not is_turning
 
 func _begin_skill_cast() -> void:
 	# Time has passed since the skill was queued, so check again.
@@ -907,7 +973,7 @@ func _apply_skill_effect() -> void:
 	_show_skill_visual(skill, result.point)
 	_try_finish_skill()
 
-# Shows the skill's visual effect (if it has one) at `point`, sized to its area.
+# Shows the skill's visual effect (if it has one) on the floor at `point`, sized to its area.
 func _show_skill_visual(skill: ActiveSkillData, point: Vector3) -> void:
 	if skill.visual == null:
 		return
@@ -916,6 +982,8 @@ func _show_skill_visual(skill: ActiveSkillData, point: Vector3) -> void:
 		radius = skill.area_radius
 	elif is_alive(skill_target):
 		radius = skill_target.get_body_radius()
+	# The point can be the middle of a unit's body.
+	point.y = get_ground_height(point)
 	# Added to the level, so it stays where the skill landed even if this unit moves or dies.
 	SkillVisual.spawn(skill.visual, get_parent(), point, radius)
 
@@ -1341,6 +1409,9 @@ func _fit_to_model(model: UnitModel) -> void:
 	nav_agent.height = model.height
 	health_bar.position.y = half_height + model.health_bar_gap
 	_fit_ring(selected_mesh, model)
+	for child in get_children():
+		if child is ControlVisual:
+			child.fit_to_model(model)
 
 ## Places a selection ring at the model's feet and scales it to its width.
 func _fit_ring(ring: MeshInstance3D, model: UnitModel) -> void:
@@ -1360,7 +1431,7 @@ func _update_idle_look(delta: float) -> void:
 		_idle_time = 0.0
 		return
 	
-	var standing := current_state == UnitState.IDLE and not paused and not is_turning \
+	var standing := current_state == UnitState.IDLE and not paused and not is_stunned() and not is_turning \
 		and current_action == &"" and animator != null and idle_look_max_time > 0.0
 	if not standing:
 		_idle_time = 0.0

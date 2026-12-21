@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="StatEffect" format=3]
+
+[ext_resource type="Script" uid="uid://cihy1wotmmw2j" path="res://Scripts/Units/Skills/Effects/stat_effect.gd" id="1_effect"]
+[ext_resource type="Texture2D" path="res://Resources/Icons/Skills/icon_overdrive.svg" id="2_icon"]
+
+[resource]
+script = ExtResource("1_effect")
+flat_changes = Dictionary[int, float]({
+4: 0.2
+})
+percent_changes = Dictionary[int, float]({
+0: 25.0,
+6: 25.0,
+14: 25.0,
+10: 25.0,
+2: 15.0
+})
+affects_caster = true
+has_duration = true
+duration = 6.0
+status_name = "Overdrive"
+status_icon = ExtResource("2_icon")
+metadata/_custom_type_script = "uid://cihy1wotmmw2j"

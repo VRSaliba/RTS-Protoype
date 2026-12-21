@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="DamageEffect" format=3]
+
+[ext_resource type="Script" uid="uid://dld3g3bwgphwd" path="res://Scripts/Units/Skills/Effects/damage_effect.gd" id="1_effect"]
+
+[resource]
+script = ExtResource("1_effect")
+flat_amount = 40.0
+attack_multiplier = 0.4
+affects_neutrals = true
+affects_enemies = true
+metadata/_custom_type_script = "uid://dld3g3bwgphwd"

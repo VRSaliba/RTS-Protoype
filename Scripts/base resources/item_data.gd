@@ -14,6 +14,9 @@ enum Type { WEAPON, ENHANCER }
 ## Slot.MachineGun and Slot.Artillery, or a .L/.R pair of them. The order matters: the check
 ## boxes in SkillData follow it, and .tres files save the numbers.
 enum Slot { MELEE, GUN, ARTILLERY }
+## Which of the guns on a unit's sides a weapon fires. Guns that are not the unit's main weapon
+## work apart, one on each side. Every other weapon is a single one, in the middle or on both sides.
+enum MountSide { BOTH, LEFT, RIGHT }
 ## How a shot reaches its target.
 ##   Instant - it hits the target at once. The bullet is only drawn.
 ##   Shell   - it flies in an arc to where the target stood and lands there, so a unit that
@@ -61,6 +64,19 @@ enum Shot { INSTANT, SHELL }
 ## Seconds between those hits. The unit's Attack Speed stat makes it shorter.
 @export_range(0.0, 5.0, 0.01, "or_greater", "suffix:s") var hit_interval: float = 0.1
 
+@export_group("Aim")
+## Where a gun that is not the main weapon points while it has no target, measured from the
+## front of the body: 0 = forward, 90 = straight out to its side, 180 = backward. The gun on the
+## right mirrors the one on the left. The guns of a main weapon always point forward.
+@export_range(0.0, 180.0, 1.0, "suffix:°") var starting_angle: float = 90.0
+## How far a gun can shoot to the left and to the right of its starting angle. It never shoots
+## across the body to the other side. A main weapon measures it from the front of the body, so
+## at 90 the unit cannot shoot at what is behind it.
+@export_range(0.0, 180.0, 1.0, "suffix:°") var max_angle: float = 90.0
+## How fast a gun or artillery weapon that is not the main one turns to its target, in degrees
+## per second. It only fires once it points at the target.
+@export_range(10.0, 1080.0, 10.0, "or_greater", "suffix:°/s") var aim_speed: float = 360.0
+
 @export_group("Shot")
 ## Instant: hits the target at once. Shell: flies in an arc to where the target stood when it
 ## was fired, and can miss a unit that moves.
@@ -71,6 +87,10 @@ enum Shot { INSTANT, SHELL }
 ## How fast the bullet or shell flies. For a shell it decides how long the target has to move
 ## away. For an instant shot it only changes how the bullet looks.
 @export_range(1.0, 200.0, 0.5, "or_greater", "suffix:m/s") var shot_speed: float = 45.0
+## Color of the bullet and of the flash at the gun's tip.
+@export var shot_color: Color = Color(1.0, 0.72, 0.2)
+## How long the bullet of an instant shot looks. A long one looks like a laser beam.
+@export_range(0.1, 5.0, 0.1, "or_greater", "suffix:m") var shot_length: float = 0.5
 ## How high a shell flies, compared to the distance it travels: at 0.3, a shot of 10 m rises 3 m.
 @export_range(0.0, 2.0, 0.05, "or_greater") var arc_height: float = 0.3
 ## The shell that flies (root: WeaponShell).
@@ -115,6 +135,14 @@ func is_weapon() -> bool:
 func is_ranged() -> bool:
 	return is_weapon() and slot != Slot.MELEE
 
+## Where the weapon points on its `side` without a target: the angle from the front of the body,
+## in radians. Left is positive.
+func get_rest_angle(side: MountSide) -> float:
+	match side:
+		MountSide.LEFT: return deg_to_rad(starting_angle)
+		MountSide.RIGHT: return -deg_to_rad(starting_angle)
+	return 0.0
+
 ## Whether the player picks the passive skill this item gives.
 func opens_passive_slot() -> bool:
 	return type == Type.ENHANCER and passive == null
@@ -136,8 +164,12 @@ func _validate_property(property: Dictionary) -> void:
 	match String(property.name):
 		"damage_multiplier", "physical_percent", "min_range", "max_range", "cooldown", "hits", "hit_interval":
 			hide = type != Type.WEAPON
-		"shot", "shot_speed", "area_of_effect":
+		"starting_angle", "max_angle":
+			hide = type != Type.WEAPON or slot != Slot.GUN
+		"aim_speed", "shot", "shot_speed", "shot_color", "area_of_effect":
 			hide = not is_ranged()
+		"shot_length":
+			hide = not is_ranged() or shot != Shot.INSTANT
 		"arc_height", "shell_scene":
 			hide = not is_ranged() or shot != Shot.SHELL
 		"area_shape", "impact_visual":

@@ -2,4 +2,7 @@
 
 [ext_resource type="PackedScene" uid="uid://bwufs4hog4vj6" path="res://Resources/3d models/Weapons/Melee/Horn Tip/horn_tip.glb" id="1_model"]
 
-[node name="Horn Tip" instance=ExtResource("1_model")]
+[node name="Horn Tip" type="Node3D"]
+
+[node name="Model" parent="." instance=ExtResource("1_model")]
+transform = Transform3D(1, 0, 0, 0, 0.788011, -0.615661, 0, 0.615661, 0.788011, 0, 0, 0)

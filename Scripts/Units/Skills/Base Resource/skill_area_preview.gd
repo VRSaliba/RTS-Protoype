@@ -103,7 +103,7 @@ func _init() -> void:
 func update_area(skill: ActiveSkillData, caster: BaseUnit, point: Vector3) -> void:
 	_update_colors()
 	var margin: float = ring_width + 0.1
-	var y: float = _get_ground_height(caster, point) + height_offset
+	var y: float = caster.get_ground_height(point) + height_offset
 	
 	match skill.area_shape:
 		ActiveSkillData.AreaShape.CIRCLE:
@@ -127,7 +127,7 @@ func update_area(skill: ActiveSkillData, caster: BaseUnit, point: Vector3) -> vo
 ## Places a circle of `radius` meters on the ground at `center`, for `unit`.
 func update_circle(unit: BaseUnit, center: Vector3, radius: float) -> void:
 	_update_colors()
-	center.y = _get_ground_height(unit, center) + height_offset
+	center.y = unit.get_ground_height(center) + height_offset
 	_place_circle(radius, ring_width + 0.1, center)
 
 func _update_colors() -> void:
@@ -142,17 +142,6 @@ func _place_circle(radius: float, margin: float, center: Vector3) -> void:
 	_mesh_instance.position = Vector3.ZERO
 	global_position = center
 	global_rotation = Vector3.ZERO
-
-# How high the ground is at `point`, which can be at body height: the middle of a unit, or a
-# unit under the mouse. (The navigation mesh floats too far above the ground for this.)
-func _get_ground_height(caster: BaseUnit, point: Vector3) -> float:
-	var query := PhysicsRayQueryParameters3D.create(point + Vector3.UP * 0.1, point + Vector3.DOWN * 10.0, 1)
-	var bodies: Array[RID] = []
-	for unit in SkillTargeting.living_units(caster):
-		bodies.append(unit.get_rid())
-	query.exclude = bodies
-	var hit := get_world_3d().direct_space_state.intersect_ray(query)
-	return hit["position"].y if hit else point.y
 
 # Cones and rectangles start at the caster and point toward the aimed point.
 func _place_from_caster(caster: BaseUnit, point: Vector3, y: float) -> void:

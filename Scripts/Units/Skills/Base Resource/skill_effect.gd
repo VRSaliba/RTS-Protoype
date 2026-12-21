@@ -114,6 +114,10 @@ func is_harmful() -> bool:
 func stays_on_unit() -> bool:
 	return has_duration
 
+## OVERRIDE: what happens to `unit` at the moment the effect is put on it, if it stays there.
+func on_added(_unit: BaseUnit) -> void:
+	pass
+
 ## OVERRIDE: seconds between ticks while the effect is on a unit. 0 = it never ticks.
 func get_tick_interval() -> float:
 	return tick_interval

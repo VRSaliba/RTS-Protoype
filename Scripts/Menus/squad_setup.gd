@@ -317,7 +317,7 @@ func _update_stats() -> void:
 					if effect != null:
 						flat += effect.flat_changes.get(row[2], 0.0)
 						percent += effect.percent_changes.get(row[2], 0.0)
-		var value := StatusComponent.changed_value(normal, flat, percent)
+		var value := StatusComponent.changed_value(row[2], normal, flat, percent)
 		var name_label := Label.new()
 		name_label.text = row[0]
 		name_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -375,7 +375,10 @@ func _on_item_selected(index: int, slot: ItemData.Slot) -> void:
 
 
 func _on_main_weapon_selected(index: int) -> void:
-	_squad.get_loadout(_shown).preferred_weapon = main_weapon_option.get_item_id(index) as ItemData.Slot
+	var loadout := _squad.get_loadout(_shown)
+	loadout.preferred_weapon = main_weapon_option.get_item_id(index) as ItemData.Slot
+	# Guns point somewhere else when they are not the main weapon.
+	preview.show_items(loadout)
 	_update_details()
 
 

@@ -3,7 +3,7 @@
 [ext_resource type="Script" uid="uid://dmu845bi3fbg4" path="res://Scripts/Units/Skills/Base Resource/passive_skill_data.gd" id="0_skill"]
 [ext_resource type="Script" uid="uid://cr78jjmfm21m1" path="res://Scripts/Units/Skills/Base Resource/skill_effect_entry.gd" id="1_entry"]
 [ext_resource type="Resource" path="res://Resources/Units/Skills/Effects/effect_revving_up.tres" id="2_revving"]
-[ext_resource type="Texture2D" path="res://Resources/Icons/Skills/icon_revving_up.svg" id="3_icon"]
+[ext_resource type="Texture2D" uid="uid://bvk5nds4drjae" path="res://Resources/Icons/Skills/icon_revving_up.svg" id="3_icon"]
 
 [sub_resource type="Resource" id="Resource_entry1"]
 script = ExtResource("1_entry")
@@ -20,6 +20,5 @@ description = "Every time A-Geeto deals damage it moves 8% faster and its weapon
 exclusive = true
 exclusive_unit = "res://Resources/Units/A-Geeto/a-geeto_unit_data.tres"
 allowed_roles = 6
-allowed_movements = 3
 allowed_weapons = 3
 metadata/_custom_type_script = "uid://dmu845bi3fbg4"

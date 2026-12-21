@@ -4,7 +4,7 @@
 [ext_resource type="Script" uid="uid://cr78jjmfm21m1" path="res://Scripts/Units/Skills/Base Resource/skill_effect_entry.gd" id="1_entry"]
 [ext_resource type="Resource" path="res://Resources/Units/Skills/Effects/effect_pincer_crush_damage.tres" id="2_damage"]
 [ext_resource type="Resource" path="res://Resources/Units/Skills/Effects/effect_cracked_armor.tres" id="3_armor"]
-[ext_resource type="Texture2D" path="res://Resources/Icons/Skills/icon_pincer_crush.svg" id="4_icon"]
+[ext_resource type="Texture2D" uid="uid://bjaq3w0353ooo" path="res://Resources/Icons/Skills/icon_pincer_crush.svg" id="4_icon"]
 [ext_resource type="PackedScene" path="res://Scenes/Skill Visuals/pincer_crush_visual.tscn" id="5_visual"]
 
 [sub_resource type="Resource" id="Resource_entry1"]

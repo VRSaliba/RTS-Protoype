@@ -1,7 +1,7 @@
 class_name StatusComponent
 extends Node
-## The effects that are on a unit right now: damage and healing over time, and stat
-## changes. BaseUnit creates one in _ready(), so there is nothing to add to the scenes.
+## The effects that are on a unit right now: damage and healing over time, stat changes and
+## crowd control. BaseUnit creates one in _ready(), so there is nothing to add to the scenes.
 
 ## One effect that is on the unit.
 class Status:
@@ -42,6 +42,7 @@ func add(effect: SkillEffect, amount: float) -> void:
 	status.amount = amount
 	status.time_left = effect.duration if effect.has_duration else INF
 	_update_stats_of(effect)
+	effect.on_added(unit)
 
 func _physics_process(delta: float) -> void:
 	# Time stands still while the battle is paused, and dead units do nothing.
@@ -63,6 +64,10 @@ func _physics_process(delta: float) -> void:
 			statuses.erase(status)
 			_update_stats_of(status.effect)
 
+## Whether an effect of this kind is on the unit (for example StunEffect).
+func has_kind(kind: Script) -> bool:
+	return statuses.any(func(status: Status) -> bool: return is_instance_of(status.effect, kind))
+
 ## The names of the effects on the unit, for example "Poison x2, Slow".
 func get_names() -> String:
 	var names: PackedStringArray = []
@@ -79,9 +84,13 @@ func _update_stats_of(effect: SkillEffect) -> void:
 			_update_stat(stat)
 
 ## A stat's value after its changes: the flat changes are added first, then the percent
-## changes are applied. It never goes below 0.
-static func changed_value(normal: float, flat: float, percent: float) -> float:
-	return maxf((normal + flat) * maxf(1.0 + percent / 100.0, 0.0), 0.0)
+## changes are applied. It never goes below 0, except the cooldown reductions: below 0 they
+## make cooldowns longer.
+static func changed_value(stat: StatEffect.Stat, normal: float, flat: float, percent: float) -> float:
+	var value := (normal + flat) * maxf(1.0 + percent / 100.0, 0.0)
+	if stat == StatEffect.Stat.ATTACK_COOLDOWN_REDUCTION or stat == StatEffect.Stat.SKILL_COOLDOWN_REDUCTION:
+		return value
+	return maxf(value, 0.0)
 
 # Works the stat out again from its normal value and every effect that changes it, so the
 # order in which effects start and end does not matter.
@@ -94,7 +103,7 @@ func _update_stat(stat: StatEffect.Stat) -> void:
 			flat += status.effect.flat_changes.get(stat, 0.0) * status.stacks
 			percent += status.effect.percent_changes.get(stat, 0.0) * status.stacks
 	var normal: Variant = _normal_stats.get(stat_name)
-	var value: float = changed_value(normal, flat, percent)
+	var value: float = changed_value(stat, normal, flat, percent)
 	if stat == StatEffect.Stat.MAX_HEALTH_POINTS:
 		unit.set_max_health(value)
 	elif normal is int:

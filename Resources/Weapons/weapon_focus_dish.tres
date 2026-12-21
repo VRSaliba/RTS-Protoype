@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" uid="uid://db1candpfydib" path="res://Scripts/base resources/item_data.gd" id="1_data"]
+[ext_resource type="PackedScene" path="res://Scenes/Imported 3D Models/Weapons/focus_dish.tscn" id="2_scene"]
+[ext_resource type="Script" uid="uid://cihy1wotmmw2j" path="res://Scripts/Units/Skills/Effects/stat_effect.gd" id="3_effect_script"]
+[ext_resource type="Resource" path="res://Resources/Weapons/Effects/effect_weapon_focus_dish.tres" id="4_effect"]
+
+[resource]
+script = ExtResource("1_data")
+name = "Focus Dish"
+description = "Focuses the unit on its skill, which gets stronger and recovers much sooner. Melee attacks and guns are weaker."
+type = 1
+slot = 2
+scene = ExtResource("2_scene")
+stat_effects = Array[ExtResource("3_effect_script")]([ExtResource("4_effect")])

@@ -15,4 +15,5 @@ min_range = 2.0
 max_range = 7.0
 cooldown = 1.2
 hits = 5
+max_angle = 70.0
 stat_effects = Array[ExtResource("3_effect_script")]([ExtResource("4_effect")])

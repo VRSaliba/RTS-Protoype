@@ -18,6 +18,7 @@ enum AttackStat { MELEE, SKILL_POWER, GUN, ARTILLERY }
 @export var mana_regen: float
 @export var movement_speed: float
 ## Fraction taken off the cooldown of the unit's weapons (0.2 = 20% shorter, capped at 0.9).
+## Below 0 they get longer.
 @export var attack_cooldown_reduction: float = 0.0
 ## How fast attack animations and the hits of a burst play (1.0 = normal). Does not change the
 ## cooldown.
@@ -38,7 +39,7 @@ enum AttackStat { MELEE, SKILL_POWER, GUN, ARTILLERY }
 @export_range(0.0, 100.0, 0.1, "suffix:%") var crit_chance: float = 0.0
 ## Extra damage of a critical hit, in percent (50 = one and a half times the damage).
 @export_range(0.0, 500.0, 1.0, "or_greater", "suffix:%") var crit_damage: float = 50.0
-## Fraction taken off skill cooldowns (0.2 = 20% shorter, capped at 0.9).
+## Fraction taken off skill cooldowns (0.2 = 20% shorter, capped at 0.9). Below 0 they get longer.
 @export var skill_cooldown_reduction: float
 
 @export_group("Movement")

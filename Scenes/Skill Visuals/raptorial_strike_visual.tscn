@@ -1,0 +1,104 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://Scripts/Units/Skills/Base Resource/skill_visual.gd" id="1_visual"]
+
+[sub_resource type="Gradient" id="Gradient_dot"]
+colors = PackedColorArray(1, 1, 1, 1, 1, 1, 1, 0)
+
+[sub_resource type="GradientTexture2D" id="Texture_dot"]
+gradient = SubResource("Gradient_dot")
+width = 32
+height = 32
+fill = 1
+fill_from = Vector2(0.5, 0.5)
+fill_to = Vector2(0.5, 0)
+
+[sub_resource type="StandardMaterial3D" id="Material_dot"]
+transparency = 1
+blend_mode = 1
+shading_mode = 0
+vertex_color_use_as_albedo = true
+albedo_texture = SubResource("Texture_dot")
+billboard_mode = 3
+
+[sub_resource type="QuadMesh" id="Mesh_slash"]
+material = SubResource("Material_dot")
+size = Vector2(2.2, 0.22)
+
+[sub_resource type="Curve" id="Curve_slash"]
+_data = [Vector2(0, 0.4), 0.0, 0.0, 0, 0, Vector2(1, 1), 0.0, 0.0, 0, 0]
+point_count = 2
+
+[sub_resource type="Gradient" id="Gradient_slash"]
+offsets = PackedFloat32Array(0, 0.5, 1)
+colors = PackedColorArray(1, 1, 0.9, 1, 0.75, 1, 0.35, 0.9, 0.4, 0.9, 0.2, 0)
+
+[sub_resource type="QuadMesh" id="Mesh_spark"]
+material = SubResource("Material_dot")
+size = Vector2(0.1, 0.1)
+
+[sub_resource type="Curve" id="Curve_spark"]
+_data = [Vector2(0, 1), 0.0, 0.0, 0, 0, Vector2(1, 0), 0.0, 0.0, 0, 0]
+point_count = 2
+
+[sub_resource type="Gradient" id="Gradient_spark"]
+offsets = PackedFloat32Array(0, 0.4, 1)
+colors = PackedColorArray(1, 1, 0.8, 1, 0.7, 1, 0.3, 1, 0.3, 0.8, 0.1, 0)
+
+[node name="Raptorial Strike" type="Node3D"]
+script = ExtResource("1_visual")
+lifetime = 0.8
+
+[node name="Slash Left" type="CPUParticles3D" parent="."]
+physics_interpolation_mode = 2
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.6, 0)
+cast_shadow = 0
+emitting = false
+one_shot = true
+explosiveness = 1.0
+amount = 1
+lifetime = 0.28
+mesh = SubResource("Mesh_slash")
+gravity = Vector3(0, 0, 0)
+angle_min = 45.0
+angle_max = 45.0
+scale_amount_curve = SubResource("Curve_slash")
+color_ramp = SubResource("Gradient_slash")
+
+[node name="Slash Right" type="CPUParticles3D" parent="."]
+physics_interpolation_mode = 2
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.6, 0)
+cast_shadow = 0
+emitting = false
+one_shot = true
+explosiveness = 1.0
+amount = 1
+lifetime = 0.28
+mesh = SubResource("Mesh_slash")
+gravity = Vector3(0, 0, 0)
+angle_min = -45.0
+angle_max = -45.0
+scale_amount_curve = SubResource("Curve_slash")
+color_ramp = SubResource("Gradient_slash")
+
+[node name="Sparks" type="CPUParticles3D" parent="."]
+physics_interpolation_mode = 2
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.6, 0)
+cast_shadow = 0
+emitting = false
+one_shot = true
+explosiveness = 1.0
+amount = 28
+lifetime = 0.45
+mesh = SubResource("Mesh_spark")
+emission_shape = 1
+emission_sphere_radius = 0.2
+direction = Vector3(0, 1, 0)
+spread = 180.0
+gravity = Vector3(0, -6, 0)
+initial_velocity_min = 3.0
+initial_velocity_max = 6.0
+damping_min = 4.0
+damping_max = 8.0
+scale_amount_curve = SubResource("Curve_spark")
+color_ramp = SubResource("Gradient_spark")

@@ -1,0 +1,44 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" uid="uid://bdp1f4d6myltc" path="res://Scripts/Units/control_visual.gd" id="1_visual"]
+[ext_resource type="Script" path="res://Scripts/Units/Skills/Effects/stun_effect.gd" id="2_kind"]
+[ext_resource type="Texture2D" path="res://Resources/Skill Visuals/stun_star.svg" id="3_icon"]
+
+[node name="Stun Stars" type="Node3D"]
+script = ExtResource("1_visual")
+kind = ExtResource("2_kind")
+width = 0.95
+height_offset = -0.35
+turn_speed = 0.6
+
+[node name="Star 1" type="Sprite3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.000, 0, 1.000)
+cast_shadow = 0
+pixel_size = 0.007
+billboard = 1
+alpha_cut = 1
+texture = ExtResource("3_icon")
+
+[node name="Star 2" type="Sprite3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.000, 0, 0.000)
+cast_shadow = 0
+pixel_size = 0.007
+billboard = 1
+alpha_cut = 1
+texture = ExtResource("3_icon")
+
+[node name="Star 3" type="Sprite3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.000, 0, -1.000)
+cast_shadow = 0
+pixel_size = 0.007
+billboard = 1
+alpha_cut = 1
+texture = ExtResource("3_icon")
+
+[node name="Star 4" type="Sprite3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.000, 0, -0.000)
+cast_shadow = 0
+pixel_size = 0.007
+billboard = 1
+alpha_cut = 1
+texture = ExtResource("3_icon")

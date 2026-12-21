@@ -13,7 +13,7 @@ enum Stat { MELEE_ATTACK, PHYSICAL_DEFENSE, MOVEMENT_SPEED, TURN_SPEED, ATTACK_C
 @export_group("Strength")
 ## Added to each stat first, one entry per stat. Negative numbers lower it.
 ## Crit chance and crit damage are already percentages: 10 here adds 10% to them. The cooldown
-## reductions are fractions: 0.1 here makes cooldowns 10% shorter.
+## reductions are fractions: 0.1 here makes cooldowns 10% shorter, and -0.1 makes them 10% longer.
 @export var flat_changes: Dictionary[Stat, float]
 ## Then each stat goes up by this many percent, one entry per stat. Negative numbers lower
 ## it (-40 = 40% less). The same stat can be in both lists.

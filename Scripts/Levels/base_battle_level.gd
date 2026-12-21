@@ -305,6 +305,8 @@ func _print_skill_blocked(skill_component: SkillComponent) -> void:
 		print("[Skill] %s has no skill component (does it have unit_data?)" % unit_name)
 	elif skill_component.active_skill == null:
 		print("[Skill] %s has no active skill (set one in its UnitData)" % unit_name)
+	elif selected_player_unit.is_silenced():
+		print("[Skill] %s is silenced" % unit_name)
 	elif skill_component.cooldown_left > 0.0:
 		print("[Skill] %s: '%s' is on cooldown (%.1f s left)" % [unit_name,
 				skill_component.active_skill.name, skill_component.cooldown_left])
@@ -319,6 +321,7 @@ func _print_skill_refused(target: BaseUnit, point: Vector3) -> void:
 		return
 	var reason: StringName = selected_player_unit.skills.get_use_block_reason(target, point)
 	var text: String = {
+		&"silenced": "it is silenced",
 		&"cooldown": "it is on cooldown",
 		&"mana": "not enough mana",
 		&"no_target": "the target is gone",

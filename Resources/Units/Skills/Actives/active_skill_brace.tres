@@ -1,0 +1,30 @@
+[gd_resource type="Resource" script_class="ActiveSkillData" format=3]
+
+[ext_resource type="Script" uid="uid://c36qxocnjc4dj" path="res://Scripts/Units/Skills/Base Resource/active_skill_data.gd" id="0_skill"]
+[ext_resource type="Script" uid="uid://cr78jjmfm21m1" path="res://Scripts/Units/Skills/Base Resource/skill_effect_entry.gd" id="1_entry"]
+[ext_resource type="Resource" path="res://Resources/Units/Skills/Effects/effect_brace.tres" id="2_effect"]
+[ext_resource type="Resource" path="res://Resources/Units/Skills/Effects/effect_brace_repair.tres" id="3_effect"]
+[ext_resource type="Texture2D" path="res://Resources/Icons/Skills/icon_brace.svg" id="8_icon"]
+[ext_resource type="PackedScene" path="res://Scenes/Skill Visuals/brace_visual.tscn" id="9_visual"]
+
+[sub_resource type="Resource" id="Resource_entry1"]
+script = ExtResource("1_entry")
+effect = ExtResource("2_effect")
+metadata/_custom_type_script = "uid://cr78jjmfm21m1"
+
+[sub_resource type="Resource" id="Resource_entry2"]
+script = ExtResource("1_entry")
+effect = ExtResource("3_effect")
+metadata/_custom_type_script = "uid://cr78jjmfm21m1"
+
+[resource]
+script = ExtResource("0_skill")
+cooldown = 12.0
+has_cost = true
+mana_cost = 35.0
+visual = ExtResource("9_visual")
+effects = Array[ExtResource("1_entry")]([SubResource("Resource_entry1"), SubResource("Resource_entry2")])
+name = "Brace"
+icon = ExtResource("8_icon")
+description = "The unit digs in for 6 seconds: +25 physical and magic defense, and it recovers 2% of its maximum health per second, but it moves 30% slower."
+metadata/_custom_type_script = "uid://c36qxocnjc4dj"

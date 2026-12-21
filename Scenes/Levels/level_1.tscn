@@ -194,15 +194,15 @@ affect_navigation_mesh = true
 [node name="Camera Position" parent="." unique_id=1705403025 instance=ExtResource("5_dga24")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.8, 0)
 
-[node name="Player Spawns" type="Node3D" parent="."]
+[node name="Player Spawns" type="Node3D" parent="." unique_id=1060479483]
 
-[node name="Spawn 1" type="Marker3D" parent="Player Spawns"]
+[node name="Spawn 1" type="Marker3D" parent="Player Spawns" unique_id=797096831]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.828409, 0.80426407, 5.345215)
 
-[node name="Spawn 2" type="Marker3D" parent="Player Spawns"]
+[node name="Spawn 2" type="Marker3D" parent="Player Spawns" unique_id=1588308179]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.4, 0.80426407, 6.5)
 
-[node name="Spawn 3" type="Marker3D" parent="Player Spawns"]
+[node name="Spawn 3" type="Marker3D" parent="Player Spawns" unique_id=370870980]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.2, 0.80426407, 6)
 
 [node name="Ai Ally" parent="." unique_id=562399450 instance=ExtResource("2_sk5k4")]

@@ -1,0 +1,5 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://Resources/3d models/Weapons/Artillery/Fury Pump/fury_pump.glb" id="1_model"]
+
+[node name="Fury Pump" instance=ExtResource("1_model")]
