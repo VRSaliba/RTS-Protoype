@@ -19,6 +19,26 @@ const THREAT_SCAN_INTERVAL: float = 0.25
 ## Whether this unit uses its active skill.
 @export var uses_skill: bool = true
 
+@export_group("Goal")
+## The zone this unit wants to get to, for the enemies of an objective. Going there comes
+## first, but when somebody hits it on the way it stops for a while to fight back. Once inside,
+## it holds the zone: it attacks whoever comes in or within its reach, and goes back when a
+## fight takes it out. Leave empty for a unit that just fights. Levels about holding a zone do not
+## need it: their enemies go for the zone by themselves (see ZoneTactics).
+@export var goal_zone: BattleZone
+## On: the unit leaves the battle as soon as it gets to the zone. If it is the level's Target
+## Enemy, the player loses.
+@export var escapes_at_goal: bool = false
+## On its way, the unit only fights back against units this close, in meters between the edges of
+## both bodies, or that its main weapon reaches. It never chases anybody further away, so it
+## cannot be lured back. Its other guns and artillery fire at them while it walks.
+@export var fight_back_range: float = 4.0
+## How long the unit fights back before it walks on, in seconds.
+@export var fight_back_time: float = 4.0
+## After fighting back, the unit walks at least this many seconds before it stops for another
+## hit. A unit that is rooted or boxed in always fights back, because it cannot walk.
+@export var fight_back_pause: float = 5.0
+
 @export_group("Threat detection")
 ## Whether this unit takes part in threat detection. It only has an effect while
 ## Diplomacy.threat_detection_enabled is on and the unit's team is listed in
@@ -76,6 +96,13 @@ var _threat_scan_timer: float = 0.0
 var _warning_progress: Dictionary = {}
 var _warning_icon: ThreatWarningIcon
 
+# On the way to the goal zone: how long this unit keeps fighting, and how long until it may
+# stop to fight back again.
+var _fight_left: float = 0.0
+var _fight_back_wait: float = 0.0
+# True from the moment it is sent to the zone until it gets there or fights.
+var _is_heading_to_goal: bool = false
+
 func _ready() -> void:
 	super()
 	# Spread the scans out so that all units do not search on the same frame.
@@ -127,6 +154,125 @@ func _acts_by_itself() -> bool:
 
 func _casts_by_itself() -> bool:
 	return uses_skill
+
+# --- Goal zone ---------------------------------------------------------------
+
+# Getting to its zone comes first. Only a taunt takes the unit off its way.
+func _follows_marks() -> bool:
+	return goal_zone == null
+
+func get_distance_to_goal(from: Vector3 = global_position) -> float:
+	if goal_zone == null:
+		return INF
+	var offset := goal_zone.global_position - from
+	return maxf(Vector2(offset.x, offset.z).length() - goal_zone.radius, 0.0)
+
+func _update_target_scan(delta: float) -> void:
+	if goal_zone == null:
+		super(delta)
+	elif not paused and current_state != UnitState.DEAD:
+		_update_goal(delta)
+
+# Decides between walking to the goal zone, holding it and fighting.
+func _update_goal(delta: float) -> void:
+	var is_inside := goal_zone.has_unit(self)
+	if is_inside:
+		_is_heading_to_goal = false
+		if escapes_at_goal:
+			leave_battle()
+			return
+	if current_state == UnitState.ATTACKING:
+		# Inside the zone the fight can go on. Outside, it is only a stop on the way.
+		_fight_left = fight_back_time if is_inside else _fight_left - delta
+		var is_over := _fight_left <= 0.0 \
+				or (not is_inside and is_alive(attack_target) and not _is_close_to_fight(attack_target))
+		if is_over and not is_attack_landing():
+			_fight_back_wait = fight_back_pause
+			_walk_to_goal()
+		else:
+			_update_fight(delta)
+		return
+	_fight_back_wait -= delta
+	if current_state == UnitState.USING_SKILL:
+		return
+	_scan_timer -= delta
+	if _scan_timer > 0.0:
+		return
+	_scan_timer = scan_interval
+	if is_inside:
+		var target := _find_target()
+		if target:
+			_start_fight(target)
+	elif current_state == UnitState.IDLE:
+		# Still outside after walking there: something is in the way, so fight first.
+		if _is_heading_to_goal:
+			_start_fight(find_closest_target())
+		if current_state == UnitState.IDLE:
+			_walk_to_goal()
+
+func _walk_to_goal() -> void:
+	walk_to(get_ground_below(goal_zone.global_position + Vector3.UP))
+	_is_heading_to_goal = true
+
+func _start_fight(target: BaseUnit) -> void:
+	_is_heading_to_goal = false
+	_fight_left = fight_back_time
+	set_attack_target(target)
+
+# Whether fighting `unit` on the way does not take this unit off its way.
+func _is_close_to_fight(unit: BaseUnit) -> bool:
+	return edge_distance_to(unit) <= fight_back_range or (main_weapon and main_weapon.is_in_range(unit))
+
+# A unit with a goal zone does not go far for a target. In the zone it fights who is there too or who
+# its main weapon reaches, and on the way only who is close.
+func _find_target() -> BaseUnit:
+	if goal_zone == null:
+		return super()
+	var is_inside := goal_zone.has_unit(self)
+	var too_far: Array[BaseUnit] = []
+	for unit in get_hostile_units():
+		var in_reach := goal_zone.has_unit(unit) or (main_weapon and main_weapon.is_in_range(unit)) \
+				if is_inside else _is_close_to_fight(unit)
+		if not in_reach:
+			too_far.append(unit)
+	return find_best_target(too_far)
+
+# Called when the unit's target dies. A unit with a goal zone does not go after the next one
+# across the map.
+func attack_best_target() -> void:
+	if goal_zone == null:
+		super()
+	elif goal_zone.has_unit(self):
+		set_attack_target(_find_target())
+	else:
+		clear_attack_target()
+
+func take_damage(amount: float, physical_part: float,
+		attacker: BaseUnit = null, is_direct: bool = true, is_crit: bool = false) -> float:
+	var damage := super(amount, physical_part, attacker, is_direct, is_crit)
+	if goal_zone and is_alive(attacker) and Diplomacy.is_hostile(team, attacker.team):
+		_react_to_attack(attacker)
+	return damage
+
+# Fights back against `attacker`, or against somebody closer when it is too far away.
+func _react_to_attack(attacker: BaseUnit) -> void:
+	var cannot_walk := is_rooted() or stuck_seconds >= DetourPlanner.JAMMED_TIME
+	if not current_state in [UnitState.IDLE, UnitState.MOVING] or is_disarmed() \
+			or (_fight_back_wait > 0.0 and not cannot_walk):
+		return
+	var target := attacker if _is_close_to_fight(attacker) else find_closest_target()
+	if target and _is_close_to_fight(target):
+		_start_fight(target)
+
+## Leaves the battle alive. From here on everybody treats the unit like a dead one, and it stays
+## hidden for a moment because shots and effects can still be about it.
+func leave_battle() -> void:
+	change_state(UnitState.DEAD)
+	_on_death_started()
+	hide()
+	GlobalSignals.unit_escaped.emit(self)
+	await wait_battle_time(corpse_linger_time)
+	queue_free()
 
 # --- Threat detection --------------------------------------------------------
 

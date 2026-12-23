@@ -4,11 +4,14 @@ extends Control
 ## level's number of spawn points, at least 1), and changes the skills and items of each, and
 ## how it uses its weapons. The unit picked in the roster is shown with its model, stats, skills
 ## and items.
-## Changes go straight into the Squad, so they stay after leaving this screen.
+## Changes go straight into the Squad, so they stay after leaving this screen. The Save button keeps
+## them, and the levels, for the next time the game opens.
 ## It only reports which button was pressed; GameManager decides what to load next.
 
 signal start_pressed
 signal back_pressed
+## The player wants to lose all progress and go back to a new game.
+signal reset_confirmed
 
 # The stats shown, in order: the name shown, the variable in UnitBaseStats, and the
 # StatEffect stat an item can change it with (-1 when items cannot change it).
@@ -19,14 +22,13 @@ const STAT_ROWS: Array = [
 	["Melee attack", "melee_attack", StatEffect.Stat.MELEE_ATTACK],
 	["Gun attack", "gun_attack", StatEffect.Stat.GUN_ATTACK],
 	["Artillery attack", "artillery_attack", StatEffect.Stat.ARTILLERY_ATTACK],
-	["Skill power", "skill_power", StatEffect.Stat.SKILL_POWER],
-	["Physical defense", "physical_defense", StatEffect.Stat.PHYSICAL_DEFENSE],
-	["Magic defense", "magic_defense", StatEffect.Stat.MAGIC_DEFENSE],
-	["Attack cooldown reduction", "attack_cooldown_reduction", StatEffect.Stat.ATTACK_COOLDOWN_REDUCTION],
-	["Attack speed", "attack_speed", StatEffect.Stat.ATTACK_SPEED],
+	["Attack speed %", "attack_speed", StatEffect.Stat.ATTACK_SPEED],
 	["Crit chance %", "crit_chance", StatEffect.Stat.CRIT_CHANCE],
 	["Crit damage %", "crit_damage", StatEffect.Stat.CRIT_DAMAGE],
-	["Skill cooldown reduction", "skill_cooldown_reduction", StatEffect.Stat.SKILL_COOLDOWN_REDUCTION],
+	["Physical defense", "physical_defense", StatEffect.Stat.PHYSICAL_DEFENSE],
+	["Magic defense", "magic_defense", StatEffect.Stat.MAGIC_DEFENSE],
+	["Skill power", "skill_power", StatEffect.Stat.SKILL_POWER],
+	["Skill cooldown reduction %", "skill_cooldown_reduction", StatEffect.Stat.SKILL_COOLDOWN_REDUCTION],
 	["Movement speed", "movement_speed", StatEffect.Stat.MOVEMENT_SPEED],
 ]
 # Who a weapon that is not the main one attacks, for the player to read.
@@ -40,12 +42,19 @@ const TARGETING_NAMES: Dictionary[ActiveSkillData.AutoTargetOrder, String] = {
 ## Colors of a stat an item raises or lowers.
 const RAISED_COLOR: Color = Color(0.45, 0.9, 0.45)
 const LOWERED_COLOR: Color = Color(1.0, 0.45, 0.4)
+## How long the Save button says whether it worked, in seconds.
+const SAVE_MESSAGE_TIME: float = 1.5
 
 @onready var squad_count_label: Label = %SquadCountLabel
 @onready var roster_list: VBoxContainer = %RosterList
+@onready var leader_row: HBoxContainer = %LeaderRow
+@onready var leader_option: OptionButton = %LeaderOption
 @onready var preview: UnitPreview = %Preview
 @onready var unit_name_label: Label = %UnitNameLabel
 @onready var types_label: Label = %TypesLabel
+@onready var level_label: Label = %LevelLabel
+@onready var experience_bar: ProgressBar = %ExperienceBar
+@onready var experience_label: Label = %ExperienceLabel
 @onready var stats_grid: GridContainer = %StatsGrid
 @onready var active_skill_option: OptionButton = %ActiveSkillOption
 @onready var active_skill_description: Label = %ActiveSkillDescription
@@ -56,10 +65,15 @@ const LOWERED_COLOR: Color = Color(1.0, 0.45, 0.4)
 @onready var notice_dialog: AcceptDialog = %NoticeDialog
 @onready var back_button: Button = %BackButton
 @onready var start_button: Button = %StartButton
+@onready var save_button: Button = %SaveButton
+@onready var reset_button: Button = %ResetButton
+@onready var reset_dialog: ConfirmationDialog = %ResetDialog
 
 var _squad: Squad
 var _catalog: SquadCatalog
+var _rules: LevelingRules
 var _squad_size: int = 0
+var _needs_leader: bool = false
 # The roster unit whose details are shown.
 var _shown: UnitData
 # One button and one "in squad" box per roster unit, in the roster's order.
@@ -78,19 +92,27 @@ class ItemRow:
 var _item_rows: Dictionary[ItemData.Slot, ItemRow] = {}
 
 
-## Call before adding the screen. `squad_size` is how many units the next level takes.
-func setup(squad: Squad, catalog: SquadCatalog, squad_size: int) -> void:
+## Call before adding the screen. `squad_size` is how many units the next level takes, and
+## `needs_leader` whether the player picks one of them as leader.
+func setup(squad: Squad, catalog: SquadCatalog, rules: LevelingRules, squad_size: int, needs_leader: bool) -> void:
 	_squad = squad
 	_catalog = catalog
+	_rules = rules
 	_squad_size = squad_size
+	_needs_leader = needs_leader
 	_squad.fit_to(_squad_size, _catalog.roster)
 
 
 func _ready() -> void:
 	back_button.pressed.connect(back_pressed.emit)
 	start_button.pressed.connect(start_pressed.emit)
+	save_button.pressed.connect(_on_save_pressed)
+	reset_button.pressed.connect(reset_dialog.popup_centered)
+	reset_dialog.confirmed.connect(reset_confirmed.emit)
 	active_skill_option.item_selected.connect(_on_active_skill_selected)
 	passive_skill_option.item_selected.connect(_on_passive_skill_selected)
+	leader_row.visible = _needs_leader
+	leader_option.item_selected.connect(_on_leader_selected)
 	_build_roster()
 	main_weapon_option.item_selected.connect(_on_main_weapon_selected)
 	_build_item_rows()
@@ -107,7 +129,7 @@ func _build_roster() -> void:
 		var row := HBoxContainer.new()
 		row.add_theme_constant_override("separation", 12)
 		var button := Button.new()
-		button.text = roster_unit.display_name
+		button.text = "%s  Lv %d" % [roster_unit.display_name, _squad.get_loadout(roster_unit).level]
 		button.toggle_mode = true
 		button.button_group = group
 		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -162,8 +184,19 @@ func _show_unit(roster_unit: UnitData) -> void:
 	var loadout := _squad.get_loadout(roster_unit)
 	unit_name_label.text = loadout.display_name
 	types_label.text = _describe_types(loadout)
+	_show_level(loadout)
 	preview.show_unit(loadout)
 	_update_details()
+
+
+func _show_level(loadout: UnitData) -> void:
+	level_label.text = "Level %d" % loadout.level
+	var is_max := loadout.level >= LevelingRules.MAX_LEVEL
+	experience_bar.visible = not is_max
+	experience_bar.max_value = _rules.get_needed(loadout.level)
+	experience_bar.value = loadout.experience
+	experience_label.text = "Max level" if is_max else "%d / %d exp" % [loadout.experience,
+			_rules.get_needed(loadout.level)]
 
 
 # Shows what the unit carries. What can be picked in one list depends on the others, so all of
@@ -176,14 +209,15 @@ func _update_details() -> void:
 	_fill_options(active_skill_option, _catalog.active_skills.filter(can_equip), loadout.active_skill, false)
 	_fill_options(passive_skill_option, passives.filter(func(skill: PassiveSkillData) -> bool:
 		return not item_passives.has(skill)), loadout.passive_skill, false)
-	active_skill_description.text = loadout.active_skill.description if loadout.active_skill else ""
-	passive_skill_description.text = loadout.passive_skill.description if loadout.passive_skill else ""
+	var stats := _get_stats_with_items(loadout)
+	active_skill_description.text = loadout.active_skill.get_full_description(stats) if loadout.active_skill else ""
+	passive_skill_description.text = loadout.passive_skill.get_description(stats) if loadout.passive_skill else ""
 	_update_main_weapon()
 	for slot in _item_rows:
 		var row := _item_rows[slot]
 		var item := loadout.get_item(slot)
 		_fill_options(row.item, _catalog.get_items_for(slot, loadout), item, true)
-		row.description.text = _describe_item(item) if item else ""
+		row.description.text = _describe_item(item, loadout) if item else ""
 		row.description.visible = not row.description.text.is_empty()
 		var picks_target: bool = item != null and item.is_weapon() and slot != loadout.get_main_weapon_slot()
 		row.targeting.get_parent().visible = picks_target
@@ -197,7 +231,7 @@ func _update_details() -> void:
 			_fill_options(row.passive, passives.filter(func(skill: PassiveSkillData) -> bool:
 				return skill != loadout.passive_skill and (skill == picked or not item_passives.has(skill))),
 				picked, true)
-			row.passive_description.text = picked.description if picked else ""
+			row.passive_description.text = picked.get_description(stats) if picked else ""
 	_update_stats()
 
 
@@ -215,7 +249,8 @@ func _update_main_weapon() -> void:
 	main_weapon_option.disabled = slots.size() < 2
 
 
-# Lists `choices` in `option` and selects `current`. A unit can carry something the
+# Lists `choices` in `option` and selects `current`. The ones the unit does not meet the
+# requirements of cannot be picked, and say what it needs. A unit can carry something the
 # catalog does not offer (a test skill, for example): it is listed too, so it shows as it is.
 func _fill_options(option: OptionButton, choices: Array, current: Resource, can_be_empty: bool) -> void:
 	option.clear()
@@ -229,7 +264,20 @@ func _fill_options(option: OptionButton, choices: Array, current: Resource, can_
 	for choice in listed:
 		option.add_item(choice.name if choice else "None")
 		option.set_item_metadata(option.item_count - 1, choice)
+		var missing := _get_missing_requirements(choice) if choice else ""
+		if missing != "":
+			option.set_item_text(option.item_count - 1, "%s (needs %s)" % [choice.name, missing])
+			option.set_item_disabled(option.item_count - 1, true)
 	option.select(listed.find(current))
+
+
+# What the unit still needs to equip an item or skill, or an empty text. What it starts with is
+# always fine. Untyped, because items and skills share no class.
+func _get_missing_requirements(choice: Resource) -> String:
+	if choice == _shown.active_skill or choice == _shown.passive_skill \
+			or (choice is ItemData and _shown.get_items().has(choice)):
+		return ""
+	return _squad.get_loadout(_shown).get_missing_requirements(choice.required_level, choice.required_stats)
 
 
 # Takes away the skills the unit can no longer use after its items changed: the unit's own
@@ -274,27 +322,101 @@ func _describe_types(unit: UnitData) -> String:
 
 
 # The item's description, what it does and how it changes the stats.
-func _describe_item(item: ItemData) -> String:
+func _describe_item(item: ItemData, loadout: UnitData) -> String:
 	var lines: PackedStringArray = []
 	if not item.description.is_empty():
 		lines.append(item.description)
 	if item.is_weapon():
-		lines.append("Damage: %d%% physical, %d%% magic" % [roundi(item.physical_percent),
-				roundi(100.0 - item.physical_percent)])
-		lines.append("Range: %s to %s m   Cooldown: %s s   Hits: %d" % [_format(item.min_range),
-				_format(item.max_range), _format(item.cooldown), item.hits])
+		lines.append(_describe_damage(item, loadout))
+		lines.append(_describe_attack_rate(item, loadout))
+		lines.append("Range: %s to %s m   %s" % [_format(item.min_range), _format(item.max_range),
+				_describe_cooldown(item, loadout)])
+		if item.attack_speed_ratio != 100.0:
+			lines.append("Gets %d%% of attack speed bonuses" % roundi(item.attack_speed_ratio))
 	elif item.opens_passive_slot():
 		lines.append("Enhancer: holds one more passive skill.")
 	else:
-		lines.append("Enhancer: gives the passive %s. %s" % [item.passive.name, item.passive.description])
+		lines.append("Enhancer: gives the passive %s. %s" % [item.passive.name,
+				item.passive.get_description(_get_stats_with_items(loadout))])
 	for effect in item.stat_effects:
 		if effect == null:
 			continue
 		for stat: StatEffect.Stat in effect.flat_changes:
-			lines.append("%s %s" % [_signed(effect.flat_changes[stat]), _stat_label(stat)])
+			lines.append("%s%s %s" % [_signed(StatEffect.get_shown_value(stat, effect.flat_changes[stat])),
+					"%" if StatEffect.is_percentage(stat) else "", StatEffect.get_stat_label(stat)])
 		for stat: StatEffect.Stat in effect.percent_changes:
-			lines.append("%s%% %s" % [_signed(effect.percent_changes[stat]), _stat_label(stat)])
+			lines.append("%s%% %s" % [_signed(effect.percent_changes[stat]), StatEffect.get_stat_label(stat)])
 	return "\n".join(lines)
+
+
+# How many hits one attack lands and the damage of each, before the target's defense, with the attack
+# the unit has with its items. Then the multiplier and the stat it comes from.
+# Side guns fire separately, so theirs is for each one.
+func _describe_damage(item: ItemData, loadout: UnitData) -> String:
+	var attack := _get_stats_with_items(loadout).get_attack(UnitWeapon.ATTACK_STATS[item.slot])
+	var is_side_gun := loadout.get_weapon_sides(item.slot).size() > 1
+	var hit_damage := item.get_hit_damage(attack, is_side_gun)
+	var text := "Damage: %s in 1 hit" % _format(hit_damage)
+	if item.hits > 1:
+		text = "Damage: %d hits of %s (%s in total)" % [item.hits, _format(hit_damage), _format(hit_damage * item.hits)]
+	if is_side_gun:
+		text += " from each side"
+	if item.physical_percent >= 100.0:
+		text += ", physical"
+	elif item.physical_percent <= 0.0:
+		text += ", magic"
+	else:
+		text += ", %d%% physical and %d%% magic" % [roundi(item.physical_percent), roundi(100.0 - item.physical_percent)]
+	return text + "\nEach hit: " + item.describe_hit_formula(is_side_gun)
+
+
+# How often the weapon attacks, with the attack speed the unit has with its items. Side guns fire
+# separately, so theirs is for each one.
+func _describe_attack_rate(item: ItemData, loadout: UnitData) -> String:
+	var stats := _get_stats_with_items(loadout)
+	var windup := preview.get_windup(item.slot, item.slot == loadout.get_main_weapon_slot(), stats)
+	var text := "Attacks per second: %.2f" % item.get_attacks_per_second(_get_attack_speed(item, loadout), windup)
+	return text + (" from each side" if loadout.get_weapon_sides(item.slot).size() > 1 else "")
+
+
+# The time from the start of an attack to the start of the next, with the attack speed the unit has with
+# its items. The weapon's own cooldown is next to it when they are not the same.
+func _describe_cooldown(item: ItemData, loadout: UnitData) -> String:
+	var base := _format(item.cooldown)
+	var real := _format(item.cooldown / _get_attack_speed(item, loadout))
+	return "Cooldown: %s s" % real + ("" if real == base else " (base %s s)" % base)
+
+
+# What the speed of the weapon's attacks is multiplied by, with the unit's items.
+func _get_attack_speed(item: ItemData, loadout: UnitData) -> float:
+	return item.get_attack_speed_factor(_get_stats_with_items(loadout).get_attack_speed_factor(),
+			StatusComponent.get_slow_factor(_get_item_effects(loadout)))
+
+
+# The unit's stats at its level, with everything its items change about them.
+func _get_stats_with_items(loadout: UnitData) -> UnitBaseStats:
+	var stats := loadout.base_stats.at_level(loadout.level)
+	for row: Array in STAT_ROWS:
+		if row[2] != -1:
+			var normal: Variant = stats.get(row[1])
+			var value := _get_changed_stat(loadout, row[2], normal)
+			stats.set(row[1], roundi(value) if normal is int else value)
+	return stats
+
+
+# A stat whose normal value is `normal`, with what the unit's items change about it.
+func _get_changed_stat(loadout: UnitData, stat: StatEffect.Stat, normal: float) -> float:
+	return StatusComponent.changed_value(stat, normal, _get_item_effects(loadout))
+
+
+# The stat changes of everything the unit carries.
+func _get_item_effects(loadout: UnitData) -> Array[StatEffect]:
+	var effects: Array[StatEffect] = []
+	for item in loadout.get_items():
+		for effect in item.stat_effects:
+			if effect != null:
+				effects.append(effect)
+	return effects
 
 
 # Each stat with what the unit's items change about it.
@@ -303,31 +425,20 @@ func _update_stats() -> void:
 		stats_grid.remove_child(child)
 		child.queue_free()
 	var loadout := _squad.get_loadout(_shown)
-	var stats := loadout.base_stats
+	var stats := loadout.base_stats.at_level(loadout.level)
 	for row: Array in STAT_ROWS:
 		var normal: float = stats.get(row[1])
-		# Data made before max_mana_points existed only has mana_points (see SkillComponent).
-		if row[1] == "max_mana_points" and normal <= 0.0:
-			normal = stats.mana_points
-		var flat: float = 0.0
-		var percent: float = 0.0
-		if row[2] != -1:
-			for item in loadout.get_items():
-				for effect in item.stat_effects:
-					if effect != null:
-						flat += effect.flat_changes.get(row[2], 0.0)
-						percent += effect.percent_changes.get(row[2], 0.0)
-		var value := StatusComponent.changed_value(row[2], normal, flat, percent)
+		var value := normal if row[2] == -1 else _get_changed_stat(loadout, row[2], normal)
 		var name_label := Label.new()
 		name_label.text = row[0]
 		name_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		var value_label := Label.new()
-		value_label.text = _format(value)
+		value_label.text = _format(StatEffect.get_shown_value(row[2], value))
 		value_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 		var change_label := Label.new()
 		change_label.custom_minimum_size.x = 90
 		if not is_equal_approx(value, normal):
-			change_label.text = "(%s)" % _signed(value - normal)
+			change_label.text = "(%s)" % _signed(StatEffect.get_shown_value(row[2], value - normal))
 			change_label.modulate = RAISED_COLOR if value > normal else LOWERED_COLOR
 		stats_grid.add_child(name_label)
 		stats_grid.add_child(value_label)
@@ -346,6 +457,25 @@ func _update_squad() -> void:
 		box.text = "Slot %d" % (squad_index + 1) if squad_index != -1 else "Add"
 		box.disabled = full and squad_index == -1
 	start_button.disabled = _squad.members.is_empty()
+	leader_option.clear()
+	for member in _squad.members:
+		leader_option.add_item(member.display_name)
+	leader_option.select(_squad.members.find(_squad.get_leader()))
+
+
+# The button shows for a moment whether it worked, and cannot be pressed meanwhile.
+func _on_save_pressed() -> void:
+	var normal_text := save_button.text
+	save_button.text = "Saved" if _squad.save_to_file(_catalog.roster) else "Not saved"
+	save_button.disabled = true
+	# A tween of this node, so it ends with the screen.
+	var tween := create_tween()
+	tween.tween_property(save_button, "text", normal_text, 0.0).set_delay(SAVE_MESSAGE_TIME)
+	tween.tween_property(save_button, "disabled", false, 0.0)
+
+
+func _on_leader_selected(index: int) -> void:
+	_squad.picked_leader = _squad.members[index]
 
 
 func _on_squad_box_toggled(pressed: bool, roster_unit: UnitData) -> void:
@@ -402,10 +532,6 @@ func _new_description_label() -> Label:
 	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	label.modulate = Color(1.0, 1.0, 1.0, 0.7)
 	return label
-
-
-func _stat_label(stat: StatEffect.Stat) -> String:
-	return StatEffect.Stat.find_key(stat).capitalize().to_lower()
 
 
 func _signed(number: float) -> String:

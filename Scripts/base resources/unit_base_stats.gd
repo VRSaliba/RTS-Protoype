@@ -1,11 +1,20 @@
 extends Resource
 class_name UnitBaseStats
 
+## The stats that can grow with the unit's level. Each one has a "<name>_per_level" below.
+const GROWING_STATS: Array[StringName] = [&"max_health_points", &"max_mana_points", &"mana_regen",
+		&"melee_attack", &"gun_attack", &"artillery_attack", &"skill_power",
+		&"physical_defense", &"magic_defense"]
+
 ## The two kinds of damage, each with its own defense.
 enum DamageType { PHYSICAL, MAGIC }
 ## The stats that make attacks and skills stronger. Skill files store the position in this
 ## list, so only add new ones at the end.
 enum AttackStat { MELEE, SKILL_POWER, GUN, ARTILLERY }
+
+## The lowest and the highest attack speed can get, in percent, whatever its effects add up to.
+const MIN_ATTACK_SPEED: float = -90.0
+const MAX_ATTACK_SPEED: float = 150.0
 
 @export var max_health_points: float
 @export var current_health_points: float
@@ -17,12 +26,10 @@ enum AttackStat { MELEE, SKILL_POWER, GUN, ARTILLERY }
 ## Mana regained per second. It comes in 4 equal steps, one every 0.25 seconds.
 @export var mana_regen: float
 @export var movement_speed: float
-## Fraction taken off the cooldown of the unit's weapons (0.2 = 20% shorter, capped at 0.9).
-## Below 0 they get longer.
-@export var attack_cooldown_reduction: float = 0.0
-## How fast attack animations and the hits of a burst play (1.0 = normal). Does not change the
-## cooldown.
-@export var attack_speed: float = 1.0
+## Changes how often the unit attacks, for all its weapons: 0 = the normal speed and cooldown of each
+## weapon, 20 = 20% more attacks, 100 = twice as many, -50 = half. The animation, the hits of a burst
+## and the cooldown all get faster together. It stays between MIN_ATTACK_SPEED and MAX_ATTACK_SPEED.
+@export_range(-90.0, 150.0, 1.0, "suffix:%") var attack_speed: float = 0.0
 ## The damage of the unit's weapon of each kind. Skill effects can use these too.
 @export var melee_attack: int
 @export var gun_attack: int
@@ -39,8 +46,22 @@ enum AttackStat { MELEE, SKILL_POWER, GUN, ARTILLERY }
 @export_range(0.0, 100.0, 0.1, "suffix:%") var crit_chance: float = 0.0
 ## Extra damage of a critical hit, in percent (50 = one and a half times the damage).
 @export_range(0.0, 500.0, 1.0, "or_greater", "suffix:%") var crit_damage: float = 50.0
-## Fraction taken off skill cooldowns (0.2 = 20% shorter, capped at 0.9). Below 0 they get longer.
+## Fraction taken off the cooldown of the active skill and the timers of passives (0.2 = 20% shorter,
+## capped at 0.9). Below 0 they get longer.
 @export var skill_cooldown_reduction: float
+
+@export_group("Per Level")
+## What the unit gains with every level after the first. The stats above are the ones of level 1.
+## Decimals add up: 0.5 gives one point every two levels.
+@export var max_health_points_per_level: float = 0.0
+@export var max_mana_points_per_level: float = 0.0
+@export var mana_regen_per_level: float = 0.0
+@export var melee_attack_per_level: float = 0.0
+@export var gun_attack_per_level: float = 0.0
+@export var artillery_attack_per_level: float = 0.0
+@export var skill_power_per_level: float = 0.0
+@export var physical_defense_per_level: float = 0.0
+@export var magic_defense_per_level: float = 0.0
 
 @export_group("Movement")
 ## How fast the unit turns toward where it is going, in radians per second.
@@ -59,6 +80,31 @@ enum AttackStat { MELEE, SKILL_POWER, GUN, ARTILLERY }
 ## FALLBACK only: used when a melee attack animation has no "hit" event.
 ## Seconds after the attack animation starts before damage is applied.
 @export var attack_hit_delay: float = 0.6
+
+## A copy of these stats for a unit of `level`.
+func at_level(level: int) -> UnitBaseStats:
+	var stats := duplicate() as UnitBaseStats
+	# Data made before max_mana_points existed only has mana_points (see SkillComponent).
+	if stats.max_mana_points <= 0.0:
+		stats.max_mana_points = stats.mana_points
+	for stat in GROWING_STATS:
+		var value: float = stats.get(stat) + get(stat + "_per_level") * (level - 1)
+		# Attacks and defenses are whole numbers.
+		stats.set(stat, roundi(value) if stats.get(stat) is int else value)
+	stats.current_health_points += max_health_points_per_level * (level - 1)
+	stats.mana_points += max_mana_points_per_level * (level - 1)
+	return stats
+
+## What attack_speed multiplies the speed of attacks by: 1.0 at 0%, 1.2 at 20%.
+func get_attack_speed_factor() -> float:
+	return clamp_attack_speed_factor(1.0 + attack_speed / 100.0)
+
+## How long a cooldown or timer of a skill really is for this unit, in seconds.
+func get_skill_cooldown(normal_time: float) -> float:
+	return normal_time * (1.0 - minf(skill_cooldown_reduction, 0.9))
+
+static func clamp_attack_speed_factor(factor: float) -> float:
+	return clampf(factor, 1.0 + MIN_ATTACK_SPEED / 100.0, 1.0 + MAX_ATTACK_SPEED / 100.0)
 
 func get_attack(stat: AttackStat) -> int:
 	match stat:

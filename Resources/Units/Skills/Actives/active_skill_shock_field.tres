@@ -29,5 +29,6 @@ visual = ExtResource("9_visual")
 effects = Array[ExtResource("1_entry")]([SubResource("Resource_entry1"), SubResource("Resource_entry2")])
 name = "Shock Field"
 icon = ExtResource("8_icon")
-description = "Aim a circle up to 8 m away. Everyone inside who is not on the unit's side is stunned for 1.2 seconds and takes 30 plus 0.3 times its skill power in magic damage."
+description = "Aim a circle of {area_radius} m radius up to {cast_range} m away. Everyone inside who is not on the unit's side is stunned for {2.duration} seconds and takes {1.flat_amount} plus {1.attack_multiplier} times its skill power in magic damage{1.result}."
+required_level = 5
 metadata/_custom_type_script = "uid://c36qxocnjc4dj"

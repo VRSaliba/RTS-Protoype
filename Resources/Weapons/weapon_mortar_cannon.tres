@@ -16,6 +16,7 @@ scene = ExtResource("2_scene")
 min_range = 5.0
 max_range = 14.0
 cooldown = 4.0
+attack_speed_ratio = 60.0
 shot = 1
 shot_speed = 18.0
 shell_scene = ExtResource("5_shell")

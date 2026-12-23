@@ -17,5 +17,6 @@ cooldown = 8.0
 effects = Array[ExtResource("1_entry")]([SubResource("Resource_entry1")])
 name = "Stunning Blow"
 icon = ExtResource("8_icon")
-description = "When the unit damages someone, it stuns them for 1 second. It can happen once every 8 seconds."
+description = "When the unit damages someone, it stuns them for {1.duration} s. It can happen once every {cooldown} seconds."
+required_level = 5
 metadata/_custom_type_script = "uid://dmu845bi3fbg4"

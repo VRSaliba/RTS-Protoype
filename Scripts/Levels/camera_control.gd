@@ -37,7 +37,7 @@ class_name CameraControl
 
 @export_group("Zoom")
 ## How far one wheel step zooms, in meters.
-@export var zoom_step: float = 3.0
+@export var zoom_step: float = 1.5
 ## The closest and farthest the camera can zoom, in meters along its view.
 @export var min_zoom: float = -13.0
 @export var max_zoom: float = 20.0
@@ -51,7 +51,7 @@ var current_unit_array: UnitArray = UnitArray.new([], 0)
 var move_target: Vector3
 
 # The unit the camera follows, or null. Moving the camera with the keys stops following.
-var _followed_unit: BaseUnit
+var _followed_unit: Node3D
 # True from a glide to a unit until the keys move the camera, so the slower unit smoothing
 # is used until then.
 var _focusing_unit: bool = false
@@ -63,6 +63,9 @@ var _velocity: Vector3 = Vector3.ZERO
 var _yaw: float
 var _yaw_target: float
 var _zoom_target: float
+
+## Off: the keys and the mouse do not move the camera. It still glides and follows its unit.
+var takes_input: bool = true
 
 func _ready() -> void:
 	# The camera moves every rendered frame, not in physics steps, so physics interpolation
@@ -84,9 +87,9 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_released("camera zoom out"):
 		_zoom_target = clampf(_zoom_target + zoom_step, min_zoom, max_zoom)
 
-## Glides to `unit`. With `follow` on, the camera keeps following it afterwards, until the
+## Glides to `unit`, which can also be a place, like a zone. With `follow` on, the camera keeps following it afterwards, until the
 ## keys move the camera or stop_following() is called.
-func focus_on(unit: BaseUnit, follow: bool) -> void:
+func focus_on(unit: Node3D, follow: bool) -> void:
 	_followed_unit = unit if follow else null
 	_focusing_unit = true
 	move_target = unit.global_position
@@ -95,12 +98,14 @@ func stop_following() -> void:
 	_followed_unit = null
 
 func _process(delta: float) -> void:
-	if Input.is_action_just_pressed("rotate mouse"):
+	# The camera keeps its normal speed while the end of the battle is in slow motion.
+	delta /= Engine.time_scale
+	if takes_input and Input.is_action_just_pressed("rotate mouse"):
 		Input.set_mouse_mode(Input.MOUSE_MODE_CAPTURED)
 	if Input.is_action_just_released("rotate mouse"):
 		Input.set_mouse_mode(Input.MOUSE_MODE_VISIBLE)
 
-	var input_direction := Input.get_vector("left", "right", "up", "down")
+	var input_direction := Input.get_vector("left", "right", "up", "down") if takes_input else Vector2.ZERO
 	if input_direction != Vector2.ZERO:
 		_followed_unit = null
 		_focusing_unit = false
@@ -115,7 +120,8 @@ func _process(delta: float) -> void:
 	var smooth_time := unit_smooth_time if _focusing_unit else key_smooth_time
 	global_position = _smooth_damp(global_position, move_target, smooth_time, delta)
 
-	_yaw_target += Input.get_axis("rotate left", "rotate right") * rotate_keys_speed * delta
+	if takes_input:
+		_yaw_target += Input.get_axis("rotate left", "rotate right") * rotate_keys_speed * delta
 	_yaw = lerpf(_yaw, _yaw_target, _smoothing_weight(rotate_smooth_time, delta))
 	rotation_degrees.y = _yaw
 	camera.position.z = lerpf(camera.position.z, _zoom_target, _smoothing_weight(zoom_smooth_time, delta))

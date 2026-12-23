@@ -7,7 +7,7 @@
 script = ExtResource("1_effect")
 glow_color = Color(1, 0.2, 0.05, 1)
 flat_changes = Dictionary[int, float]({
-4: 0.2
+5: 25.0
 })
 percent_changes = Dictionary[int, float]({
 0: 25.0,

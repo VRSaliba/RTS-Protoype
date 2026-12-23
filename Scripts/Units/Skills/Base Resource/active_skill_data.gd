@@ -146,6 +146,16 @@ func can_auto_target_caster() -> bool:
 func get_range() -> float:
 	return cast_range if has_range else INF
 
+# Adds the cooldown and the cost. The normal cooldown is next to the real one when they are not the same.
+func get_full_description(stats: UnitBaseStats = null) -> String:
+	var base := _format_number(get_cooldown())
+	var real := _format_number(stats.get_skill_cooldown(get_cooldown())) if stats else base
+	var base_text := "" if real == base else " (base %s s)" % base
+	return "%s\nCooldown: %s s%s   Mana cost: %s" % [get_description(stats), real, base_text, _format_number(get_mana_cost())]
+
+func _format_number(number: float) -> String:
+	return String.num(number, 2).trim_suffix(".0")
+
 func get_cooldown() -> float:
 	return cooldown if has_cooldown else 0.0
 

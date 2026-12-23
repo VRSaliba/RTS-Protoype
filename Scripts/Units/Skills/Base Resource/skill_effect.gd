@@ -45,6 +45,11 @@ extends Resource
 ## the duration, and adds a stack until this many are reached.
 @export_range(1, 20, 1, "or_greater") var max_stacks: int = 1
 
+# How many times it ticks in its whole duration, for descriptions.
+var tick_count: int:
+	get:
+		return floori(duration / tick_interval + 0.001)
+
 @export_group("Shown on the unit")
 ## Only for effects that stay on the unit. Name shown above the unit, and on its buffs or
 ## debuffs when it is selected. Without a name and an icon, nothing is shown.
@@ -76,7 +81,7 @@ func apply(caster: BaseUnit, targets: Array[BaseUnit], chance: float, event_dama
 			continue
 		_show_visual(unit)
 		if stays_on_unit():
-			unit.statuses.add(self, get_amount(caster, unit, event_damage))
+			unit.statuses.add(self, get_amount(caster, unit, event_damage), caster)
 			if is_harmful():
 				Diplomacy.report_attack(caster.team, unit.team)
 		else:
@@ -107,6 +112,11 @@ func is_for(caster: BaseUnit, unit: BaseUnit) -> bool:
 		Teams.Stance.ALLIED: return affects_allies
 		Teams.Stance.NEUTRAL: return affects_neutrals
 	return affects_enemies
+
+## A number of the effect for the description of a skill, by its name (see SkillData). Null when there
+## is none with that name.
+func get_description_value(value_name: String) -> Variant:
+	return get(value_name)
 
 # --- Override these in your effect -------------------------------------------
 

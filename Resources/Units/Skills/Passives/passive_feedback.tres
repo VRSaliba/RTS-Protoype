@@ -17,5 +17,5 @@ cooldown = 10.0
 effects = Array[ExtResource("1_entry")]([SubResource("Resource_entry1")])
 name = "Feedback"
 icon = ExtResource("8_icon")
-description = "When someone damages the unit, they are silenced for 3 seconds: they cannot use their skill, and lose the one they were about to use. It can happen once every 10 seconds."
+description = "When someone damages the unit, they are silenced for {1.duration} seconds: they cannot use their skill, and lose the one they were about to use. It can happen once every {cooldown} seconds."
 metadata/_custom_type_script = "uid://dmu845bi3fbg4"

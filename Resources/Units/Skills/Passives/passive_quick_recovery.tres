@@ -13,6 +13,6 @@ metadata/_custom_type_script = "uid://cr78jjmfm21m1"
 script = ExtResource("0_skill")
 effects = Array[ExtResource("1_entry")]([SubResource("Resource_entry1")])
 name = "Quick Recovery"
-description = "The unit's skill cooldown is 10% shorter for the whole battle."
+description = "The unit has {1.skill_cooldown_reduction%} skill cooldown reduction for the whole battle. It also shortens the timers of its passives."
 allowed_weapons = 7
 metadata/_custom_type_script = "uid://dmu845bi3fbg4"

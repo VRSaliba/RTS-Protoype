@@ -1,0 +1,9 @@
+[gd_resource type="Resource" script_class="TargetingRules" format=3]
+
+[ext_resource type="Script" path="res://Scripts/base resources/targeting_rules.gd" id="1_rules"]
+
+[resource]
+script = ExtResource("1_rules")
+objective_bonus = 0.0
+guarded_attacker_bonus = 15.0
+near_guarded_bonus = 5.0

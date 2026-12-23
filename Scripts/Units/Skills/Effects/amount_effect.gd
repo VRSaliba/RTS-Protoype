@@ -17,6 +17,18 @@ extends SkillEffect
 ## (0.2 = 20% of it).
 @export var event_damage_multiplier: float = 0.0
 
+# Attack Multiplier shared between the ticks, for descriptions.
+var attack_multiplier_per_tick: float:
+	get:
+		return attack_multiplier * tick_interval
+
 func get_amount(caster: BaseUnit, _unit: BaseUnit, event_damage: float) -> float:
-	return flat_amount + caster.base_stats.get_attack(attack_stat) * attack_multiplier \
-			+ event_damage * event_damage_multiplier
+	return _get_own_amount(caster.base_stats) + event_damage * event_damage_multiplier
+
+## What the strength comes to for a unit with `stats`, or each tick of it. Only the part that does not
+## depend on the target or on the damage that triggered a passive.
+func get_result(stats: UnitBaseStats) -> float:
+	return _get_own_amount(stats) * (get_tick_interval() if stays_on_unit() else 1.0)
+
+func _get_own_amount(stats: UnitBaseStats) -> float:
+	return flat_amount + stats.get_attack(attack_stat) * attack_multiplier

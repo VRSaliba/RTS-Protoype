@@ -15,5 +15,6 @@ script = ExtResource("0_skill")
 effects = Array[ExtResource("1_entry")]([SubResource("Resource_entry1")])
 name = "Light Frame"
 icon = ExtResource("8_icon")
-description = "The unit moves and turns 25% faster for the whole battle, but has 10% less maximum health."
+description = "The unit moves {1.movement_speed}% and turns {1.turn_speed}% faster for the whole battle, but has {1.max_health_points}% less maximum health."
+allowed_roles = 6
 metadata/_custom_type_script = "uid://dmu845bi3fbg4"

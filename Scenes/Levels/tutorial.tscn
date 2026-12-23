@@ -1,0 +1,143 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://Scripts/Levels/Tutorial/tutorial_level.gd" id="1_script"]
+[ext_resource type="PackedScene" uid="uid://b6x25b48736qc" path="res://Scenes/Levels/camera.tscn" id="2_camera"]
+[ext_resource type="Script" uid="uid://ua6b30uhdqnw" path="res://Scripts/base resources/unit_data.gd" id="3_unit_script"]
+[ext_resource type="Script" path="res://Scripts/base resources/item_data.gd" id="4_item_script"]
+[ext_resource type="Script" uid="uid://dmu845bi3fbg4" path="res://Scripts/Units/Skills/Base Resource/passive_skill_data.gd" id="5_passive_script"]
+[ext_resource type="Resource" path="res://Resources/squad_catalog.tres" id="6_catalog"]
+[ext_resource type="Resource" uid="uid://bcn2n8jyisaeh" path="res://Resources/Units/K-buto/k-buto_unit_data.tres" id="7_kbuto"]
+[ext_resource type="Resource" uid="uid://dacs12i37ygyy" path="res://Resources/Units/Test unit/test_unit_data.tres" id="8_test"]
+[ext_resource type="Resource" path="res://Resources/Units/Spider/spider_unit_data.tres" id="9_spider"]
+[ext_resource type="Resource" path="res://Resources/Units/Mantis/mantis_unit_data.tres" id="10_mantis"]
+[ext_resource type="PackedScene" path="res://Scenes/Imported 3D Models/y-ite.tscn" id="11_yite_model"]
+[ext_resource type="Resource" path="res://Resources/Units/Y-ite/y-ite_base_stats.tres" id="12_yite_stats"]
+[ext_resource type="Resource" path="res://Resources/Units/Skills/Actives/active_skill_snare_field.tres" id="13_snare"]
+[ext_resource type="Resource" path="res://Resources/Units/Skills/Passives/passive_scale_dust.tres" id="14_dust"]
+[ext_resource type="Resource" path="res://Resources/Units/Skills/Passives/passive_self_repair.tres" id="15_repair"]
+[ext_resource type="Resource" path="res://Resources/Weapons/weapon_proboscis.tres" id="16_proboscis"]
+[ext_resource type="Resource" path="res://Resources/Weapons/weapon_y-ite_machine_gun.tres" id="17_gun"]
+[ext_resource type="PackedScene" path="res://Scenes/Imported 3D Models/a-geeto.tscn" id="18_ageeto_model"]
+[ext_resource type="Resource" path="res://Resources/Units/A-Geeto/a-geeto_base_stats.tres" id="19_ageeto_stats"]
+[ext_resource type="Resource" path="res://Resources/Units/Skills/Actives/active_skill_overdrive.tres" id="20_overdrive"]
+[ext_resource type="Resource" path="res://Resources/Units/Skills/Passives/passive_revving_up.tres" id="21_revving"]
+[ext_resource type="Resource" path="res://Resources/Weapons/weapon_pincers.tres" id="22_pincers"]
+[ext_resource type="Resource" path="res://Resources/Weapons/weapon_repeater.tres" id="23_repeater"]
+[ext_resource type="Resource" path="res://Resources/Weapons/weapon_mortar_cannon.tres" id="24_mortar"]
+[ext_resource type="PackedScene" path="res://Scenes/Imported 3D Models/k-buto.tscn" id="25_kbuto_model"]
+[ext_resource type="Resource" path="res://Resources/Units/Test unit/test_unit_base_stats.tres" id="26_test_stats"]
+
+[sub_resource type="Resource" id="Resource_yite"]
+script = ExtResource("3_unit_script")
+display_name = "Y-ite"
+model_scene = ExtResource("11_yite_model")
+base_stats = ExtResource("12_yite_stats")
+role = 4
+movement = 1
+active_skill = ExtResource("13_snare")
+passive_skill = ExtResource("14_dust")
+melee_item = ExtResource("16_proboscis")
+gun_item = ExtResource("17_gun")
+enhancer_passives = Dictionary[int, ExtResource("5_passive_script")]({
+0: ExtResource("15_repair")
+})
+preferred_weapon = 1
+
+[sub_resource type="Resource" id="Resource_ageeto"]
+script = ExtResource("3_unit_script")
+display_name = "A-Geeto"
+model_scene = ExtResource("18_ageeto_model")
+base_stats = ExtResource("19_ageeto_stats")
+active_skill = ExtResource("20_overdrive")
+passive_skill = ExtResource("21_revving")
+melee_item = ExtResource("22_pincers")
+gun_item = ExtResource("23_repeater")
+artillery_item = ExtResource("24_mortar")
+
+[sub_resource type="Resource" id="Resource_dummy"]
+script = ExtResource("3_unit_script")
+display_name = "Training Dummy"
+model_scene = ExtResource("25_kbuto_model")
+base_stats = ExtResource("26_test_stats")
+
+[sub_resource type="NavigationMesh" id="NavigationMesh_ground"]
+vertices = PackedVector3Array(-14.3, 0.245, -21.3, 14.3, 0.245, -21.3, 14.3, 0.245, 13.3, -14.3, 0.245, 13.3)
+polygons = [PackedInt32Array(0, 1, 2, 3)]
+cell_size = 0.1
+cell_height = 0.15
+agent_radius = 0.7
+agent_max_climb = 0.15
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_ground"]
+size = Vector3(30, 2, 36)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_ground"]
+albedo_color = Color(0.5689727, 0.56897277, 0.5689727, 1)
+
+[sub_resource type="BoxMesh" id="BoxMesh_ground"]
+material = SubResource("StandardMaterial3D_ground")
+size = Vector3(30, 2, 36)
+
+[node name="Tutorial" type="Node3D"]
+script = ExtResource("1_script")
+squad_catalog = ExtResource("6_catalog")
+dummy = SubResource("Resource_dummy")
+neutral = ExtResource("8_test")
+enemies = Array[ExtResource("3_unit_script")]([ExtResource("9_spider"), ExtResource("10_mantis")])
+test_squad = Array[ExtResource("3_unit_script")]([ExtResource("7_kbuto"), SubResource("Resource_yite"), SubResource("Resource_ageeto")])
+
+[node name="DirectionalLight3D" type="DirectionalLight3D" parent="."]
+transform = Transform3D(0.84794235, 0.37632433, -0.373328, 0, 0.70427495, 0.7099274, 0.5300885, -0.60197747, 0.5971845, 0, 12.760269, 0)
+shadow_enabled = true
+
+[node name="NavigationRegion3D" type="NavigationRegion3D" parent="."]
+navigation_mesh = SubResource("NavigationMesh_ground")
+
+[node name="Ground" type="StaticBody3D" parent="NavigationRegion3D"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -1, -4)
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="NavigationRegion3D/Ground"]
+shape = SubResource("BoxShape3D_ground")
+
+[node name="MeshInstance3D" type="MeshInstance3D" parent="NavigationRegion3D/Ground"]
+mesh = SubResource("BoxMesh_ground")
+
+[node name="Camera Position" parent="." instance=ExtResource("2_camera")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.8, 9)
+
+[node name="Player Spawns" type="Node3D" parent="."]
+
+[node name="Spawn 1" type="Marker3D" parent="Player Spawns"]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 0, 0.80426407, 8)
+
+[node name="Spawn 2" type="Marker3D" parent="Player Spawns"]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 3.5, 0.80426407, 9)
+
+[node name="Spawn 3" type="Marker3D" parent="Player Spawns"]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, -3.5, 0.80426407, 9)
+
+[node name="Dummy Spawns" type="Node3D" parent="."]
+
+[node name="Spawn 1" type="Marker3D" parent="Dummy Spawns"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5, 0.80426407, -2)
+
+[node name="Spawn 2" type="Marker3D" parent="Dummy Spawns"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.80426407, -3)
+
+[node name="Spawn 3" type="Marker3D" parent="Dummy Spawns"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5, 0.80426407, -2)
+
+[node name="Neutral Spawns" type="Node3D" parent="."]
+
+[node name="Spawn 1" type="Marker3D" parent="Neutral Spawns"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.80426407, -17)
+
+[node name="Enemy Spawns" type="Node3D" parent="."]
+
+[node name="Spawn 1" type="Marker3D" parent="Enemy Spawns"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3, 0.80426407, -18)
+
+[node name="Spawn 2" type="Marker3D" parent="Enemy Spawns"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3, 0.80426407, -18)
+
+[editable path="Camera Position"]

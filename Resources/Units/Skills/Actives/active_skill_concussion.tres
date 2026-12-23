@@ -28,5 +28,6 @@ visual = ExtResource("9_visual")
 effects = Array[ExtResource("1_entry")]([SubResource("Resource_entry1"), SubResource("Resource_entry2")])
 name = "Concussion"
 icon = ExtResource("8_icon")
-description = "Choose an enemy within 4 m and stun it for 2 seconds: it cannot move, attack or use its skill. It also takes 40 plus 0.4 times the unit's melee attack in physical damage."
+description = "Choose an enemy within {cast_range} m and stun it for {2.duration} seconds: it cannot move, attack or use its skill. It also takes {1.flat_amount} plus {1.attack_multiplier} times the unit's melee attack in physical damage{1.result}."
+required_level = 3
 metadata/_custom_type_script = "uid://c36qxocnjc4dj"

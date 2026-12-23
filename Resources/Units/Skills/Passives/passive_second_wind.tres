@@ -17,5 +17,6 @@ cooldown = 10.0
 effects = Array[ExtResource("1_entry")]([SubResource("Resource_entry1")])
 name = "Second Wind"
 icon = ExtResource("8_icon")
-description = "When the unit is damaged, it recovers 8% of its maximum health, and up to twice as much the lower its health is (the most at 30% health or less). It can happen once every 10 seconds."
+description = "When the unit is damaged, it recovers {1.target_max_health_multiplier%} of its maximum health. The lower its health is, the more it recovers: up to {1.max_missing_health_bonus%} more at {1.max_bonus_health%} health or less. It can happen once every {cooldown} seconds."
+required_level = 4
 metadata/_custom_type_script = "uid://dmu845bi3fbg4"

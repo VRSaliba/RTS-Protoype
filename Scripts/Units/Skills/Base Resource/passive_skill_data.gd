@@ -22,9 +22,11 @@ enum Trigger { BATTLE_START, DAMAGE_DEALT, DAMAGE_TAKEN, INTERVAL }
 		trigger = value
 		notify_property_list_changed()
 ## INTERVAL only: seconds of battle time between one time and the next.
+## The unit's skill_cooldown_reduction stat makes it shorter.
 @export_range(0.1, 60.0, 0.1, "or_greater", "suffix:s") var interval: float = 1.0
 ## DAMAGE_DEALT and DAMAGE_TAKEN only: seconds of battle time before the passive can happen
 ## again. Hits during that time do nothing. 0 = every hit counts.
+## The unit's skill_cooldown_reduction stat makes it shorter.
 @export_range(0.0, 60.0, 0.1, "or_greater", "suffix:s") var cooldown: float = 0.0
 
 @export_group("")

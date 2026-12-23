@@ -27,5 +27,6 @@ visual = ExtResource("9_visual")
 effects = Array[ExtResource("1_entry")]([SubResource("Resource_entry1"), SubResource("Resource_entry2")])
 name = "Overdrive"
 icon = ExtResource("8_icon")
-description = "The unit pushes past its limits for 6 seconds: 25% more melee, gun and artillery attack and skill power, 20% shorter weapon cooldowns and 15% faster movement. Then it burns out: for another 6 seconds the same stats are worse than normal, by 75% of what they gained."
+description = "The unit pushes past its limits for {1.duration} seconds: {1.melee_attack}% more melee, gun and artillery attack and skill power, {1.attack_speed}% more attack speed and {1.movement_speed}% faster movement. Then it burns out: for another {2.duration} seconds it has {2.melee_attack}% less of the same attacks and skill power, {2.attack_speed}% less attack speed, and moves {2.movement_speed}% slower."
+required_level = 4
 metadata/_custom_type_script = "uid://c36qxocnjc4dj"

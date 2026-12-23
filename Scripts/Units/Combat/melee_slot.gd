@@ -44,6 +44,8 @@ var reached: bool = false
 ## True while there is room around the target, but the unit cannot get to it along the
 ## circle. It then walks to the target itself, so that DetourPlanner looks for another way.
 var long_way: bool = false
+## True when the unit looked for a spot and found none that it can get to.
+var is_full: bool = false
 
 var _unit: BaseUnit
 var _target: BaseUnit
@@ -71,6 +73,7 @@ func release() -> void:
 	taken = false
 	reached = false
 	long_way = false
+	is_full = false
 	_side = 0
 	_check_timer = 0.0
 	_long_way_timer = LONG_WAY_DELAY
@@ -120,6 +123,7 @@ func update(target: BaseUnit, delta: float) -> void:
 			_side = _choose_side(_entry.angle_to(_flat(_offset)))
 			_long_way_timer = LONG_WAY_DELAY
 		long_way = not taken and _has_room and _long_way_timer <= 0.0
+		is_full = not taken and not long_way
 	# Squeezed in between others: good enough when the unit cannot get any closer.
 	if taken and in_range and (_flat_distance(_unit.global_position, get_position()) <= REACHED_DISTANCE
 			or _unit.stuck_seconds >= DetourPlanner.JAMMED_TIME):
@@ -157,6 +161,7 @@ func get_walk_position() -> Vector3:
 
 func _stay_here() -> void:
 	taken = true
+	is_full = false
 	reached = true
 	_offset = _unit.global_position - _target.global_position
 

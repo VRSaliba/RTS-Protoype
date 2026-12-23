@@ -1,7 +1,13 @@
 extends Control
 
-@onready var pause_label: Label = $"MarginContainer/VBoxContainer/Pause Label"
-@onready var time_label: Label = $"MarginContainer/VBoxContainer2/Time Label"
+const OBJECTIVE_ROW = preload("res://Scenes/Levels/objective_row.tscn")
+const REINFORCEMENT_ROW = preload("res://Scenes/Levels/reinforcement_row.tscn")
+## Color of the skill button while Auto is on: the player cannot press it, but the unit still uses the skill.
+const AUTO_SKILL_COLOR: Color = Color(0.8, 0.8, 0.8)
+
+@onready var pause_label: Label = $"MarginContainer/Pause Label"
+@onready var time_label: Label = $"MarginContainer/Objectives/Margin/VBoxContainer/Time Label"
+@onready var objectives_list: VBoxContainer = $"MarginContainer/Objectives/Margin/VBoxContainer"
 
 @onready var attack_button: Button = $"MarginContainer/VBoxContainer/Actions/Margin/HBoxContainer/Attack Button"
 @onready var auto_button: Button = $"MarginContainer/VBoxContainer/Actions/Margin/HBoxContainer/Auto Button"
@@ -21,6 +27,25 @@ func _ready() -> void:
 
 func update_time_label(new_text: String) -> void:
 	time_label.text = new_text
+
+## Adds one row per condition under the time. The rows keep themselves up to date.
+func show_objectives(conditions: Array[BattleCondition]) -> void:
+	for condition in conditions:
+		var row: ObjectiveRow = OBJECTIVE_ROW.instantiate()
+		row.condition = condition
+		objectives_list.add_child(row)
+
+## Shows the countdown of a wave under the objectives. Pressing it moves the camera there.
+func show_reinforcements(reinforcements: Reinforcements) -> void:
+	var row: ReinforcementRow = REINFORCEMENT_ROW.instantiate()
+	row.reinforcements = reinforcements
+	row.pressed.connect(GlobalSignals.reinforcements_pressed.emit.bind(reinforcements))
+	objectives_list.add_child(row)
+
+func hide_reinforcements(reinforcements: Reinforcements) -> void:
+	for row in objectives_list.get_children():
+		if row is ReinforcementRow and row.reinforcements == reinforcements:
+			row.queue_free()
 
 func show_pause_label() -> void:
 	pause_label.show()
@@ -45,6 +70,8 @@ func _set_active_button(active_button: Button) -> void:
 		button.button_mask = MOUSE_BUTTON_MASK_LEFT if usable else 0
 		if usable:
 			_set_button_color(button, Color.GREEN if button == active_button else Color.WHITE)
+		elif button == skill_button and _can_give_orders:
+			_set_button_color(button, AUTO_SKILL_COLOR)
 		else:
 			_set_button_color(button, Color.DIM_GRAY)
 

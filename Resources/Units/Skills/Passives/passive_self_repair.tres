@@ -16,5 +16,5 @@ trigger = 3
 effects = Array[ExtResource("1_entry")]([SubResource("Resource_entry1")])
 name = "Self-Repair"
 icon = ExtResource("8_icon")
-description = "The unit recovers 1% of its maximum health every second."
+description = "The unit recovers {1.target_max_health_multiplier%} of its maximum health every {interval} s."
 metadata/_custom_type_script = "uid://dmu845bi3fbg4"

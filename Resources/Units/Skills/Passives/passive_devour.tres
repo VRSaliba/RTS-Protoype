@@ -1,9 +1,9 @@
-[gd_resource type="Resource" script_class="PassiveSkillData" format=3]
+[gd_resource type="Resource" script_class="PassiveSkillData" format=3 uid="uid://bjihd1xtufl1h"]
 
 [ext_resource type="Script" uid="uid://dmu845bi3fbg4" path="res://Scripts/Units/Skills/Base Resource/passive_skill_data.gd" id="0_skill"]
 [ext_resource type="Script" uid="uid://cr78jjmfm21m1" path="res://Scripts/Units/Skills/Base Resource/skill_effect_entry.gd" id="1_entry"]
 [ext_resource type="Resource" path="res://Resources/Units/Skills/Effects/effect_devour.tres" id="2_effect"]
-[ext_resource type="Texture2D" path="res://Resources/Icons/Skills/icon_devour.svg" id="8_icon"]
+[ext_resource type="Texture2D" uid="uid://dkr3q4lc21hkp" path="res://Resources/Icons/Skills/icon_devour.svg" id="8_icon"]
 
 [sub_resource type="Resource" id="Resource_entry1"]
 script = ExtResource("1_entry")
@@ -16,7 +16,7 @@ trigger = 1
 effects = Array[ExtResource("1_entry")]([SubResource("Resource_entry1")])
 name = "Devour"
 icon = ExtResource("8_icon")
-description = "The mantis feeds on its prey: it heals 20% of the damage it deals, and up to twice as much the lower its health is (the most at 30% health or less)."
+description = "The mantis feeds on its prey: it heals {1.event_damage_multiplier%} of the damage it deals. The lower its health is, the more it heals: up to {1.max_missing_health_bonus%} more at {1.max_bonus_health%} health or less."
 exclusive = true
 exclusive_unit = "res://Resources/Units/Mantis/mantis_unit_data.tres"
 allowed_roles = 6

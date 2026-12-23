@@ -99,6 +99,17 @@ func show_items(data: UnitData) -> void:
 	_model_reach = maxf(_model_reach, _get_reach(model))
 	_frame_model()
 
+## Seconds from the start of an attack of the unit shown to its first hit, at normal attack speed.
+## `slot` is the weapon's, and `is_main` whether it is the main one. It follows BaseUnit.attack():
+## a gun without an animation, or that aims by itself, fires at once.
+func get_windup(slot: ItemData.Slot, is_main: bool, stats: UnitBaseStats) -> float:
+	var animator := _model.animator if _model else null
+	var state := UnitWeapon.ANIMATION_STATES[slot]
+	if slot != ItemData.Slot.MELEE and (not is_main or animator == null or not animator.has_state(state)):
+		return 0.0
+	var hit_time := animator.get_event_time(state, "hit") if animator else -1.0
+	return hit_time if hit_time >= 0.0 else stats.attack_hit_delay
+
 # Moves the camera so that the whole model fits at every angle, looking at its middle.
 func _frame_model() -> void:
 	if _model == null or size.y <= 0.0:

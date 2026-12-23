@@ -12,10 +12,24 @@ extends Panel
 @onready var _time_shade: TextureProgressBar = $"Time Shade"
 @onready var _stacks: Label = $Stacks
 
-func show_icon(texture: Texture2D, title: String, description: String = "") -> void:
+# The skill in the slot, if it holds one, and the stats of the unit that has it.
+var _skill: SkillData
+var _stats: UnitBaseStats
+
+func show_icon(texture: Texture2D, title: String) -> void:
 	_icon.texture = texture
 	_letters.text = "" if texture else title.left(2)
-	tooltip_text = title if description.is_empty() else "%s\n%s" % [title, description]
+	tooltip_text = title
+
+## Shows a skill of a unit with these stats. Its description is written when the mouse is over it, so
+## its numbers follow the buffs and debuffs the unit has at that moment.
+func show_skill(skill: SkillData, stats: UnitBaseStats) -> void:
+	show_icon(skill.icon, skill.name)
+	_skill = skill
+	_stats = stats
+
+func _get_tooltip(_at_position: Vector2) -> String:
+	return "%s\n%s" % [_skill.name, _skill.get_full_description(_stats)] if _skill else tooltip_text
 
 ## Shows how much of a cooldown is left, from 1 (it just started) to 0 (ready). The shade
 ## covers the whole icon at first, and clears clockwise.

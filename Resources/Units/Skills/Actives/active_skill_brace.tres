@@ -26,5 +26,6 @@ visual = ExtResource("9_visual")
 effects = Array[ExtResource("1_entry")]([SubResource("Resource_entry1"), SubResource("Resource_entry2")])
 name = "Brace"
 icon = ExtResource("8_icon")
-description = "The unit digs in for 6 seconds: +25 physical and magic defense, and it recovers 2% of its maximum health per second, but it moves 30% slower."
+description = "The unit digs in for {1.duration} seconds: +{1.physical_defense} physical and +{1.magic_defense} magic defense, and it recovers {2.target_max_health_multiplier%} of its maximum health per second, but it moves {1.movement_speed}% slower."
+allowed_roles = 3
 metadata/_custom_type_script = "uid://c36qxocnjc4dj"

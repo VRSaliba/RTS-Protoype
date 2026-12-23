@@ -41,13 +41,7 @@ func _fit_to_model(model: UnitModel) -> void:
 
 func set_manual_move_target(ray: Dictionary) -> void:
 	if ray:
-		if is_attack_landing():
-			_interrupt_swing()
-		nav_agent.target_position = ray["position"]
-		move_target = nav_agent.target_position
-		_reset_stuck_check()
-		clear_attack_target()
-		change_state(UnitState.MOVING)
+		walk_to(ray["position"])
 		_move_marker.update_circle(self, move_target, move_marker_radius)
 
 func _acts_by_itself() -> bool:

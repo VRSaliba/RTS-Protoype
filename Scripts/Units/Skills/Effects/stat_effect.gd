@@ -5,19 +5,34 @@ extends SkillEffect
 ## duration the changes last for the whole battle.
 
 ## The stats an effect can change. The names match the variables in UnitBaseStats. Skill
-## files store the position in this list, so only add new ones at the end.
-enum Stat { MELEE_ATTACK, PHYSICAL_DEFENSE, MOVEMENT_SPEED, TURN_SPEED, ATTACK_COOLDOWN_REDUCTION,
-		ATTACK_SPEED, GUN_ATTACK, MAX_HEALTH_POINTS, MANA_REGEN, SKILL_COOLDOWN_REDUCTION,
+## files store these numbers, so only add new ones at the end. 4 belonged to a stat that is gone.
+enum Stat { MELEE_ATTACK, PHYSICAL_DEFENSE, MOVEMENT_SPEED, TURN_SPEED,
+		ATTACK_SPEED = 5, GUN_ATTACK, MAX_HEALTH_POINTS, MANA_REGEN, SKILL_COOLDOWN_REDUCTION,
 		SKILL_POWER, MAGIC_DEFENSE, CRIT_CHANCE, CRIT_DAMAGE, ARTILLERY_ATTACK }
 
 @export_group("Strength")
 ## Added to each stat first, one entry per stat. Negative numbers lower it.
-## Crit chance and crit damage are already percentages: 10 here adds 10% to them. The cooldown
-## reductions are fractions: 0.1 here makes cooldowns 10% shorter, and -0.1 makes them 10% longer.
+## Crit chance, crit damage and attack speed are already percentages: 10 here adds 10% to them. Skill
+## cooldown reduction is a fraction: 0.1 here makes cooldowns 10% shorter, and -0.1 makes them 10% longer.
 @export var flat_changes: Dictionary[Stat, float]
 ## Then each stat goes up by this many percent, one entry per stat. Negative numbers lower
-## it (-40 = 40% less). The same stat can be in both lists.
+## it (-40 = 40% less). The same stat can be in both lists. Attack speed goes in the
+## list above, where a negative number is a slow: -25 always takes away a quarter of the unit's
+## attacks, after its bonuses, and several slows multiply.
 @export var percent_changes: Dictionary[Stat, float]
+
+## The name of a stat, for the player to read.
+static func get_stat_label(stat: Stat) -> String:
+	return (Stat.find_key(stat) as String).capitalize().to_lower()
+
+## Whether the stat is a percentage itself, so a change to it reads like "+10%".
+static func is_percentage(stat: Stat) -> bool:
+	return stat in [Stat.CRIT_CHANCE, Stat.CRIT_DAMAGE, Stat.ATTACK_SPEED, Stat.SKILL_COOLDOWN_REDUCTION]
+
+## A value of the stat, or a change to it, as the player reads it: skill cooldown reduction is a
+## fraction, so 0.1 becomes 10 (%).
+static func get_shown_value(stat: Stat, value: float) -> float:
+	return value * 100.0 if stat == Stat.SKILL_COOLDOWN_REDUCTION else value
 
 ## Every stat this effect changes, each one once.
 func get_changed_stats() -> Array[Stat]:
@@ -27,6 +42,13 @@ func get_changed_stats() -> Array[Stat]:
 		if not stats.has(stat):
 			stats.append(stat)
 	return stats
+
+# The name of a stat gives how much it changes. In both lists, the one in Flat Changes counts.
+func get_description_value(value_name: String) -> Variant:
+	var stat: Variant = Stat.get(value_name.to_upper())
+	if stat == null:
+		return super(value_name)
+	return flat_changes.get(stat, percent_changes.get(stat))
 
 # A stat change always stays on the unit: StatusComponent undoes it when its time is up.
 func stays_on_unit() -> bool:

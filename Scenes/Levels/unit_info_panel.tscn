@@ -137,127 +137,160 @@ grow_vertical = 2
 horizontal_alignment = 1
 vertical_alignment = 1
 
-[node name="Stats" type="GridContainer" parent="Panel/Margin/Content/Numbers"]
+[node name="Stats" type="HBoxContainer" parent="Panel/Margin/Content/Numbers"]
 layout_mode = 2
-theme_override_constants/h_separation = 12
-columns = 4
+theme_override_constants/separation = 16
 
-[node name="Melee Attack Title" type="Label" parent="Panel/Margin/Content/Numbers/Stats"]
+[node name="Attack" type="GridContainer" parent="Panel/Margin/Content/Numbers/Stats"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/h_separation = 16
+theme_override_constants/v_separation = 2
+columns = 2
+
+[node name="Melee Attack Title" type="Label" parent="Panel/Margin/Content/Numbers/Stats/Attack"]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.65, 0.68, 0.75, 1)
 text = "Melee Attack"
 
-[node name="Melee Attack" type="Label" parent="Panel/Margin/Content/Numbers/Stats"]
+[node name="Melee Attack" type="Label" parent="Panel/Margin/Content/Numbers/Stats/Attack"]
 custom_minimum_size = Vector2(48, 0)
 layout_mode = 2
 size_flags_horizontal = 3
 
-[node name="Physical Defense Title" type="Label" parent="Panel/Margin/Content/Numbers/Stats"]
-layout_mode = 2
-theme_override_colors/font_color = Color(0.65, 0.68, 0.75, 1)
-text = "Physical Defense"
-
-[node name="Physical Defense" type="Label" parent="Panel/Margin/Content/Numbers/Stats"]
-custom_minimum_size = Vector2(48, 0)
-layout_mode = 2
-size_flags_horizontal = 3
-
-[node name="Gun Attack Title" type="Label" parent="Panel/Margin/Content/Numbers/Stats"]
+[node name="Gun Attack Title" type="Label" parent="Panel/Margin/Content/Numbers/Stats/Attack"]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.65, 0.68, 0.75, 1)
 text = "Gun Attack"
 
-[node name="Gun Attack" type="Label" parent="Panel/Margin/Content/Numbers/Stats"]
+[node name="Gun Attack" type="Label" parent="Panel/Margin/Content/Numbers/Stats/Attack"]
 custom_minimum_size = Vector2(48, 0)
 layout_mode = 2
 size_flags_horizontal = 3
 
-[node name="Magic Defense Title" type="Label" parent="Panel/Margin/Content/Numbers/Stats"]
-layout_mode = 2
-theme_override_colors/font_color = Color(0.65, 0.68, 0.75, 1)
-text = "Magic Defense"
-
-[node name="Magic Defense" type="Label" parent="Panel/Margin/Content/Numbers/Stats"]
-custom_minimum_size = Vector2(48, 0)
-layout_mode = 2
-size_flags_horizontal = 3
-
-[node name="Artillery Attack Title" type="Label" parent="Panel/Margin/Content/Numbers/Stats"]
+[node name="Artillery Attack Title" type="Label" parent="Panel/Margin/Content/Numbers/Stats/Attack"]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.65, 0.68, 0.75, 1)
 text = "Artillery Attack"
 
-[node name="Artillery Attack" type="Label" parent="Panel/Margin/Content/Numbers/Stats"]
+[node name="Artillery Attack" type="Label" parent="Panel/Margin/Content/Numbers/Stats/Attack"]
 custom_minimum_size = Vector2(48, 0)
 layout_mode = 2
 size_flags_horizontal = 3
 
-[node name="Crit Chance Title" type="Label" parent="Panel/Margin/Content/Numbers/Stats"]
+[node name="Gap 1 Left" type="Control" parent="Panel/Margin/Content/Numbers/Stats/Attack"]
+custom_minimum_size = Vector2(0, 4)
 layout_mode = 2
-theme_override_colors/font_color = Color(0.65, 0.68, 0.75, 1)
-text = "Crit Chance"
+mouse_filter = 2
 
-[node name="Crit Chance" type="Label" parent="Panel/Margin/Content/Numbers/Stats"]
-custom_minimum_size = Vector2(48, 0)
+[node name="Gap 1 Right" type="Control" parent="Panel/Margin/Content/Numbers/Stats/Attack"]
+custom_minimum_size = Vector2(0, 4)
 layout_mode = 2
-size_flags_horizontal = 3
+mouse_filter = 2
 
-[node name="Skill Power Title" type="Label" parent="Panel/Margin/Content/Numbers/Stats"]
-layout_mode = 2
-theme_override_colors/font_color = Color(0.65, 0.68, 0.75, 1)
-text = "Skill Power"
-
-[node name="Skill Power" type="Label" parent="Panel/Margin/Content/Numbers/Stats"]
-custom_minimum_size = Vector2(48, 0)
-layout_mode = 2
-size_flags_horizontal = 3
-
-[node name="Crit Damage Title" type="Label" parent="Panel/Margin/Content/Numbers/Stats"]
-layout_mode = 2
-theme_override_colors/font_color = Color(0.65, 0.68, 0.75, 1)
-text = "Crit Damage"
-
-[node name="Crit Damage" type="Label" parent="Panel/Margin/Content/Numbers/Stats"]
-custom_minimum_size = Vector2(48, 0)
-layout_mode = 2
-size_flags_horizontal = 3
-
-[node name="Attack Speed Title" type="Label" parent="Panel/Margin/Content/Numbers/Stats"]
+[node name="Attack Speed Title" type="Label" parent="Panel/Margin/Content/Numbers/Stats/Attack"]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.65, 0.68, 0.75, 1)
 text = "Attack Speed"
 
-[node name="Attack Speed" type="Label" parent="Panel/Margin/Content/Numbers/Stats"]
+[node name="Attack Speed" type="Label" parent="Panel/Margin/Content/Numbers/Stats/Attack"]
 custom_minimum_size = Vector2(48, 0)
 layout_mode = 2
 size_flags_horizontal = 3
 
-[node name="Attack Cooldown Cut Title" type="Label" parent="Panel/Margin/Content/Numbers/Stats"]
+[node name="Crit Chance Title" type="Label" parent="Panel/Margin/Content/Numbers/Stats/Attack"]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.65, 0.68, 0.75, 1)
-text = "Attack Cooldown Cut"
+text = "Crit Chance"
 
-[node name="Attack Cooldown Cut" type="Label" parent="Panel/Margin/Content/Numbers/Stats"]
+[node name="Crit Chance" type="Label" parent="Panel/Margin/Content/Numbers/Stats/Attack"]
 custom_minimum_size = Vector2(48, 0)
 layout_mode = 2
 size_flags_horizontal = 3
 
-[node name="Move Speed Title" type="Label" parent="Panel/Margin/Content/Numbers/Stats"]
+[node name="Crit Damage Title" type="Label" parent="Panel/Margin/Content/Numbers/Stats/Attack"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.65, 0.68, 0.75, 1)
+text = "Crit Damage"
+
+[node name="Crit Damage" type="Label" parent="Panel/Margin/Content/Numbers/Stats/Attack"]
+custom_minimum_size = Vector2(48, 0)
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="Other" type="GridContainer" parent="Panel/Margin/Content/Numbers/Stats"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/h_separation = 16
+theme_override_constants/v_separation = 2
+columns = 2
+
+[node name="Physical Defense Title" type="Label" parent="Panel/Margin/Content/Numbers/Stats/Other"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.65, 0.68, 0.75, 1)
+text = "Physical Defense"
+
+[node name="Physical Defense" type="Label" parent="Panel/Margin/Content/Numbers/Stats/Other"]
+custom_minimum_size = Vector2(48, 0)
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="Magic Defense Title" type="Label" parent="Panel/Margin/Content/Numbers/Stats/Other"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.65, 0.68, 0.75, 1)
+text = "Magic Defense"
+
+[node name="Magic Defense" type="Label" parent="Panel/Margin/Content/Numbers/Stats/Other"]
+custom_minimum_size = Vector2(48, 0)
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="Gap 1 Left" type="Control" parent="Panel/Margin/Content/Numbers/Stats/Other"]
+custom_minimum_size = Vector2(0, 4)
+layout_mode = 2
+mouse_filter = 2
+
+[node name="Gap 1 Right" type="Control" parent="Panel/Margin/Content/Numbers/Stats/Other"]
+custom_minimum_size = Vector2(0, 4)
+layout_mode = 2
+mouse_filter = 2
+
+[node name="Skill Power Title" type="Label" parent="Panel/Margin/Content/Numbers/Stats/Other"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.65, 0.68, 0.75, 1)
+text = "Skill Power"
+
+[node name="Skill Power" type="Label" parent="Panel/Margin/Content/Numbers/Stats/Other"]
+custom_minimum_size = Vector2(48, 0)
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="Cooldown Reduction Title" type="Label" parent="Panel/Margin/Content/Numbers/Stats/Other"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.65, 0.68, 0.75, 1)
+text = "Cooldown Reduction"
+
+[node name="Cooldown Reduction" type="Label" parent="Panel/Margin/Content/Numbers/Stats/Other"]
+custom_minimum_size = Vector2(48, 0)
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="Gap 2 Left" type="Control" parent="Panel/Margin/Content/Numbers/Stats/Other"]
+custom_minimum_size = Vector2(0, 4)
+layout_mode = 2
+mouse_filter = 2
+
+[node name="Gap 2 Right" type="Control" parent="Panel/Margin/Content/Numbers/Stats/Other"]
+custom_minimum_size = Vector2(0, 4)
+layout_mode = 2
+mouse_filter = 2
+
+[node name="Move Speed Title" type="Label" parent="Panel/Margin/Content/Numbers/Stats/Other"]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.65, 0.68, 0.75, 1)
 text = "Move Speed"
 
-[node name="Move Speed" type="Label" parent="Panel/Margin/Content/Numbers/Stats"]
-custom_minimum_size = Vector2(48, 0)
-layout_mode = 2
-size_flags_horizontal = 3
-
-[node name="Skill Cooldown Cut Title" type="Label" parent="Panel/Margin/Content/Numbers/Stats"]
-layout_mode = 2
-theme_override_colors/font_color = Color(0.65, 0.68, 0.75, 1)
-text = "Skill Cooldown Cut"
-
-[node name="Skill Cooldown Cut" type="Label" parent="Panel/Margin/Content/Numbers/Stats"]
+[node name="Move Speed" type="Label" parent="Panel/Margin/Content/Numbers/Stats/Other"]
 custom_minimum_size = Vector2(48, 0)
 layout_mode = 2
 size_flags_horizontal = 3

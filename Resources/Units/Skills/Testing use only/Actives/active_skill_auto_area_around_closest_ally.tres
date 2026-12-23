@@ -17,5 +17,5 @@ cast_range = 12.0
 area_radius = 4.0
 effects = Array[ExtResource("1_entry")]([SubResource("Resource_entry1")])
 name = "Auto Area: Around Closest Ally"
-description = "Heals the closest ally and the allies around it, 4 health per second in ticks of 0.5 seconds. The caster is always healed too."
+description = "Heals the closest ally and the allies around it, {1.flat_amount} health per second in ticks of {1.tick_interval} seconds. The caster is always healed too."
 metadata/_custom_type_script = "uid://c36qxocnjc4dj"

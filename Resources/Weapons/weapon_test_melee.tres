@@ -6,4 +6,4 @@
 script = ExtResource("1_data")
 name = "Test Melee"
 description = "A weapon without a model, for the Test Unit."
-cooldown = 2.0
+cooldown = 3.71

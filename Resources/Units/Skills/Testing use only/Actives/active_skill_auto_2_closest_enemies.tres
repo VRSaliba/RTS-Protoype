@@ -22,5 +22,5 @@ auto_target_count = 2
 cast_range = 10.0
 effects = Array[ExtResource("1_entry")]([SubResource("Resource_entry1"), SubResource("Resource_entry2")])
 name = "Auto: 2 Closest Enemies"
-description = "Damages the 2 closest hostile units and slows their movement, turning and attacks. Skips neutrals."
+description = "Damages the {auto_target_count} closest hostile units and slows their movement, turning and attacks. Skips neutrals."
 metadata/_custom_type_script = "uid://c36qxocnjc4dj"

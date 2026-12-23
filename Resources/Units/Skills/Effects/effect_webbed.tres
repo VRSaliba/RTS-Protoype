@@ -6,10 +6,12 @@
 [resource]
 script = ExtResource("1_effect")
 glow_color = Color(0.95, 0.95, 1, 0.9)
+flat_changes = Dictionary[int, float]({
+5: -25.0
+})
 percent_changes = Dictionary[int, float]({
 2: -50.0,
-3: -40.0,
-5: -25.0
+3: -40.0
 })
 affects_neutrals = true
 affects_enemies = true

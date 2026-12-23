@@ -44,6 +44,13 @@ enum Shot { INSTANT, SHELL }
 ## A gun's tip is a Marker3D named "Muzzle" in this scene: bullets come out of it.
 @export var scene: PackedScene
 
+@export_group("Requirements")
+## The level a unit needs to equip this item in Squad Setup.
+@export_range(1, LevelingRules.MAX_LEVEL) var required_level: int = 1
+## The stats a unit needs to equip it, one entry per stat: its own stats at its level, without
+## what its items change. A unit's starting items are not checked.
+@export var required_stats: Dictionary[StatEffect.Stat, float] = {}
+
 @export_group("Weapon")
 ## The damage of one attack, compared to the unit's attack stat for this weapon: at 2.5, an
 ## attack stat of 80 hits like 200.
@@ -55,9 +62,13 @@ enum Shot { INSTANT, SHELL }
 ## both bodies. A melee weapon has no use for a minimum.
 @export_range(0.0, 50.0, 0.1, "or_greater", "suffix:m") var min_range: float = 0.0
 @export_range(0.0, 50.0, 0.1, "or_greater", "suffix:m") var max_range: float = 0.6
-## Seconds between an attack landing (its last hit) and the next one. The unit's Attack
-## Cooldown Reduction stat makes it shorter.
-@export_range(0.0, 60.0, 0.1, "or_greater", "suffix:s") var cooldown: float = 1.0
+## Seconds from the start of an attack to the start of the next one. The swing before the first hit
+## and the burst are part of it, so a number shorter than those makes no difference. The unit's
+## Attack Speed stat makes it shorter: at +100%, half as long.
+@export_range(0.0, 60.0, 0.01, "or_greater", "suffix:s") var cooldown: float = 1.0
+## How much of the unit's attack speed bonuses this weapon gets: at 50, a unit with +40% attack speed
+## attacks 20% more often with it. Slows are not affected: they always take their full share.
+@export_range(0.0, 200.0, 1.0, "or_greater", "suffix:%") var attack_speed_ratio: float = 100.0
 ## How many hits one attack lands. They share the damage equally, and each one can be a
 ## critical hit on its own.
 @export_range(1, 20) var hits: int = 1
@@ -135,6 +146,29 @@ func is_weapon() -> bool:
 func is_ranged() -> bool:
 	return is_weapon() and slot != Slot.MELEE
 
+## The damage of each hit of an attack, before the target's defense. `attack` is the unit's attack stat
+## for this weapon. The guns on both sides (`is_side_gun`) share the damage.
+func get_hit_damage(attack: float, is_side_gun: bool) -> float:
+	return attack * damage_multiplier / hits / (2.0 if is_side_gun else 1.0)
+
+## Where the damage of each hit comes from, for the player to read: "0.2x gun attack".
+func describe_hit_formula(is_side_gun: bool) -> String:
+	return "%sx %s attack" % [str(snappedf(get_hit_damage(1.0, is_side_gun), 0.001)), get_slot_name(slot).to_lower()]
+
+## What the speed of this weapon's attacks is multiplied by. `unit_factor` is that of the unit (see
+## UnitBaseStats.get_attack_speed_factor()), and `slow_factor` the part of it that comes from slows
+## (see StatusComponent.get_slow_factor()).
+func get_attack_speed_factor(unit_factor: float, slow_factor: float) -> float:
+	var bonus := unit_factor - slow_factor
+	return UnitBaseStats.clamp_attack_speed_factor(slow_factor + bonus * attack_speed_ratio / 100.0)
+
+## How often the weapon attacks while nothing interrupts it. `attack_speed` is the factor
+## from get_attack_speed_factor(). `windup` is the time from the start of
+## the attack to its first hit, in seconds. The next attack waits for the cooldown,
+## or for the last hit if that takes longer.
+func get_attacks_per_second(attack_speed: float, windup: float) -> float:
+	return attack_speed / maxf(maxf(cooldown, windup + hit_interval * (hits - 1)), 0.01)
+
 ## Where the weapon points on its `side` without a target: the angle from the front of the body,
 ## in radians. Left is positive.
 func get_rest_angle(side: MountSide) -> float:
@@ -162,7 +196,7 @@ static func get_slot_name(item_slot: Slot) -> String:
 func _validate_property(property: Dictionary) -> void:
 	var hide: bool = false
 	match String(property.name):
-		"damage_multiplier", "physical_percent", "min_range", "max_range", "cooldown", "hits", "hit_interval":
+		"damage_multiplier", "physical_percent", "min_range", "max_range", "cooldown", "attack_speed_ratio", "hits", "hit_interval":
 			hide = type != Type.WEAPON
 		"starting_angle", "max_angle":
 			hide = type != Type.WEAPON or slot != Slot.GUN

@@ -18,5 +18,5 @@ area_shape = 2
 area_radius = 4.0
 effects = Array[ExtResource("1_entry")]([SubResource("Resource_entry1")])
 name = "Auto Area: Around Closest Enemy"
-description = "Burns the closest hostile or neutral unit and those around it, 4 damage per second in ticks of 0.5 seconds."
+description = "Burns the closest hostile or neutral unit and those around it, {1.flat_amount} damage per second in ticks of {1.tick_interval} seconds."
 metadata/_custom_type_script = "uid://c36qxocnjc4dj"

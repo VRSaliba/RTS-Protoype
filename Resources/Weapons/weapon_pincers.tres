@@ -10,4 +10,5 @@ script = ExtResource("1_data")
 name = "Pincers"
 description = "A pair of heavy mandibles that grip and crush."
 scene = ExtResource("2_scene")
+cooldown = 1.37
 stat_effects = Array[ExtResource("3_effect_script")]([ExtResource("4_effect")])

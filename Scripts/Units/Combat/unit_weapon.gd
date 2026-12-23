@@ -26,8 +26,6 @@ const ATTACK_STATS: Dictionary[ItemData.Slot, UnitBaseStats.AttackStat] = {
 	ItemData.Slot.GUN: UnitBaseStats.AttackStat.GUN,
 	ItemData.Slot.ARTILLERY: UnitBaseStats.AttackStat.ARTILLERY,
 }
-## The attack cooldown reduction stat cannot take away more than this part of a cooldown.
-const MAX_COOLDOWN_REDUCTION: float = 0.9
 ## Seconds between two searches for a target, for weapons that are not the main one.
 const SEARCH_INTERVAL: float = 0.2
 ## A weapon points at its target when it is at most this far off, in radians.
@@ -87,6 +85,20 @@ func is_in_arc(target: BaseUnit) -> bool:
 	var body_angle := asin(minf(target.get_body_radius() / distance, 1.0))
 	return absf(angle_difference(_get_nearest_aim(angle), angle)) <= body_angle
 
+## Where the weapon can turn to: the two ends of its arc, as angles from the front of the body in
+## radians. Left is positive. Weapons that are not guns reach all the way around.
+func get_arc() -> Vector2:
+	if item.slot != ItemData.Slot.GUN:
+		return Vector2(-PI, PI)
+	var rest := item.get_rest_angle(side)
+	var limit := deg_to_rad(item.max_angle)
+	var arc := Vector2(rest - limit, rest + limit)
+	# A gun on a side never shoots across the body.
+	match side:
+		ItemData.MountSide.LEFT: return arc.clampf(0.0, PI)
+		ItemData.MountSide.RIGHT: return arc.clampf(-PI, 0.0)
+	return arc
+
 ## Who the weapon aims at, or is hitting.
 func get_target() -> BaseUnit:
 	return _target
@@ -123,23 +135,39 @@ func update(delta: float) -> void:
 	if is_landing() and _hit_timer <= 0.0:
 		_land_hit()
 
-## The moment an attack lands: deals the first hit and starts the cooldown, which counts from
-## the last one.
+## An attack starts, and with it the cooldown: the swing before the first hit is part of it.
+func start_cooldown() -> void:
+	cooldown_left = get_cooldown()
+
+## The attack was cut short before its first hit, so the weapon can attack again at once.
+func reset_cooldown() -> void:
+	cooldown_left = 0.0
+
+## The moment an attack lands: deals the first hit. The others follow by themselves.
 func land_attack(target: BaseUnit) -> void:
 	_target = target
 	_hits_left = item.hits
 	_hit_timer = 0.0
-	cooldown_left = get_cooldown() + _get_hit_interval() * (item.hits - 1)
 	_land_hit()
 
 ## The hits that have not landed yet are lost.
 func cancel() -> void:
 	_hits_left = 0
 
-## Seconds between two attacks, after the unit's attack cooldown reduction.
+## What the speed of this weapon's attacks is multiplied by right now: its share of the unit's
+## attack speed (see Attack Speed Ratio in ItemData). Its animation plays at this speed, with the "hit"
+## event, and its cooldown and burst are divided by it.
+func get_attack_speed() -> float:
+	return item.get_attack_speed_factor(_unit.base_stats.get_attack_speed_factor(),
+			StatusComponent.get_slow_factor(_unit.statuses.get_stat_effects()))
+
+## Seconds from the start of an attack to the start of the next, at the current attack speed.
 func get_cooldown() -> float:
-	var reduction := minf(_unit.base_stats.attack_cooldown_reduction, MAX_COOLDOWN_REDUCTION)
-	return maxf(item.cooldown * (1.0 - reduction), 0.01)
+	return maxf(item.cooldown / get_attack_speed(), 0.01)
+
+func get_damage_per_second() -> float:
+	return item.get_hit_damage(_unit.base_stats.get_attack(ATTACK_STATS[item.slot]),
+			side != ItemData.MountSide.BOTH) * item.hits / maxf(get_cooldown(), _get_hit_interval() * (item.hits - 1))
 
 ## The best unit in range for a weapon that is not the main one: a hostile unit, or the neutral
 ## unit the player ordered an attack on. Null when there is none, or when it is not time to
@@ -162,8 +190,11 @@ func find_target() -> BaseUnit:
 		candidates.append(_unit.attack_target)
 	var best: BaseUnit = null
 	for candidate in candidates:
-		if is_in_range(candidate) and is_in_arc(candidate) \
-				and (best == null or SkillTargeting.comes_first(_unit, candidate, best, order)):
+		if not is_in_range(candidate) or not is_in_arc(candidate):
+			continue
+		if _unit.prioritizes(candidate):
+			return candidate
+		if best == null or SkillTargeting.comes_first(_unit, candidate, best, order):
 			best = candidate
 	return best
 
@@ -191,15 +222,11 @@ func _get_nearest_aim(angle: float) -> float:
 	if item.slot != ItemData.Slot.GUN:
 		return angle
 	var rest := item.get_rest_angle(side)
-	var limit := deg_to_rad(item.max_angle)
-	var nearest := rest + clampf(angle_difference(rest, angle), -limit, limit)
-	match side:
-		ItemData.MountSide.LEFT: return clampf(nearest, 0.0, PI)
-		ItemData.MountSide.RIGHT: return clampf(nearest, -PI, 0.0)
-	return nearest
+	var arc := get_arc()
+	return clampf(rest + angle_difference(rest, angle), arc.x, arc.y)
 
 func _get_hit_interval() -> float:
-	return item.hit_interval / _unit.get_attack_speed()
+	return item.hit_interval / get_attack_speed()
 
 func _land_hit() -> void:
 	if not BaseUnit.is_alive(_target):
@@ -211,11 +238,8 @@ func _land_hit() -> void:
 		return
 	_hits_left -= 1
 	_hit_timer += _get_hit_interval()
-	var amount := _unit.base_stats.get_attack(ATTACK_STATS[item.slot]) * item.damage_multiplier \
-			/ float(item.hits)
-	# The guns on both sides share the damage.
-	if side != ItemData.MountSide.BOTH:
-		amount /= 2.0
+	var amount := item.get_hit_damage(_unit.base_stats.get_attack(ATTACK_STATS[item.slot]),
+			side != ItemData.MountSide.BOTH)
 	if is_melee():
 		_hit(_target, amount)
 	elif item.shot == ItemData.Shot.SHELL:

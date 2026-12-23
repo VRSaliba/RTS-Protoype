@@ -1,7 +1,16 @@
 extends Node3D
 class_name BaseBattleLevel
 
+## Sent the moment the player wins, so GameManager can give the units their experience.
+signal battle_won(optional_completed: bool)
+## The buttons of the end screen, for GameManager.
+signal retry_pressed
+signal squad_setup_pressed
+signal choose_level_pressed
+signal title_screen_pressed
+
 const BATTLE_UI = preload("uid://tx46vr0ac1ho")
+const BATTLE_END_SCREEN = preload("res://Scenes/Menus/battle_end_screen.tscn")
 const PLAYER_UNIT = preload("uid://c7we3vpyp5kdn")
 ## The node whose children (Marker3Ds) are the spots where the player's squad starts, one unit
 ## each. How many there are is how many units the player can bring. A level without it keeps
@@ -10,6 +19,31 @@ const PLAYER_SPAWNS_NODE: String = "Player Spawns"
 
 @onready var camera_origin: CameraControl = $"Camera Position"
 
+@export_group("Victory")
+## What the player has to do to win. Its Extra Conditions are rules that lose the battle when
+## they are broken. With no main condition, the battle never ends.
+@export var main_condition: MainCondition
+## The enemy that conditions about a target need: pick one of the units of this level.
+@export var target_enemy: BaseUnit
+## The zone that conditions about a zone need: pick a BattleZone of this level.
+@export var zone: BattleZone
+## How much of a side hunts the other side's objective unit (the Target Enemy or the leader), or guards
+## its own, rounded up. The rest fight normally. See ObjectiveTactics.
+@export_range(0.0, 100.0, 5.0, "suffix:%") var objective_job_share: float = 50.0
+## How long the battle goes on after it is won or lost, in real seconds, before the end screen.
+## The player's input is ignored meanwhile.
+@export var end_screen_delay: float = 3.0
+## How fast the game runs during that delay: 1 is the normal speed, 0.25 is four times slower.
+@export_range(0.05, 1.0, 0.05) var end_game_speed: float = 0.25
+
+@export_group("Rewards")
+## The experience each unit of the squad gets for winning. The units left out get a part of it
+## (see Resources/leveling_rules.tres).
+@export_range(0, 10000, 1, "or_greater") var experience_reward: int = 100
+## Something extra the player can do while winning, for more experience. Can be empty.
+@export var optional_objective: OptionalObjective
+@export_group("")
+
 ## The squad used when the level is played on its own from the editor (F6), without going
 ## through Squad Setup.
 @export var test_squad: Array[UnitData] = []
@@ -17,6 +51,11 @@ const PLAYER_SPAWNS_NODE: String = "Player Spawns"
 ## The units the player brings, in the order of the spawn points. GameManager sets it from
 ## Squad Setup before the level is added. When it is empty, Test Squad is used.
 var squad: Array[UnitData] = []
+## Which unit of the squad is its leader, as its place in the list. GameManager sets it too. The
+## first unit leads when the level is played on its own.
+var leader_index: int = 0
+## The leader, for the conditions about it. It may be dead: check it with BaseUnit.is_alive().
+var leader: BaseUnit
 
 ## Units of the Player team: the only ones the human can control.
 var player_units_array: UnitArray = UnitArray.new([], 0)
@@ -52,6 +91,8 @@ var _aim_point_limited: Vector3 = Vector3.ZERO
 var _aim_highlighted: Array[BaseUnit] = []
 # The circle that shows how far the skill of the selected unit reaches.
 var _range_preview: SkillAreaPreview
+# Where the weapons of the selected unit can hit, for units on the player's side.
+var _weapon_preview: WeaponRangePreview
 # The area the skill affects, shown with the range while the mouse is over the Skill button.
 var _hover_area_preview: SkillAreaPreview
 ## The unit whose information is shown, of any team. Null when nobody is selected.
@@ -63,7 +104,25 @@ var game_paused: bool = false
 
 var battle_ui: Node
 
+# Checks the victory conditions. Null when the level has no main condition.
+var _objectives: BattleObjectives
+# Commands the units in levels about holding a zone. Null in the others.
+var _zone_tactics: ZoneTactics
+# Gives the units their jobs in battles about a unit. Null in the others.
+var _objective_tactics: ObjectiveTactics
+# True once the battle is won or lost, also before the end screen shows.
+var _battle_over: bool = false
+## The health of all units of each team together when the battle started.
+var starting_health: Dictionary[Teams.Id, float] = {}
+## The last unit each team lost, dead or escaped. It is freed some time after that.
+var last_lost: Dictionary[Teams.Id, BaseUnit] = {}
+
 var total_time_spent: float = 0
+
+## What each unit got for the victory, for the end screen. GameManager sets it.
+var experience_gains: Array[Squad.ExperienceGain] = []
+# Whether the optional objective counted when the battle was won.
+var _optional_completed: bool = false
 
 func _ready() -> void:
 	# Autoloads survive scene changes, so start every battle with clean relations.
@@ -77,6 +136,8 @@ func _ready() -> void:
 	
 	_range_preview = SkillAreaPreview.new_range_preview()
 	add_child(_range_preview)
+	_weapon_preview = WeaponRangePreview.new()
+	add_child(_weapon_preview)
 	_hover_area_preview = SkillAreaPreview.new()
 	_hover_area_preview.visible = false
 	add_child(_hover_area_preview)
@@ -86,6 +147,8 @@ func _ready() -> void:
 	GlobalSignals.auto_button_toggled.connect(auto_button_signal_emitted)
 	GlobalSignals.confirm_target_pressed.connect(confirm_target_signal_emitted)
 	GlobalSignals.unit_died.connect(on_unit_died)
+	GlobalSignals.unit_escaped.connect(_forget_unit)
+	GlobalSignals.reinforcements_pressed.connect(camera_origin.focus_on.bind(false))
 	
 	update_player_units_array()
 	update_target_units_array()
@@ -95,19 +158,79 @@ func _ready() -> void:
 	
 	move_camera_to_unit(selected_unit)
 
-	# The "Auto start battle" setting skips the opening pause and turns Auto on. Pressing the
-	# button sends the same signal as a click, so the UI and PlayerUnit.auto_mode stay in step.
+	if main_condition:
+		_objectives = BattleObjectives.new()
+		_objectives.battle_ended.connect(_on_battle_ended)
+		add_child(_objectives)
+		_objectives.start(self)
+		var shown := _objectives.get_conditions()
+		if _objectives.optional:
+			shown.append(_objectives.optional)
+		battle_ui.show_objectives(shown)
+		if zone and _is_about_holding_zone():
+			_zone_tactics = ZoneTactics.new()
+			add_child(_zone_tactics)
+			_zone_tactics.start(self, _objectives.get_conditions())
+		if ObjectiveTactics.is_needed(self):
+			_objective_tactics = ObjectiveTactics.new()
+			add_child(_objective_tactics)
+			_objective_tactics.start(self)
+	for team: Teams.Id in Teams.Id.values():
+		starting_health[team] = get_team_health(team)
+	get_tree().call_group(Reinforcements.GROUP, "start", self)
+
+	pause_game()
 	if Settings.auto_start_battle:
-		battle_ui.auto_button.button_pressed = true
-		unpause_game()
-	else:
-		pause_game()
+		_auto_start()
+
+# The "Auto start battle" setting skips the opening pause and turns Auto on.
+func _auto_start() -> void:
+	battle_ui.hide_pause_label()
+	# The navigation map only has walkable ground a few physics frames after the level loads. Before
+	# that, units would be sent to (0, 0, 0) and never move.
+	while not _is_navigation_ready():
+		await get_tree().physics_frame
+		if not is_inside_tree():
+			return
+	# Pressing the button sends the same signal as a click, so the UI and PlayerUnit.auto_mode
+	# stay in step.
+	battle_ui.auto_button.button_pressed = true
+	unpause_game()
+
+# The first version of the map (iteration 1) can still be empty, so this also asks for a region.
+func _is_navigation_ready() -> bool:
+	var map := get_world_3d().navigation_map
+	return NavigationServer3D.map_get_iteration_id(map) > 0 \
+			and NavigationServer3D.map_get_closest_point_owner(map, global_position).is_valid()
 
 ## How many units the player can bring: the number of spawn points. It also works before the
 ## level is added to the scene tree, so Squad Setup can ask it.
 func get_squad_size() -> int:
 	var spawns := get_node_or_null(PLAYER_SPAWNS_NODE)
 	return spawns.get_child_count() if spawns else 0
+
+## What the player has to do in this level, for the level select screen: the main condition, then
+## one line per extra condition and one for the optional objective. Like get_squad_size(), it works before the level is added.
+func get_objectives_summary() -> String:
+	if main_condition == null:
+		return ""
+	var lines := PackedStringArray([main_condition.get_summary(self)])
+	for extra in main_condition.extra_conditions:
+		if extra != null:
+			lines.append(extra.get_summary(self))
+	if optional_objective:
+		lines.append("Optional: " + optional_objective.get_summary(self))
+	return "\n".join(lines)
+
+## Whether the level has a condition about the squad's leader, so Squad Setup must ask for one.
+## Like get_squad_size(), it works before the level is added.
+func needs_leader() -> bool:
+	return main_condition != null and main_condition.extra_conditions.any(
+			func(extra: ExtraCondition) -> bool: return extra is ProtectLeaderCondition)
+
+func _is_about_holding_zone() -> bool:
+	return main_condition is SecureZoneCondition or main_condition.extra_conditions.any(
+			func(extra: ExtraCondition) -> bool: return extra is EnemiesHoldZoneCondition)
 
 # Puts one player unit on each spawn point, until the squad runs out.
 func _spawn_squad() -> void:
@@ -119,17 +242,45 @@ func _spawn_squad() -> void:
 		var spawn: Node3D = spawns.get_child(i)
 		var unit: PlayerUnit = PLAYER_UNIT.instantiate()
 		unit.unit_data = units[i]
+		unit.level = units[i].level
 		unit.team = Teams.Id.PLAYER
 		unit.name = units[i].display_name
 		unit.transform = global_transform.affine_inverse() * spawn.global_transform
 		add_child(unit)
+		if i == leader_index:
+			leader = unit
+
+## Adds a unit during the battle (see Reinforcements).
+func add_unit(unit: BaseUnit) -> void:
+	add_child(unit, true)
+	if _zone_tactics:
+		_zone_tactics.add_unit(unit)
+	if _objective_tactics:
+		_objective_tactics.update_jobs()
+
+## The health of all living units of `team` together.
+func get_team_health(team: Teams.Id) -> float:
+	var health := 0.0
+	for unit: BaseUnit in get_tree().get_nodes_in_group(Teams.group_name(team)):
+		health += unit.base_stats.current_health_points
+	return health
+
+## Whether more units of `team` are certain to join the battle.
+func are_reinforcements_coming(team: Teams.Id) -> bool:
+	return get_tree().get_nodes_in_group(Reinforcements.GROUP).any(
+			func(other: Reinforcements) -> bool: return other.team == team and other.is_coming())
+
+## The victory conditions of this battle: the main one, then the extra ones.
+func get_conditions() -> Array[BattleCondition]:
+	return _objectives.get_conditions() if _objectives else ([] as Array[BattleCondition])
 
 func _process(delta: float) -> void:
 	if _aiming_skill:
 		_update_aim()
 	_update_range_preview()
+	_update_weapon_preview()
 	
-	if not game_paused:
+	if not game_paused and not _battle_over:
 		total_time_spent += delta
 		battle_ui.update_time_label(format_time(total_time_spent))
 
@@ -140,7 +291,66 @@ func format_time(time: float) -> String:
 	var ms := int((time - int(time)) * 1000)
 	return "%02d:%02d.%03d" % [mins, secs, ms]
 
+# The battle goes on for a moment in slow motion, with the camera on `focus` (what decided it), so
+# the player sees how it ended.
+func _on_battle_ended(is_victory: bool, reason: String, focus: Node3D) -> void:
+	_battle_over = true
+	if is_victory:
+		# Decided now: a unit may still die before the end screen.
+		_optional_completed = _objectives.optional != null and _objectives.optional.is_completed()
+		battle_won.emit(_optional_completed)
+	get_tree().call_group(Reinforcements.GROUP, "stop")
+	_leave_attack_mode_if_active()
+	_reset_action()
+	_set_input_blocked(true)
+	if focus:
+		camera_origin.focus_on(focus, true)
+	Engine.time_scale = end_game_speed
+	var tween := create_tween().set_ignore_time_scale(true)
+	tween.tween_callback(_show_end_screen.bind(is_victory, reason)).set_delay(end_screen_delay)
+
+# Blocks everything the player can press or click, the pause menu included.
+func _set_input_blocked(blocked: bool) -> void:
+	get_viewport().gui_disable_input = blocked
+	camera_origin.takes_input = not blocked
+	if blocked:
+		# The camera may have been turning with the mouse, which hides the cursor.
+		Input.set_mouse_mode(Input.MOUSE_MODE_VISIBLE)
+
+# The game speed and the blocked input are not part of the level, so it must never leave them
+# changed.
+func _exit_tree() -> void:
+	Engine.time_scale = 1.0
+	_set_input_blocked(false)
+
+func _show_end_screen(is_victory: bool, reason: String) -> void:
+	Engine.time_scale = 1.0
+	_set_input_blocked(false)
+	pause_game()
+	battle_ui.hide_pause_label()
+	set_process_input(false)
+	set_process_unhandled_input(false)
+	
+	var end_screen: BattleEndScreen = BATTLE_END_SCREEN.instantiate()
+	add_child(end_screen)
+	end_screen.show_result(is_victory, reason, format_time(total_time_spent))
+	if is_victory and _objectives.optional:
+		end_screen.show_optional_objective(_optional_completed)
+	end_screen.show_experience(experience_gains)
+	end_screen.squad_setup_pressed.connect(squad_setup_pressed.emit)
+	end_screen.choose_level_pressed.connect(choose_level_pressed.emit)
+	end_screen.title_screen_pressed.connect(title_screen_pressed.emit)
+	# Played on its own from the editor, there is no GameManager to change screens.
+	if get_tree().current_scene == self:
+		end_screen.hide_screen_buttons()
+		end_screen.retry_pressed.connect(get_tree().reload_current_scene)
+	else:
+		end_screen.retry_pressed.connect(retry_pressed.emit)
+
 func pause_pressed() -> void:
+	# The end screen is about to pause the battle for good.
+	if _battle_over:
+		return
 	if game_paused:
 		unpause_game()
 	else:
@@ -348,6 +558,17 @@ func _update_range_preview() -> void:
 				selected_unit.get_global_transform_interpolated().origin, radius)
 	_update_hover_area_preview()
 
+# Shows the weapon ranges of the selected unit, if it is on the player's side. They make room for the
+# skill while the mouse is over its button, and while the player uses one: from choosing where until it
+# is over. A skill that a unit uses by itself does not hide them.
+func _update_weapon_preview() -> void:
+	var is_shown: bool = BaseUnit.is_alive(selected_unit) \
+			and Diplomacy.is_allied(Teams.Id.PLAYER, selected_unit.team) \
+			and not battle_ui.skill_button.is_hovered() \
+			and not _is_choosing_skill_target() \
+			and not (selected_player_unit and not PlayerUnit.auto_mode and selected_player_unit.is_using_skill())
+	_weapon_preview.show_unit(selected_unit if is_shown else null)
+
 # While the mouse is over the Skill button, also shows the area the skill affects, where it
 # would land without aiming: an aimed circle on the unit, a cone or rectangle straight ahead,
 # an automatic area where it would happen right now. Aiming shows its own area instead.
@@ -424,9 +645,14 @@ func on_unit_died(dead_unit: BaseUnit) -> void:
 	# BaseUnit already took itself out of its team group the moment it died, so
 	# the lists below no longer include it.
 	dead_unit.free_after_death()
-	if dead_unit.team == Teams.Id.PLAYER:
+	_forget_unit(dead_unit)
+
+## Takes a unit that died or escaped out of the unit lists and the selection.
+func _forget_unit(unit: BaseUnit) -> void:
+	last_lost[unit.team] = unit
+	if unit.team == Teams.Id.PLAYER:
 		update_player_units_array()
-		if dead_unit == selected_unit:
+		if unit == selected_unit:
 			# Drop the order being given, and look at a unit the player can pick next.
 			_leave_attack_mode_if_active()
 			_reset_action()
@@ -434,7 +660,7 @@ func on_unit_died(dead_unit: BaseUnit) -> void:
 				move_camera_to_unit(player_units_array.current_unit())
 	else:
 		update_target_units_array()
-	if dead_unit == selected_unit:
+	if unit == selected_unit:
 		select_unit(null)
 
 func swap_camera_unit_array(new_unit_array: UnitArray) -> void:
@@ -580,5 +806,8 @@ func _cycle_unit(step: int) -> void:
 ## Glides the camera to `unit`. It keeps following the selected unit while the camera is on
 ## the player's units; targets being chosen are only looked at.
 func move_camera_to_unit(unit: BaseUnit) -> void:
+	# The camera is showing what decided the battle.
+	if _battle_over:
+		return
 	var follow: bool = camera_origin.current_unit_array == player_units_array and unit == selected_unit
 	camera_origin.focus_on(unit, follow)

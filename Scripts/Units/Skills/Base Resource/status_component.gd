@@ -10,6 +10,9 @@ class Status:
 	var stacks: int = 1
 	var time_left: float
 	var tick_left: float
+	# Who put it there last, who may be gone by now, and their team. Null for the unit's own items.
+	var caster: BaseUnit
+	var caster_team: Teams.Id
 
 # Frames never add up to exactly one tick, so a tick this close already counts. Without
 # it, the last tick could come just after the effect has ended.
@@ -26,8 +29,9 @@ func setup(owner_unit: BaseUnit) -> void:
 	_normal_stats = unit.base_stats.duplicate() as UnitBaseStats
 
 ## Puts `effect` on the unit. If it is already there, its duration restarts and it gains a
-## stack (up to its max_stacks).
-func add(effect: SkillEffect, amount: float) -> void:
+## stack (up to its max_stacks). `caster` is the unit whose skill did it.
+## `time` replaces the effect's own duration, in seconds.
+func add(effect: SkillEffect, amount: float, caster: BaseUnit = null, time: float = 0.0) -> void:
 	var status: Status = null
 	for other in statuses:
 		if other.effect == effect:
@@ -40,7 +44,12 @@ func add(effect: SkillEffect, amount: float) -> void:
 	else:
 		status.stacks = mini(status.stacks + 1, effect.max_stacks)
 	status.amount = amount
+	if caster:
+		status.caster = caster
+		status.caster_team = caster.team
 	status.time_left = effect.duration if effect.has_duration else INF
+	if time > 0.0:
+		status.time_left = time
 	_update_stats_of(effect)
 	effect.on_added(unit)
 
@@ -68,6 +77,34 @@ func _physics_process(delta: float) -> void:
 func has_kind(kind: Script) -> bool:
 	return statuses.any(func(status: Status) -> bool: return is_instance_of(status.effect, kind))
 
+## Who the unit has to attack because of a taunt, or null.
+func get_taunter() -> BaseUnit:
+	for status in statuses:
+		if status.effect is TauntEffect and BaseUnit.is_alive(status.caster) \
+				and Diplomacy.is_hostile(unit.team, status.caster_team):
+			return status.caster
+	return null
+
+## Whether units of `team` have to go for this unit because of a mark.
+func is_marked_for(team: Teams.Id) -> bool:
+	return statuses.any(func(status: Status) -> bool:
+		return status.effect is MarkEffect and Diplomacy.is_allied(status.caster_team, team))
+
+## What the damage the unit takes is multiplied by.
+func get_damage_taken_factor() -> float:
+	return _get_percent_factor(DamageTakenEffect)
+
+## What the damage the unit deals is multiplied by.
+func get_damage_dealt_factor() -> float:
+	return _get_percent_factor(DamageDealtEffect)
+
+func _get_percent_factor(kind: Script) -> float:
+	var percent: float = 0.0
+	for status in statuses:
+		if is_instance_of(status.effect, kind):
+			percent += status.effect.percent * status.stacks
+	return maxf(1.0 + percent / 100.0, 0.0)
+
 ## The names of the effects on the unit, for example "Poison x2, Slow".
 func get_names() -> String:
 	var names: PackedStringArray = []
@@ -83,27 +120,54 @@ func _update_stats_of(effect: SkillEffect) -> void:
 		for stat: StatEffect.Stat in effect.get_changed_stats():
 			_update_stat(stat)
 
-## A stat's value after its changes: the flat changes are added first, then the percent
-## changes are applied. It never goes below 0, except the cooldown reductions: below 0 they
-## make cooldowns longer.
-static func changed_value(stat: StatEffect.Stat, normal: float, flat: float, percent: float) -> float:
+## A stat's value after `effects` change it: the flat changes are added first, then the percent
+## changes are applied. An effect with several stacks is in the list once per stack. It never goes
+## below 0, except the skill cooldown reduction: below 0 it makes cooldowns longer.
+## Attack speed is different: its bonuses add up, but each slow (a negative change) takes its share
+## of what is left, so it cuts a fast unit as much as a slow one. It stays between its limits.
+static func changed_value(stat: StatEffect.Stat, normal: float, effects: Array[StatEffect]) -> float:
+	var flat: float = 0.0
+	var percent: float = 0.0
+	for effect in effects:
+		var change: float = effect.flat_changes.get(stat, 0.0)
+		# Attack speed slows are applied at the end.
+		if stat != StatEffect.Stat.ATTACK_SPEED or change > 0.0:
+			flat += change
+		percent += effect.percent_changes.get(stat, 0.0)
 	var value := (normal + flat) * maxf(1.0 + percent / 100.0, 0.0)
-	if stat == StatEffect.Stat.ATTACK_COOLDOWN_REDUCTION or stat == StatEffect.Stat.SKILL_COOLDOWN_REDUCTION:
+	if stat == StatEffect.Stat.ATTACK_SPEED:
+		# 0% is the normal speed, so the slows cut the 100% below it too.
+		value = (100.0 + value) * get_slow_factor(effects) - 100.0
+		return clampf(value, UnitBaseStats.MIN_ATTACK_SPEED, UnitBaseStats.MAX_ATTACK_SPEED)
+	if stat == StatEffect.Stat.SKILL_COOLDOWN_REDUCTION:
 		return value
 	return maxf(value, 0.0)
+
+## What the attack speed slows in `effects` leave of a unit's attack speed, all together: 1.0 without
+## any, 0.75 with one of 25%.
+static func get_slow_factor(effects: Array[StatEffect]) -> float:
+	var factor: float = 1.0
+	for effect in effects:
+		var change: float = effect.flat_changes.get(StatEffect.Stat.ATTACK_SPEED, 0.0)
+		if change < 0.0:
+			factor *= maxf(1.0 + change / 100.0, 0.0)
+	return factor
+
+## The stat changes on the unit right now. One with several stacks is there once per stack.
+func get_stat_effects() -> Array[StatEffect]:
+	var effects: Array[StatEffect] = []
+	for status in statuses:
+		if status.effect is StatEffect:
+			for i in status.stacks:
+				effects.append(status.effect)
+	return effects
 
 # Works the stat out again from its normal value and every effect that changes it, so the
 # order in which effects start and end does not matter.
 func _update_stat(stat: StatEffect.Stat) -> void:
 	var stat_name: String = StatEffect.Stat.find_key(stat).to_lower()
-	var flat: float = 0.0
-	var percent: float = 0.0
-	for status in statuses:
-		if status.effect is StatEffect:
-			flat += status.effect.flat_changes.get(stat, 0.0) * status.stacks
-			percent += status.effect.percent_changes.get(stat, 0.0) * status.stacks
 	var normal: Variant = _normal_stats.get(stat_name)
-	var value: float = changed_value(stat, normal, flat, percent)
+	var value: float = changed_value(stat, normal, get_stat_effects())
 	if stat == StatEffect.Stat.MAX_HEALTH_POINTS:
 		unit.set_max_health(value)
 	elif normal is int:

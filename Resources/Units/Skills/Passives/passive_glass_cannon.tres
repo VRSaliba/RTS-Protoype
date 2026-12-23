@@ -15,5 +15,6 @@ script = ExtResource("0_skill")
 effects = Array[ExtResource("1_entry")]([SubResource("Resource_entry1")])
 name = "Glass Cannon"
 icon = ExtResource("8_icon")
-description = "The unit has 20% more melee, gun and artillery attack and skill power for the whole battle, but 20% less maximum health."
+description = "The unit has {1.melee_attack}% more melee, gun and artillery attack and skill power for the whole battle, but {1.max_health_points}% less maximum health."
+allowed_roles = 6
 metadata/_custom_type_script = "uid://dmu845bi3fbg4"

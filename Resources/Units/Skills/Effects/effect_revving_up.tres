@@ -7,7 +7,7 @@
 [resource]
 script = ExtResource("1_effect")
 flat_changes = Dictionary[int, float]({
-4: 0.08
+5: 10.0
 })
 percent_changes = Dictionary[int, float]({
 2: 8.0

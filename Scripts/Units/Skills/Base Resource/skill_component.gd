@@ -50,7 +50,7 @@ func setup(owner_unit: BaseUnit) -> void:
 func _add_passive(passive: PassiveSkillData) -> PassiveSkillData:
 	var copy := passive.duplicate() as PassiveSkillData
 	_warn_about_effects(copy, copy.effects)
-	_passives[copy] = copy.interval if copy.trigger == PassiveSkillData.Trigger.INTERVAL else 0.0
+	_passives[copy] = unit.base_stats.get_skill_cooldown(copy.interval) if copy.trigger == PassiveSkillData.Trigger.INTERVAL else 0.0
 	return copy
 
 # An effect for nobody, or an empty place in the list, is easy to miss in the inspector.
@@ -91,7 +91,7 @@ func _physics_process(delta: float) -> void:
 			continue
 		_passives[passive] -= delta
 		if _passives[passive] <= 0.0:
-			_passives[passive] += passive.interval
+			_passives[passive] += unit.base_stats.get_skill_cooldown(passive.interval)
 			passive.apply_effects(unit)
 
 # --- Active skill ------------------------------------------------------------
@@ -139,13 +139,11 @@ func get_use_block_reason(target: BaseUnit = null, point: Vector3 = Vector3.ZERO
 func can_use_active(target: BaseUnit = null, point: Vector3 = Vector3.ZERO) -> bool:
 	return get_use_block_reason(target, point) == &""
 
-## The skill's cooldown after the unit's skill_cooldown_reduction stat, which is
-## read as a fraction (0.2 = 20% shorter, -0.2 = 20% longer).
+## The active skill's cooldown after the unit's skill_cooldown_reduction stat.
 func get_effective_cooldown() -> float:
 	if active_skill == null:
 		return 0.0
-	var reduction: float = minf(unit.base_stats.skill_cooldown_reduction, 0.9)
-	return maxf(active_skill.get_cooldown() * (1.0 - reduction), 0.0)
+	return unit.base_stats.get_skill_cooldown(active_skill.get_cooldown())
 
 ## 0 = ready, 1 = the cooldown just started. For cooldown displays.
 func get_cooldown_ratio() -> float:
@@ -158,7 +156,7 @@ func get_passive_cooldown_ratio(passive: PassiveSkillData) -> float:
 	if passive.cooldown <= 0.0 or not passive.trigger in \
 			[PassiveSkillData.Trigger.DAMAGE_DEALT, PassiveSkillData.Trigger.DAMAGE_TAKEN]:
 		return 0.0
-	return clampf(_passives[passive] / passive.cooldown, 0.0, 1.0)
+	return clampf(_passives[passive] / unit.base_stats.get_skill_cooldown(passive.cooldown), 0.0, 1.0)
 
 ## Called by the unit at the moment the skill's effect happens: pays the mana,
 ## applies the skill's effects to `targets` and starts the cooldown.
@@ -185,5 +183,5 @@ func _trigger_passives(trigger: PassiveSkillData.Trigger, target: BaseUnit = nul
 		damage: float = 0.0) -> void:
 	for passive in _passives:
 		if passive.trigger == trigger and _passives[passive] <= 0.0:
-			_passives[passive] = passive.cooldown
+			_passives[passive] = unit.base_stats.get_skill_cooldown(passive.cooldown)
 			passive.apply_effects(unit, target, damage)

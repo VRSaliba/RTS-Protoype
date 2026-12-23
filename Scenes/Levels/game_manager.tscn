@@ -3,8 +3,21 @@
 [ext_resource type="Script" uid="uid://d4evsvaa1y0i8" path="res://Scripts/Globals/game_manager.gd" id="1_g8r8m"]
 [ext_resource type="PackedScene" path="res://Scenes/Menus/squad_setup.tscn" id="2_setup"]
 [ext_resource type="Resource" path="res://Resources/squad_catalog.tres" id="3_catalog"]
+[ext_resource type="PackedScene" path="res://Scenes/Menus/level_select.tscn" id="4_select"]
+[ext_resource type="Resource" path="res://Resources/leveling_rules.tres" id="5_leveling"]
+[ext_resource type="PackedScene" path="res://Scenes/Levels/level_1.tscn" id="level_1"]
+[ext_resource type="PackedScene" path="res://Scenes/Levels/level_2.tscn" id="level_2"]
+[ext_resource type="PackedScene" path="res://Scenes/Levels/level_3.tscn" id="level_3"]
+[ext_resource type="PackedScene" path="res://Scenes/Levels/level_4.tscn" id="level_4"]
+[ext_resource type="PackedScene" path="res://Scenes/Levels/level_5.tscn" id="level_5"]
+[ext_resource type="PackedScene" path="res://Scenes/Levels/level_6.tscn" id="level_6"]
+[ext_resource type="PackedScene" path="res://Scenes/Levels/tutorial.tscn" id="6_tutorial"]
 
 [node name="Game Manager" type="Node" unique_id=934285111]
 script = ExtResource("1_g8r8m")
+level_select_scene = ExtResource("4_select")
 squad_setup_scene = ExtResource("2_setup")
+tutorial_scene = ExtResource("6_tutorial")
 squad_catalog = ExtResource("3_catalog")
+leveling_rules = ExtResource("5_leveling")
+levels = Array[PackedScene]([ExtResource("level_1"), ExtResource("level_2"), ExtResource("level_3"), ExtResource("level_4"), ExtResource("level_5"), ExtResource("level_6")])

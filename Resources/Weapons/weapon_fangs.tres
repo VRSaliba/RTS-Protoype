@@ -11,5 +11,5 @@ name = "Fangs"
 description = "Long hollow fangs that bite through armor. Part of the damage is venom, which counts as magic."
 scene = ExtResource("2_scene")
 physical_percent = 60.0
-cooldown = 1.2
+cooldown = 1.62
 stat_effects = Array[ExtResource("3_effect_script")]([ExtResource("4_effect")])

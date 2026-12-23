@@ -10,4 +10,6 @@ script = ExtResource("1_data")
 name = "Horn Tip"
 description = "A forked claw at the end of the horn, for sweeping and goring."
 scene = ExtResource("2_scene")
+cooldown = 1.36
+attack_speed_ratio = 90.0
 stat_effects = Array[ExtResource("3_effect_script")]([ExtResource("4_effect")])

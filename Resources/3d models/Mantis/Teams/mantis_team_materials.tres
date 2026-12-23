@@ -1,16 +1,6 @@
-[gd_resource type="Resource" script_class="TeamMaterials" format=3]
+[gd_resource type="Resource" script_class="TeamMaterials" format=3 uid="uid://nlh34xlwdfno"]
 
 [ext_resource type="Script" uid="uid://cwxohm0l7sfcb" path="res://Scripts/Units/3D Models/team_materials.gd" id="1_team"]
-
-[sub_resource type="StandardMaterial3D" id="player_weapon_trim"]
-resource_name = "Weapon_trim"
-albedo_color = Color(0.62, 0.8, 0.12, 1)
-roughness = 0.5
-
-[sub_resource type="StandardMaterial3D" id="ally_weapon_trim"]
-resource_name = "Weapon_trim"
-albedo_color = Color(0.55, 0.8, 0.95, 1)
-roughness = 0.5
 
 [sub_resource type="StandardMaterial3D" id="ally_eye"]
 resource_name = "Eye_amber"
@@ -32,32 +22,9 @@ cull_mode = 2
 albedo_color = Color(0.55, 0.8, 0.95, 1)
 roughness = 0.5
 
-[sub_resource type="StandardMaterial3D" id="neutral_weapon_trim"]
+[sub_resource type="StandardMaterial3D" id="ally_weapon_trim"]
 resource_name = "Weapon_trim"
-albedo_color = Color(0.72, 0.72, 0.7, 1)
-roughness = 0.5
-
-[sub_resource type="StandardMaterial3D" id="neutral_eye"]
-resource_name = "Eye_amber"
-cull_mode = 2
-albedo_color = Color(0.85, 0.85, 0.82, 1)
-roughness = 0.3
-
-[sub_resource type="StandardMaterial3D" id="neutral_hull"]
-resource_name = "Hull_green"
-cull_mode = 2
-albedo_color = Color(0.42, 0.42, 0.41, 1)
-roughness = 0.55
-
-[sub_resource type="StandardMaterial3D" id="neutral_trim"]
-resource_name = "Trim_lime"
-cull_mode = 2
-albedo_color = Color(0.72, 0.72, 0.7, 1)
-roughness = 0.5
-
-[sub_resource type="StandardMaterial3D" id="enemy_weapon_trim"]
-resource_name = "Weapon_trim"
-albedo_color = Color(0.48, 0.18, 0.66, 1)
+albedo_color = Color(0.55, 0.8, 0.95, 1)
 roughness = 0.5
 
 [sub_resource type="StandardMaterial3D" id="enemy_eye"]
@@ -78,6 +45,39 @@ roughness = 0.55
 resource_name = "Trim_lime"
 cull_mode = 2
 albedo_color = Color(0.48, 0.18, 0.66, 1)
+roughness = 0.5
+
+[sub_resource type="StandardMaterial3D" id="enemy_weapon_trim"]
+resource_name = "Weapon_trim"
+albedo_color = Color(0.48, 0.18, 0.66, 1)
+roughness = 0.5
+
+[sub_resource type="StandardMaterial3D" id="neutral_eye"]
+resource_name = "Eye_amber"
+cull_mode = 2
+albedo_color = Color(0.85, 0.85, 0.82, 1)
+roughness = 0.3
+
+[sub_resource type="StandardMaterial3D" id="neutral_hull"]
+resource_name = "Hull_green"
+cull_mode = 2
+albedo_color = Color(0.42, 0.42, 0.41, 1)
+roughness = 0.55
+
+[sub_resource type="StandardMaterial3D" id="neutral_trim"]
+resource_name = "Trim_lime"
+cull_mode = 2
+albedo_color = Color(0.72, 0.72, 0.7, 1)
+roughness = 0.5
+
+[sub_resource type="StandardMaterial3D" id="neutral_weapon_trim"]
+resource_name = "Weapon_trim"
+albedo_color = Color(0.72, 0.72, 0.7, 1)
+roughness = 0.5
+
+[sub_resource type="StandardMaterial3D" id="player_weapon_trim"]
+resource_name = "Weapon_trim"
+albedo_color = Color(0.62, 0.8, 0.12, 1)
 roughness = 0.5
 
 [resource]

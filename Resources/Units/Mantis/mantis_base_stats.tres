@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="UnitBaseStats" format=3]
+[gd_resource type="Resource" script_class="UnitBaseStats" format=3 uid="uid://bsv0re4slfb3p"]
 
 [ext_resource type="Script" uid="uid://c6r5jtj10c3ie" path="res://Scripts/base resources/unit_base_stats.gd" id="1_stats"]
 
@@ -13,5 +13,14 @@ movement_speed = 3.0
 melee_attack = 100
 gun_attack = 50
 artillery_attack = 40
+max_health_points_per_level = 20.0
+max_mana_points_per_level = 2.0
+mana_regen_per_level = 0.1
+melee_attack_per_level = 5.0
+gun_attack_per_level = 2.5
+artillery_attack_per_level = 2.0
+skill_power_per_level = 2.0
+physical_defense_per_level = 0.5
+magic_defense_per_level = 0.5
 attack_hit_delay = 0.42
 metadata/_custom_type_script = "uid://c6r5jtj10c3ie"

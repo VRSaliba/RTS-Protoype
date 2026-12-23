@@ -17,5 +17,5 @@ auto_target_order = 4
 cast_range = 12.0
 effects = Array[ExtResource("1_entry")]([SubResource("Resource_entry1")])
 name = "Auto: Lowest Health Ally"
-description = "Heals the ally in range with the lowest percentage of health, never the caster. Units of the caster's own team come first. Cannot be used while the picked ally has full health."
+description = "Heals the ally in range with the lowest percentage of health, the caster included. Units of the caster's own team come first. Cannot be used while the picked ally has full health."
 metadata/_custom_type_script = "uid://c36qxocnjc4dj"

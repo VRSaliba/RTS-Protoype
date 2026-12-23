@@ -23,5 +23,6 @@ visual = ExtResource("9_visual")
 effects = Array[ExtResource("1_entry")]([SubResource("Resource_entry1")])
 name = "Snare Field"
 icon = ExtResource("8_icon")
-description = "Aim a circle up to 10 m away. Everyone inside who is not on the unit's side is rooted for 3 seconds: they cannot walk, but can still turn, attack and use their skills."
+description = "Aim a circle of {area_radius} m radius up to {cast_range} m away. Everyone inside who is not on the unit's side is rooted for {1.duration} seconds: they cannot walk, but can still turn, attack and use their skills."
+allowed_roles = 24
 metadata/_custom_type_script = "uid://c36qxocnjc4dj"

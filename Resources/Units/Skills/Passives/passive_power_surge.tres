@@ -17,5 +17,6 @@ cooldown = 4.0
 effects = Array[ExtResource("1_entry")]([SubResource("Resource_entry1")])
 name = "Power Surge"
 icon = ExtResource("8_icon")
-description = "When the unit damages someone, a discharge deals 15 plus 60% of that damage again as magic damage. It can happen once every 4 seconds."
+description = "When the unit damages someone, a discharge deals {1.flat_amount} plus {1.event_damage_multiplier%} of that damage again as magic damage. It can happen once every {cooldown} seconds."
+required_level = 3
 metadata/_custom_type_script = "uid://dmu845bi3fbg4"

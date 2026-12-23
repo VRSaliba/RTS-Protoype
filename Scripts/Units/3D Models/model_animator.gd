@@ -90,8 +90,14 @@ func fire_event(event: String) -> void:
 ## True if the animation for this state has a Call Method key that calls
 ## fire_event with this event name.
 func has_event(state: StringName, event: String) -> bool:
+	return get_event_time(state, event) >= 0.0
+
+
+## Seconds from the start of this state's animation to the first fire_event with this event name,
+## at normal speed. -1 if there is none.
+func get_event_time(state: StringName, event: String) -> float:
 	if not has_state(state):
-		return false
+		return -1.0
 	var anim := animation_player.get_animation(animation_map[state])
 	for track in anim.get_track_count():
 		if anim.track_get_type(track) != Animation.TYPE_METHOD:
@@ -99,8 +105,8 @@ func has_event(state: StringName, event: String) -> bool:
 		for key in anim.track_get_key_count(track):
 			if anim.method_track_get_name(track, key) == &"fire_event" \
 					and event in anim.method_track_get_params(track, key):
-				return true
-	return false
+				return anim.track_get_key_time(track, key)
+	return -1.0
 
 
 ## Length in seconds of the animation mapped to this state (0 if missing).

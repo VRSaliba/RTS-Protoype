@@ -13,6 +13,6 @@ metadata/_custom_type_script = "uid://cr78jjmfm21m1"
 script = ExtResource("0_skill")
 effects = Array[ExtResource("1_entry")]([SubResource("Resource_entry1")])
 name = "Sharpened Edge"
-description = "The unit's crit chance is 10% higher for the whole battle."
+description = "Adds {1.crit_chance}% to the unit's critical hit chance for the whole battle."
 allowed_weapons = 1
 metadata/_custom_type_script = "uid://dmu845bi3fbg4"

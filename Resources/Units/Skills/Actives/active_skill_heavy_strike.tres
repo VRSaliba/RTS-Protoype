@@ -20,6 +20,6 @@ mana_cost = 30.0
 visual = ExtResource("9_visual")
 effects = Array[ExtResource("1_entry")]([SubResource("Resource_entry1")])
 name = "Heavy Strike"
-description = "Choose an enemy up close and hit it hard: 1.8 times the unit's melee attack in physical damage."
+description = "Choose an enemy within {cast_range} m and hit it hard: {1.attack_multiplier} times the unit's melee attack in physical damage{1.result}."
 allowed_weapons = 1
 metadata/_custom_type_script = "uid://c36qxocnjc4dj"

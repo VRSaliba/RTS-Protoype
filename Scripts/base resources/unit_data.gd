@@ -40,9 +40,30 @@ extends Resource
 ## Who each of the other weapons attacks, by slot. Slots that are not listed use Closest.
 @export var weapon_targeting: Dictionary[ItemData.Slot, ActiveSkillData.AutoTargetOrder] = {}
 
+## The level and experience of a loadout (see Squad). They are not part of the unit's file: units
+## placed in a level have their own Level instead.
+var level: int = 1
+## Towards the next level: it starts again from 0 at each one.
+var experience: int = 0
+
+## Which of these requirements of an item or skill the unit does not meet yet, for the player to
+## read ("level 5, 120 melee attack"). Empty when it meets them all. Only its own stats count, so
+## an item can never unlock another one.
+func get_missing_requirements(required_level: int, required_stats: Dictionary[StatEffect.Stat, float]) -> String:
+	var missing: PackedStringArray = []
+	if level < required_level:
+		missing.append("level %d" % required_level)
+	var stats := base_stats.at_level(level)
+	for stat in required_stats:
+		if stats.get(StatEffect.Stat.find_key(stat).to_lower()) < required_stats[stat]:
+			var needed := String.num(StatEffect.get_shown_value(stat, required_stats[stat]), 2).trim_suffix(".0")
+			missing.append("%s%s %s" % [needed, "%" if StatEffect.is_percentage(stat) else "", StatEffect.get_stat_label(stat)])
+	return ", ".join(missing)
+
 ## Whether the player can equip `skill` on this unit: the skill must allow its role, its
 ## movement and one of the weapons `loadout` carries. An exclusive skill only allows its own
-## unit instead. Ask the unit's own file and pass its loadout: the loadout is a copy, so it
+## unit instead. The skill's level and stats are checked apart (get_missing_requirements()).
+## Ask the unit's own file and pass its loadout: the loadout is a copy, so it
 ## has no file to compare.
 func can_equip_skill(skill: SkillData, loadout: UnitData) -> bool:
 	if skill.exclusive:

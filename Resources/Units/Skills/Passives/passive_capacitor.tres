@@ -15,5 +15,6 @@ script = ExtResource("0_skill")
 effects = Array[ExtResource("1_entry")]([SubResource("Resource_entry1")])
 name = "Capacitor"
 icon = ExtResource("8_icon")
-description = "Built around its skill: +20 skill power, +5 mana per second and a 10% shorter skill cooldown for the whole battle, but 10% less melee, gun and artillery attack."
+description = "Built around its skill: +{1.skill_power} skill power, +{1.mana_regen} mana per second and {1.skill_cooldown_reduction%} skill cooldown reduction for the whole battle, but {1.melee_attack}% less melee, gun and artillery attack."
+allowed_roles = 24
 metadata/_custom_type_script = "uid://dmu845bi3fbg4"
