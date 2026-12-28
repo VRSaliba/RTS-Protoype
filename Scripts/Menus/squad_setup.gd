@@ -14,7 +14,7 @@ signal back_pressed
 signal reset_confirmed
 
 # The stats shown, in order: the name shown, the variable in UnitBaseStats, and the
-# StatEffect stat an item can change it with (-1 when items cannot change it).
+# StatEffect stat an item or passive can change it with (-1 when they cannot change it).
 const STAT_ROWS: Array = [
 	["Health", "max_health_points", StatEffect.Stat.MAX_HEALTH_POINTS],
 	["Mana", "max_mana_points", -1],
@@ -30,6 +30,7 @@ const STAT_ROWS: Array = [
 	["Skill power", "skill_power", StatEffect.Stat.SKILL_POWER],
 	["Skill cooldown reduction %", "skill_cooldown_reduction", StatEffect.Stat.SKILL_COOLDOWN_REDUCTION],
 	["Movement speed", "movement_speed", StatEffect.Stat.MOVEMENT_SPEED],
+	["Turn speed", "turn_speed", StatEffect.Stat.TURN_SPEED],
 ]
 # Who a weapon that is not the main one attacks, for the player to read.
 const TARGETING_NAMES: Dictionary[ActiveSkillData.AutoTargetOrder, String] = {
@@ -39,7 +40,7 @@ const TARGETING_NAMES: Dictionary[ActiveSkillData.AutoTargetOrder, String] = {
 	ActiveSkillData.AutoTargetOrder.HIGHEST_HEALTH: "Highest health",
 	ActiveSkillData.AutoTargetOrder.LOWEST_HEALTH: "Lowest health",
 }
-## Colors of a stat an item raises or lowers.
+## Colors of a stat that an item or passive raises or lowers.
 const RAISED_COLOR: Color = Color(0.45, 0.9, 0.45)
 const LOWERED_COLOR: Color = Color(1.0, 0.45, 0.4)
 ## How long the Save button says whether it worked, in seconds.
@@ -209,7 +210,7 @@ func _update_details() -> void:
 	_fill_options(active_skill_option, _catalog.active_skills.filter(can_equip), loadout.active_skill, false)
 	_fill_options(passive_skill_option, passives.filter(func(skill: PassiveSkillData) -> bool:
 		return not item_passives.has(skill)), loadout.passive_skill, false)
-	var stats := _get_stats_with_items(loadout)
+	var stats := _get_full_stats(loadout)
 	active_skill_description.text = loadout.active_skill.get_full_description(stats) if loadout.active_skill else ""
 	passive_skill_description.text = loadout.passive_skill.get_description(stats) if loadout.passive_skill else ""
 	_update_main_weapon()
@@ -337,7 +338,7 @@ func _describe_item(item: ItemData, loadout: UnitData) -> String:
 		lines.append("Enhancer: holds one more passive skill.")
 	else:
 		lines.append("Enhancer: gives the passive %s. %s" % [item.passive.name,
-				item.passive.get_description(_get_stats_with_items(loadout))])
+				item.passive.get_description(_get_full_stats(loadout))])
 	for effect in item.stat_effects:
 		if effect == null:
 			continue
@@ -350,10 +351,10 @@ func _describe_item(item: ItemData, loadout: UnitData) -> String:
 
 
 # How many hits one attack lands and the damage of each, before the target's defense, with the attack
-# the unit has with its items. Then the multiplier and the stat it comes from.
+# the unit has with its items and passives. Then the multiplier and the stat it comes from.
 # Side guns fire separately, so theirs is for each one.
 func _describe_damage(item: ItemData, loadout: UnitData) -> String:
-	var attack := _get_stats_with_items(loadout).get_attack(UnitWeapon.ATTACK_STATS[item.slot])
+	var attack := _get_full_stats(loadout).get_attack(UnitWeapon.ATTACK_STATS[item.slot])
 	var is_side_gun := loadout.get_weapon_sides(item.slot).size() > 1
 	var hit_damage := item.get_hit_damage(attack, is_side_gun)
 	var text := "Damage: %s in 1 hit" % _format(hit_damage)
@@ -370,31 +371,31 @@ func _describe_damage(item: ItemData, loadout: UnitData) -> String:
 	return text + "\nEach hit: " + item.describe_hit_formula(is_side_gun)
 
 
-# How often the weapon attacks, with the attack speed the unit has with its items. Side guns fire
-# separately, so theirs is for each one.
+# How often the weapon attacks, with the attack speed the unit has with its items and passives. Side
+# guns fire separately, so theirs is for each one.
 func _describe_attack_rate(item: ItemData, loadout: UnitData) -> String:
-	var stats := _get_stats_with_items(loadout)
+	var stats := _get_full_stats(loadout)
 	var windup := preview.get_windup(item.slot, item.slot == loadout.get_main_weapon_slot(), stats)
 	var text := "Attacks per second: %.2f" % item.get_attacks_per_second(_get_attack_speed(item, loadout), windup)
 	return text + (" from each side" if loadout.get_weapon_sides(item.slot).size() > 1 else "")
 
 
 # The time from the start of an attack to the start of the next, with the attack speed the unit has with
-# its items. The weapon's own cooldown is next to it when they are not the same.
+# its items and passives. The weapon's own cooldown is next to it when they are not the same.
 func _describe_cooldown(item: ItemData, loadout: UnitData) -> String:
 	var base := _format(item.cooldown)
 	var real := _format(item.cooldown / _get_attack_speed(item, loadout))
 	return "Cooldown: %s s" % real + ("" if real == base else " (base %s s)" % base)
 
 
-# What the speed of the weapon's attacks is multiplied by, with the unit's items.
+# What the speed of the weapon's attacks is multiplied by, with the unit's items and passives.
 func _get_attack_speed(item: ItemData, loadout: UnitData) -> float:
-	return item.get_attack_speed_factor(_get_stats_with_items(loadout).get_attack_speed_factor(),
-			StatusComponent.get_slow_factor(_get_item_effects(loadout)))
+	return item.get_attack_speed_factor(_get_full_stats(loadout).get_attack_speed_factor(),
+			StatusComponent.get_slow_factor(_get_permanent_effects(loadout)))
 
 
-# The unit's stats at its level, with everything its items change about them.
-func _get_stats_with_items(loadout: UnitData) -> UnitBaseStats:
+# The unit's stats at its level, with everything its items and passives change about them for the whole battle.
+func _get_full_stats(loadout: UnitData) -> UnitBaseStats:
 	var stats := loadout.base_stats.at_level(loadout.level)
 	for row: Array in STAT_ROWS:
 		if row[2] != -1:
@@ -404,22 +405,30 @@ func _get_stats_with_items(loadout: UnitData) -> UnitBaseStats:
 	return stats
 
 
-# A stat whose normal value is `normal`, with what the unit's items change about it.
+# A stat whose normal value is `normal`, with what the unit's items and passives change about it.
 func _get_changed_stat(loadout: UnitData, stat: StatEffect.Stat, normal: float) -> float:
-	return StatusComponent.changed_value(stat, normal, _get_item_effects(loadout))
+	return StatusComponent.changed_value(stat, normal, _get_permanent_effects(loadout))
 
 
-# The stat changes of everything the unit carries.
-func _get_item_effects(loadout: UnitData) -> Array[StatEffect]:
-	var effects: Array[StatEffect] = []
+# The stat changes the unit has for the whole battle, from its items and passives. Like in battle, the same
+# effect twice only counts again if it stacks.
+func _get_permanent_effects(loadout: UnitData) -> Array[StatEffect]:
+	var found: Array[StatEffect] = []
 	for item in loadout.get_items():
-		for effect in item.stat_effects:
-			if effect != null:
-				effects.append(effect)
+		found.append_array(item.stat_effects)
+	var passives := loadout.get_item_passives()
+	if loadout.passive_skill:
+		passives.append(loadout.passive_skill)
+	for passive in passives:
+		found.append_array(passive.get_permanent_stat_effects())
+	var effects: Array[StatEffect] = []
+	for effect in found:
+		if effect != null and effects.count(effect) < effect.max_stacks:
+			effects.append(effect)
 	return effects
 
 
-# Each stat with what the unit's items change about it.
+# Each stat with what the unit's items and passives change about it.
 func _update_stats() -> void:
 	for child in stats_grid.get_children():
 		stats_grid.remove_child(child)

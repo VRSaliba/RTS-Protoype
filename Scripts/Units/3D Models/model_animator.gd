@@ -64,6 +64,7 @@ func _ready() -> void:
 
 
 ## Returns true if the state exists on this model.
+## With `restart`, the animation starts again from the beginning if it is already playing.
 func play(state: StringName, speed: float = 1.0, restart: bool = false) -> bool:
 	if animation_player == null:
 		return false
@@ -76,6 +77,9 @@ func play(state: StringName, speed: float = 1.0, restart: bool = false) -> bool:
 		return false
 	if state == current_state and animation_player.is_playing() and not restart:
 		return true
+	# Godot does not rewind an animation that is still playing: it would only go on to its end.
+	if restart and animation_player.current_animation == anim_name:
+		animation_player.seek(0.0)
 	current_state = state
 	animation_player.play(anim_name, blend_time, speed)
 	return true

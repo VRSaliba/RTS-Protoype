@@ -10,6 +10,5 @@ affects_caster = true
 affects_allies = true
 has_duration = true
 duration = 5.0
-tick_interval = 0.5
 status_name = "Regeneration"
 metadata/_custom_type_script = "uid://cclr0phpfnkrg"

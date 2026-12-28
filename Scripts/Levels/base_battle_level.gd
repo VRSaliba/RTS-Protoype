@@ -108,7 +108,7 @@ var battle_ui: Node
 var _objectives: BattleObjectives
 # Commands the units in levels about holding a zone. Null in the others.
 var _zone_tactics: ZoneTactics
-# Gives the units their jobs in battles about a unit. Null in the others.
+# Gives the units their jobs. Null in battles about holding a zone, unless they are also about a unit.
 var _objective_tactics: ObjectiveTactics
 # True once the battle is won or lost, also before the end screen shows.
 var _battle_over: bool = false
@@ -116,6 +116,8 @@ var _battle_over: bool = false
 var starting_health: Dictionary[Teams.Id, float] = {}
 ## The last unit each team lost, dead or escaped. It is freed some time after that.
 var last_lost: Dictionary[Teams.Id, BaseUnit] = {}
+# How many units each team lost, dead or escaped.
+var _units_lost: Dictionary[Teams.Id, int] = {}
 
 var total_time_spent: float = 0
 
@@ -171,10 +173,10 @@ func _ready() -> void:
 			_zone_tactics = ZoneTactics.new()
 			add_child(_zone_tactics)
 			_zone_tactics.start(self, _objectives.get_conditions())
-		if ObjectiveTactics.is_needed(self):
+		if _zone_tactics == null or ObjectiveTactics.has_objective_unit(self):
 			_objective_tactics = ObjectiveTactics.new()
 			add_child(_objective_tactics)
-			_objective_tactics.start(self)
+			_objective_tactics.start(self, _zone_tactics == null)
 	for team: Teams.Id in Teams.Id.values():
 		starting_health[team] = get_team_health(team)
 	get_tree().call_group(Reinforcements.GROUP, "start", self)
@@ -264,6 +266,10 @@ func get_team_health(team: Teams.Id) -> float:
 	for unit: BaseUnit in get_tree().get_nodes_in_group(Teams.group_name(team)):
 		health += unit.base_stats.current_health_points
 	return health
+
+## How many units `team` has lost in this battle, dead or escaped.
+func get_units_lost(team: Teams.Id) -> int:
+	return _units_lost.get(team, 0)
 
 ## Whether more units of `team` are certain to join the battle.
 func are_reinforcements_coming(team: Teams.Id) -> bool:
@@ -650,6 +656,7 @@ func on_unit_died(dead_unit: BaseUnit) -> void:
 ## Takes a unit that died or escaped out of the unit lists and the selection.
 func _forget_unit(unit: BaseUnit) -> void:
 	last_lost[unit.team] = unit
+	_units_lost[unit.team] = get_units_lost(unit.team) + 1
 	if unit.team == Teams.Id.PLAYER:
 		update_player_units_array()
 		if unit == selected_unit:

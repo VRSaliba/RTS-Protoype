@@ -66,12 +66,19 @@ func _physics_process(delta: float) -> void:
 			if status.tick_left <= TICK_TOLERANCE:
 				status.tick_left += tick_interval
 				# The amount is per second, so a tick only applies its own share of it.
+				unit.number_source = status.effect
 				status.effect.tick(unit, status.amount * status.stacks * tick_interval)
+				unit.number_source = null
 				if unit.current_state == BaseUnit.UnitState.DEAD:
 					return
 		if status.time_left <= 0.0:
 			statuses.erase(status)
 			_update_stats_of(status.effect)
+
+## Whether adding `effect` again would only restart its time, because it cannot stack further.
+func is_full(effect: SkillEffect) -> bool:
+	return statuses.any(func(status: Status) -> bool:
+		return status.effect == effect and status.stacks >= effect.max_stacks)
 
 ## Whether an effect of this kind is on the unit (for example StunEffect).
 func has_kind(kind: Script) -> bool:

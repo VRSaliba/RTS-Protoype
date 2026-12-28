@@ -10,7 +10,6 @@ attack_stat = 1
 affects_allies = true
 has_duration = true
 duration = 5.0
-tick_interval = 0.5
 status_name = "Pollen"
 status_icon = ExtResource("2_icon")
 glow_color = null

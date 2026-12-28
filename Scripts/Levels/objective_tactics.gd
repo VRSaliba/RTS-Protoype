@@ -1,14 +1,26 @@
 class_name ObjectiveTactics
 extends Node
-## Gives the units of the Player and Enemy teams a job (BaseUnit.Job) in battles where a victory
-## condition is about a unit: the target to destroy, or the squad's leader. Some units of the other
-## side hunt it, some of its own side guard it, and the rest fight. The level creates it.
+## Gives the units of the Player and Enemy teams a job (BaseUnit.Job). The level creates it.
 ##
-## It works the jobs out when the battle starts, and again only when a unit dies, escapes or joins.
+## When a victory condition is about a unit (the target to destroy, or the squad's leader), some units of
+## the other side hunt it and some of its own side guard it. The units left over, which are all of them in
+## the other battles, do what their role does by default, unless the battle is about holding a zone:
+## - Tanks guard the teammate in danger that needs it most, and fight while nobody is in danger.
+##   This is checked all the time (see Choosing Who To Guard in TargetingRules).
+## - Assassins go for vulnerable enemies.
+## - Disrupters fight like fighters, but use the skills that hinder enemies on those who threaten their
+##   teammates most (see SkillAutoCast).
+## - Supports stay close to the others, walk to hurt teammates to heal them and step away from enemies
+##   that reach them (see SupportWalk).
+## - Fighters fight, and prefer enemies that their teammates attack, like disrupters and supports.
+## The victory conditions can change how the player's units do that (see BattleStyle).
+##
+## It works out who hunts and guards the objective units when the battle starts, and again only when a
+## unit dies, escapes or joins.
 ## The player's units always have one too, but only act on it while Auto is on. What each job changes
 ## is in BaseUnit and in the files Resources/targeting_rules_<job>.tres.
 ##
-## The best units for a job get it first. They are compared by role, then by how many of their skills
+## The best units for those jobs get them first. They are compared by role, then by how many of their skills
 ## suit the job, then by their stats at the start of the battle. When the hunted unit is on its way to a
 ## zone, the units fast enough to catch it go before all the others. Between equals, a unit keeps the
 ## job it has, and then the one closest to the objective unit gets it.
@@ -20,6 +32,9 @@ const ROLES: Dictionary[BaseUnit.Job, Array] = {
 	BaseUnit.Job.GUARD: [UnitTypes.Role.TANK, UnitTypes.Role.SUPPORT],
 	BaseUnit.Job.HUNTER: [UnitTypes.Role.ASSASSIN, UnitTypes.Role.FIGHTER],
 }
+
+# How often tanks check who to guard, in seconds.
+const GUARD_INTERVAL: float = 0.5
 
 # How good a unit is at a job, apart from where it stands.
 class Rating:
@@ -34,18 +49,33 @@ var _level: BaseBattleLevel
 # that only last a moment do not move the jobs around.
 var _ratings: Dictionary[int, Dictionary] = {}
 var _is_update_waiting: bool = false
+# Whether units without a job about an objective unit do what their role does by default.
+var _uses_roles: bool = false
+# The tanks that do that, of both teams.
+var _tanks: Array[BaseUnit] = []
+var _guard_timer: float = 0.0
 
 ## Whether some unit of the battle is the objective of a victory condition.
-static func is_needed(level: BaseBattleLevel) -> bool:
+static func has_objective_unit(level: BaseBattleLevel) -> bool:
 	return level.get_tree().get_nodes_in_group("all_units").any(
 			func(unit: BaseUnit) -> bool: return unit.is_objective)
 
-## Call after adding the node, when the level's units and conditions are ready.
-func start(level: BaseBattleLevel) -> void:
+## Call after adding the node, when the level's units and conditions are ready. With `uses_roles` off,
+## only the jobs about objective units are given.
+func start(level: BaseBattleLevel, uses_roles: bool) -> void:
 	_level = level
+	_uses_roles = uses_roles
 	GlobalSignals.unit_died.connect(_on_unit_lost)
 	GlobalSignals.unit_escaped.connect(_on_unit_lost)
 	_assign_jobs()
+
+func _physics_process(delta: float) -> void:
+	if _level.game_paused:
+		return
+	_guard_timer -= delta
+	if _guard_timer <= 0.0:
+		_guard_timer = GUARD_INTERVAL
+		_update_tanks()
 
 func _on_unit_lost(unit: BaseUnit) -> void:
 	_ratings.erase(unit.get_instance_id())
@@ -59,8 +89,10 @@ func update_jobs() -> void:
 
 func _assign_jobs() -> void:
 	_is_update_waiting = false
+	_tanks.clear()
 	for team: Teams.Id in [Teams.Id.PLAYER, Teams.Id.ENEMY]:
 		_assign_team(team)
+	_update_tanks()
 
 func _assign_team(team: Teams.Id) -> void:
 	var units: Array[BaseUnit] = []
@@ -78,13 +110,79 @@ func _assign_team(team: Teams.Id) -> void:
 	var others: Array[BaseUnit] = units.filter(func(unit: BaseUnit) -> bool: return not hunters.has(unit))
 	var guards := _pick(others, BaseUnit.Job.GUARD, needed - hunters_needed if guarded else 0, guarded)
 	for unit in units:
+		unit.battle_styles.clear()
 		if hunters.has(unit):
 			unit.job = BaseUnit.Job.HUNTER
 		elif guards.has(unit):
 			unit.job = BaseUnit.Job.GUARD
+		elif _uses_roles:
+			_assign_role(unit)
+			continue
 		else:
 			unit.job = BaseUnit.Job.FIGHTER if hunted or guarded else BaseUnit.Job.NONE
 		unit.guarded_unit = guarded if unit.job == BaseUnit.Job.GUARD else null
+
+# The job each role has by default. Tanks are left out: _update_tanks() decides theirs.
+const ROLE_JOBS: Dictionary[UnitTypes.Role, BaseUnit.Job] = {
+	UnitTypes.Role.FIGHTER: BaseUnit.Job.FIGHTER,
+	UnitTypes.Role.ASSASSIN: BaseUnit.Job.ASSASSIN,
+	UnitTypes.Role.DISRUPTER: BaseUnit.Job.DISRUPTER,
+	UnitTypes.Role.SUPPORT: BaseUnit.Job.SUPPORT,
+}
+
+# What a unit does when no objective unit needs it.
+func _assign_role(unit: BaseUnit) -> void:
+	if unit.team == Teams.Id.PLAYER:
+		for condition in _level.get_conditions():
+			var style := condition.get_player_style()
+			if style:
+				unit.battle_styles.append(style)
+	if unit.unit_data.role == UnitTypes.Role.TANK:
+		_tanks.append(unit)
+		return
+	unit.guarded_unit = null
+	unit.job = ROLE_JOBS[unit.unit_data.role]
+
+# Every tank guards the teammate that needs it most, or fights while nobody is in danger.
+func _update_tanks() -> void:
+	for tank in _tanks:
+		if BaseUnit.is_alive(tank):
+			tank.guarded_unit = _find_ward(tank)
+			tank.job = BaseUnit.Job.GUARD if tank.guarded_unit else BaseUnit.Job.FIGHTER
+
+func _find_ward(tank: BaseUnit) -> BaseUnit:
+	var rules := BaseUnit.TARGETING_RULES[BaseUnit.Job.GUARD]
+	var team := tank.get_living_units(tank.team)
+	var best: BaseUnit = null
+	var best_score := INF
+	for unit in team:
+		if unit == tank:
+			continue
+		var attackers := _count_attackers(unit)
+		if attackers == 0 and not _is_enemy_close(tank, unit):
+			continue
+		var score := tank.edge_distance_to(unit) - rules.ward_vulnerable_bonus * unit.get_vulnerability(team) \
+				- rules.ward_attacker_bonus * attackers
+		if unit == tank.guarded_unit:
+			score -= rules.ward_change_margin
+		if _tanks.any(func(other: BaseUnit) -> bool:
+				return other != tank and BaseUnit.is_alive(other) and other.guarded_unit == unit):
+			score += rules.ward_change_margin
+		if score < best_score:
+			best_score = score
+			best = unit
+	return best
+
+func _count_attackers(unit: BaseUnit) -> int:
+	return get_tree().get_nodes_in_group("all_units").filter(
+			func(other: BaseUnit) -> bool: return other.is_attacking(unit)).size()
+
+# Whether an enemy is so close to `unit` that `tank` guards it before it is attacked. Only some victory
+# conditions ask for that.
+func _is_enemy_close(tank: BaseUnit, unit: BaseUnit) -> bool:
+	return tank.battle_styles.any(func(style: BattleStyle) -> bool:
+		return style.early_guard_range > 0.0 and unit.get_hostile_units().any(
+				func(enemy: BaseUnit) -> bool: return unit.edge_distance_to(enemy) <= style.early_guard_range))
 
 func _get_objective(team: Teams.Id) -> BaseUnit:
 	for unit: BaseUnit in get_tree().get_nodes_in_group(Teams.group_name(team)):
@@ -142,9 +240,7 @@ func _rate(unit: BaseUnit, job: BaseUnit.Job) -> Rating:
 	var stats := unit.base_stats
 	rating.speed = stats.movement_speed
 	if job == BaseUnit.Job.GUARD:
-		# How much damage it takes to destroy it, half of it physical and half magic.
-		var damage := stats.reduce_damage(1.0, 0.5)
-		rating.stats = [stats.max_health_points / (damage.x + damage.y)]
+		rating.stats = [stats.get_effective_health(stats.max_health_points)]
 	else:
 		rating.stats = [unit.main_weapon.get_damage_per_second() if unit.main_weapon else 0.0,
 				rating.speed]

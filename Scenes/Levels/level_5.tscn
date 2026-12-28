@@ -11,7 +11,7 @@
 [ext_resource type="Script" uid="uid://ua6b30uhdqnw" path="res://Scripts/base resources/unit_data.gd" id="9_unit_script"]
 [ext_resource type="Script" uid="uid://d2jhigecaxld7" path="res://Scripts/Levels/Conditions/destroy_all_enemies_condition.gd" id="10_all"]
 [ext_resource type="Script" path="res://Scripts/Levels/Conditions/protect_leader_condition.gd" id="11_leader"]
-[ext_resource type="Script" path="res://Scripts/Levels/Conditions/no_losses_objective.gd" id="30_optional"]
+[ext_resource type="Script" path="res://Scripts/Levels/Conditions/limit_losses_objective.gd" id="30_optional"]
 
 [sub_resource type="Resource" id="Resource_optional"]
 script = ExtResource("30_optional")

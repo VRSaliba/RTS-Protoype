@@ -13,6 +13,7 @@ metadata/_custom_type_script = "uid://cr78jjmfm21m1"
 [resource]
 script = ExtResource("0_skill")
 trigger = 3
+interval = 0.2
 effects = Array[ExtResource("1_entry")]([SubResource("Resource_entry1")])
 name = "Self-Repair"
 icon = ExtResource("8_icon")

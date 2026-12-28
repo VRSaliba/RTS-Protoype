@@ -58,7 +58,8 @@ $p.WaitForExit(90000); Get-Content "$env:TEMP\gd_out.txt","$env:TEMP\gd_err.txt"
 - **Damage and healing:** use `hit_unit()` and `heal()`. `hit_unit()` also rolls critical
   hits, applies physical or magic defense, reports aggression to `Diplomacy` and triggers
   passives. Damage over time uses `take_damage()` directly, so it never crits. Both pop up a
-  `CombatNumber` above the health bar, so never change health directly.
+  `CombatNumber` above the health bar, so never change health directly. Ticks, repeating
+  passives and weapons with several hits set `number_source`, which adds them up in one running total per source.
 - **Pause:** it is custom, not `get_tree().paused`. The level calls `pause()` and
   `resume()` on units. Anything that counts time must stop while `paused` is true.
 - **Skills:** a skill is a `.tres` made in the inspector (`ActiveSkillData` or
@@ -120,12 +121,18 @@ $p.WaitForExit(90000); Get-Content "$env:TEMP\gd_out.txt","$env:TEMP\gd_err.txt"
   (lowest wins): the walk to it less the bonuses in `Resources/targeting_rules.tres` (`TargetingRules`).
   `find_best_target()` skips who the unit cannot get to, and units check again during fights (`_update_fight()`).
   `ZoneTactics` adds its zone rules on top. To change who units prefer, add a bonus there, not another rule.
-- **Jobs:** in battles about a unit, `ObjectiveTactics` (made by the level) gives the units of both sides a `job`:
-  HUNTER (goes for the other side's objective unit), GUARD (protects its own, `guarded_unit`) or FIGHTER. It works them
-  out at the start and when a unit dies, escapes or joins, never because of Auto: units have a job without Auto, but only
-  act on it while `_acts_by_itself()`. Each job has its own `Resources/targeting_rules_<job>.tres`, and only guards move
-  differently (`BaseUnit._update_guard()`). `objective_job_share` of the level says how many hunt or guard.
+- **Jobs:** `ObjectiveTactics` (made by the level) gives the units of both sides a `job`. In battles about a unit, some are
+  HUNTER (goes for the other side's objective unit) or GUARD (protects its own, `guarded_unit`). The rest, which is everybody in
+  other battles, do what their role does by default: tanks GUARD the teammate in danger that needs it most (checked all the
+  time, `_find_ward()`), assassins are ASSASSIN (go for vulnerable enemies), disrupters DISRUPTER (`SkillAutoCast` hinders who threatens their
+  teammates first), supports SUPPORT (`SupportWalk` decides when they walk to heal, step away or follow) and the others FIGHTER. Battles about holding a
+  zone have no default jobs. It works hunters and guards of objective units out at the start and when a unit dies, escapes or joins, never because of Auto: units have a job without Auto, but only
+  act on it while `_acts_by_itself()`. Each job has its own `Resources/targeting_rules_<job>.tres`, and only guards (`BaseUnit._update_guard()`)
+  and supports move differently. `objective_job_share` of the level says how many hunt or guard.
   When the hunted unit is heading for its `goal_zone`, units faster than it hunt first.
+- **Battle styles:** a condition changes how the player's units with a default job fight on Auto by returning a `BattleStyle`
+  (`Resources/battle_style_<condition>.tres`) in `get_player_style()`. The styles of all conditions add up in
+  `get_target_score()`. Optional objectives have none on purpose: Auto ignores them.
 - **Taunts and marks:** `BaseUnit._update_forced_target()` is the only place that decides whether a `TauntEffect` (attack
   the caster) or a `MarkEffect` (the caster's side attacks the marked unit) picks the target. They go before the
   objective unit, zone tactics and the normal scan, and are skipped while the unit cannot get to that target. Ask

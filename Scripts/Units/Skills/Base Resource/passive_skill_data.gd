@@ -22,7 +22,7 @@ enum Trigger { BATTLE_START, DAMAGE_DEALT, DAMAGE_TAKEN, INTERVAL }
 		trigger = value
 		notify_property_list_changed()
 ## INTERVAL only: seconds of battle time between one time and the next.
-## The unit's skill_cooldown_reduction stat makes it shorter.
+## It is not a cooldown, so the unit's skill_cooldown_reduction stat does not change it.
 @export_range(0.1, 60.0, 0.1, "or_greater", "suffix:s") var interval: float = 1.0
 ## DAMAGE_DEALT and DAMAGE_TAKEN only: seconds of battle time before the passive can happen
 ## again. Hits during that time do nothing. 0 = every hit counts.
@@ -42,6 +42,18 @@ func apply_effects(unit: BaseUnit, target: BaseUnit = null, event_damage: float 
 	if BaseUnit.is_alive(target):
 		targets.append(target)
 	SkillEffectEntry.apply_all(effects, unit, targets, event_damage, true)
+
+## The stat changes the unit has from the start of the battle to its end because of this passive.
+## The ones that need a hit, end or can fail are left out.
+func get_permanent_stat_effects() -> Array[StatEffect]:
+	var result: Array[StatEffect] = []
+	if trigger != Trigger.BATTLE_START:
+		return result
+	for entry in effects:
+		if entry != null and entry.effect is StatEffect and entry.effect.affects_caster \
+				and not entry.effect.has_duration and entry.chance >= 100.0:
+			result.append(entry.effect)
+	return result
 
 func _validate_property(property: Dictionary) -> void:
 	super(property)

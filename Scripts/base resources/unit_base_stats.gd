@@ -46,7 +46,7 @@ const MAX_ATTACK_SPEED: float = 150.0
 @export_range(0.0, 100.0, 0.1, "suffix:%") var crit_chance: float = 0.0
 ## Extra damage of a critical hit, in percent (50 = one and a half times the damage).
 @export_range(0.0, 500.0, 1.0, "or_greater", "suffix:%") var crit_damage: float = 50.0
-## Fraction taken off the cooldown of the active skill and the timers of passives (0.2 = 20% shorter,
+## Fraction taken off the cooldowns of the active skill and of passives (0.2 = 20% shorter,
 ## capped at 0.9). Below 0 they get longer.
 @export var skill_cooldown_reduction: float
 
@@ -119,6 +119,12 @@ func get_attack(stat: AttackStat) -> int:
 func reduce_damage(amount: float, physical_part: float) -> Vector2:
 	var physical := amount * physical_part
 	return Vector2(_after_defense(physical, physical_defense), _after_defense(amount - physical, magic_defense))
+
+## How much damage it takes to remove `health`, half of it physical and half magic. The lower, the
+## more vulnerable.
+func get_effective_health(health: float) -> float:
+	var damage := reduce_damage(1.0, 0.5)
+	return health / (damage.x + damage.y)
 
 # Every point of defense counts for less than the one before: 0 takes full damage, 100 takes
 # half, 300 a quarter. Damage is never negative.

@@ -35,6 +35,9 @@ var item: ItemData
 ## Which of the guns on the unit's sides this is.
 var side: ItemData.MountSide
 var cooldown_left: float = 0.0
+## How many attacks have landed. The damage number of a weapon with several
+## hits starts again when it changes.
+var attack_count: int = 0
 
 var _unit: BaseUnit
 # Who the weapon attacks when it picks its own target.
@@ -146,6 +149,7 @@ func reset_cooldown() -> void:
 ## The moment an attack lands: deals the first hit. The others follow by themselves.
 func land_attack(target: BaseUnit) -> void:
 	_target = target
+	attack_count += 1
 	_hits_left = item.hits
 	_hit_timer = 0.0
 	_land_hit()
@@ -301,4 +305,5 @@ static func _is_standing_on(unit: BaseUnit, point: Vector3) -> bool:
 	return Vector2(offset.x, offset.z).length() <= unit.get_body_radius()
 
 func _hit(victim: BaseUnit, amount: float) -> void:
-	_unit.hit_unit(victim, amount, item.physical_percent / 100.0)
+	# The hits of one attack add up in one number.
+	_unit.hit_unit(victim, amount, item.physical_percent / 100.0, true, self if item.hits > 1 else null)

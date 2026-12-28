@@ -50,7 +50,7 @@ func setup(owner_unit: BaseUnit) -> void:
 func _add_passive(passive: PassiveSkillData) -> PassiveSkillData:
 	var copy := passive.duplicate() as PassiveSkillData
 	_warn_about_effects(copy, copy.effects)
-	_passives[copy] = unit.base_stats.get_skill_cooldown(copy.interval) if copy.trigger == PassiveSkillData.Trigger.INTERVAL else 0.0
+	_passives[copy] = copy.interval if copy.trigger == PassiveSkillData.Trigger.INTERVAL else 0.0
 	return copy
 
 # An effect for nobody, or an empty place in the list, is easy to miss in the inspector.
@@ -91,8 +91,10 @@ func _physics_process(delta: float) -> void:
 			continue
 		_passives[passive] -= delta
 		if _passives[passive] <= 0.0:
-			_passives[passive] += unit.base_stats.get_skill_cooldown(passive.interval)
+			_passives[passive] += passive.interval
+			unit.number_source = passive
 			passive.apply_effects(unit)
+			unit.number_source = null
 
 # --- Active skill ------------------------------------------------------------
 

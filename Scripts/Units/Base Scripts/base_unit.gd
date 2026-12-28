@@ -8,6 +8,9 @@ const TARGETING_RULES: Dictionary[Job, TargetingRules] = {
 	Job.FIGHTER: preload("res://Resources/targeting_rules_fighter.tres"),
 	Job.HUNTER: preload("res://Resources/targeting_rules_hunter.tres"),
 	Job.GUARD: preload("res://Resources/targeting_rules_guard.tres"),
+	Job.ASSASSIN: preload("res://Resources/targeting_rules_assassin.tres"),
+	Job.DISRUPTER: preload("res://Resources/targeting_rules_disrupter.tres"),
+	Job.SUPPORT: preload("res://Resources/targeting_rules_support.tres"),
 }
 
 @onready var nav_agent: NavigationAgent3D = $NavigationAgent3D
@@ -112,6 +115,10 @@ var current_action: StringName = &""
 # towards a flinch: x = when it landed, y = the health it took.
 var _battle_time: float = 0.0
 var _recent_hits: Array[Vector2] = []
+## What the next damage or healing comes from, when its number is a running total: an effect that ticks,
+## a passive that repeats or a weapon with several hits. Null = a number of its own.
+## Set it right before, because take_damage() and heal() clear it.
+var number_source: Object
 # Time spent standing idle, and when the next look-around is due.
 var _idle_time: float = 0.0
 var _next_idle_look: float = 15.0
@@ -190,12 +197,14 @@ var zone_tactics: ZoneTactics
 ## Whether a victory condition is about this unit: the target to destroy, or the squad's leader.
 ## The other side prefers to attack it (see prioritizes()).
 var is_objective: bool = false
-## What the unit does about the objective units of the battle, while it acts by itself. See
-## ObjectiveTactics, which decides it. NONE in battles without one.
-enum Job { NONE, FIGHTER, HUNTER, GUARD }
+## What the unit does in the battle while it acts by itself. See ObjectiveTactics, which decides it.
+## NONE in battles without one.
+enum Job { NONE, FIGHTER, HUNTER, GUARD, ASSASSIN, DISRUPTER, SUPPORT }
 var job: Job = Job.NONE
 ## The unit that a guard protects. It may be dead.
 var guarded_unit: BaseUnit
+## How the victory conditions want the unit to fight while it acts by itself. Set by ObjectiveTactics.
+var battle_styles: Array[BattleStyle] = []
 # Time until a unit that acts by itself looks for a better target during a fight.
 var _fight_timer: float = 0.0
 # Who the unit could not get to, which may have been freed, and until when it does not try again, in
@@ -217,6 +226,8 @@ var swing_serial: int = 0
 var skills: SkillComponent
 # Walks around an enemy to push it the right way with a skill.
 var push_walk := PushWalk.new(self)
+## Where the unit walks to by itself as a support.
+var support_walk := SupportWalk.new(self)
 # A push has to send an enemy at least this much further from its zone, in meters, to walk around it.
 const GOOD_PUSH_DISTANCE: float = 0.5
 # The effects that are on this unit right now (made in _ready()).
@@ -558,14 +569,14 @@ func _walk_away_from(target: BaseUnit, distance: float) -> bool:
 	_back_away_timer -= get_physics_process_delta_time()
 	if _back_away_timer <= 0.0:
 		_back_away_timer = BACK_AWAY_INTERVAL
-		_back_away_point = _find_point_away_from(target, distance)
+		_back_away_point = find_point_away_from(target, distance)
 	if _back_away_point == Vector3.INF:
 		return false
 	_steer_to(_back_away_point, null, 0.0, move_stop_distance)
 	return true
 
-# The first place away from `target` the unit can walk straight to, or Vector3.INF.
-func _find_point_away_from(target: BaseUnit, distance: float) -> Vector3:
+## The first place away from `target` the unit can walk straight to, or Vector3.INF.
+func find_point_away_from(target: BaseUnit, distance: float) -> Vector3:
 	var away := global_position - target.global_position
 	away.y = 0.0
 	if away.length() < 0.01:
@@ -704,7 +715,9 @@ func _update_target_scan(delta: float) -> void:
 	if push_walk.is_active():
 		push_walk.update()
 		return
-	if _is_guarding():
+	if job == Job.SUPPORT and support_walk.update():
+		return
+	if is_guarding():
 		_update_guard(delta)
 		return
 	if current_state == UnitState.ATTACKING:
@@ -716,6 +729,8 @@ func _update_target_scan(delta: float) -> void:
 	if _scan_timer <= 0.0:
 		_scan_timer = scan_interval
 		attack_best_target()
+		if job == Job.SUPPORT and current_state == UnitState.IDLE:
+			support_walk.follow_team()
 
 ## Whether `unit` matters more to this unit than the others: units of the Player and Enemy teams that
 ## act by themselves care about the objective unit of the other side. During a taunt or a mark, only
@@ -731,6 +746,9 @@ func prioritizes(unit: BaseUnit) -> bool:
 func get_target_score(target: BaseUnit) -> float:
 	var rules := TARGETING_RULES[job if _acts_by_itself() else Job.NONE]
 	var score := _get_walk_distance(target)
+	if _acts_by_itself():
+		for style in battle_styles:
+			score *= style.walk_factor
 	if prioritizes(target):
 		score -= rules.objective_bonus
 	else:
@@ -748,12 +766,38 @@ func get_target_score(target: BaseUnit) -> float:
 	score -= rules.low_health_bonus * (1.0 - target.get_health_ratio())
 	if target == attack_target:
 		score -= rules.current_target_bonus
-	if _is_guarding():
+	if is_guarding():
 		if target.is_attacking(guarded_unit):
 			score -= rules.guarded_attacker_bonus
 		score -= rules.near_guarded_bonus * _get_closeness(
 				guarded_unit.edge_distance_to(target), rules.guard_range)
+	if rules.teammate_target_bonus > 0.0 and get_teammates().any(
+			func(unit: BaseUnit) -> bool: return unit.is_attacking(target)):
+		score -= rules.teammate_target_bonus
+	if rules.vulnerable_bonus > 0.0:
+		score -= rules.vulnerable_bonus * target.get_vulnerability(get_hostile_units())
+	if _acts_by_itself():
+		for style in battle_styles:
+			score -= style.low_health_bonus * (1.0 - target.get_health_ratio())
+			if is_alive(target.attack_target) and target.is_attacking(target.attack_target) \
+					and get_teammates().has(target.attack_target):
+				score -= style.save_teammate_bonus * (1.0 - target.attack_target.get_health_ratio())
 	return score
+
+## How vulnerable the unit is compared to the toughest of `others`, by the health and defenses it has
+## left: 0 = as tough as that one, almost 1 = about to die.
+func get_vulnerability(others: Array[BaseUnit]) -> float:
+	var toughest := 0.0
+	for unit in others:
+		toughest = maxf(toughest, unit.get_effective_health())
+	return clampf(1.0 - get_effective_health() / toughest, 0.0, 1.0) if toughest > 0.0 else 0.0
+
+func get_effective_health() -> float:
+	return base_stats.get_effective_health(base_stats.current_health_points)
+
+## The other living units of its team.
+func get_teammates() -> Array[BaseUnit]:
+	return get_living_units(team).filter(func(unit: BaseUnit) -> bool: return unit != self)
 
 ## Whether the unit is attacking `target`, or on its way to do it.
 func is_attacking(target: BaseUnit) -> bool:
@@ -837,13 +881,42 @@ func find_best_target(excluded: Array[BaseUnit] = []) -> BaseUnit:
 # Who to attack when the unit decides by itself.
 func _find_target() -> BaseUnit:
 	var excluded: Array[BaseUnit] = []
-	if _is_guarding():
+	if is_guarding():
 		excluded = get_hostile_units().filter(func(unit: BaseUnit) -> bool: return not _is_threat(unit))
+	elif _stays_together():
+		excluded = get_hostile_units().filter(func(unit: BaseUnit) -> bool: return not _is_near_team(unit))
 	return find_best_target(excluded)
+
+# Whether a victory condition or its job keeps the unit from chasing enemies far from its teammates.
+func _stays_together() -> bool:
+	return _get_stay_range() < INF and not get_teammates().is_empty()
+
+# How far from its teammates it goes for enemies, or INF for anywhere.
+func _get_stay_range() -> float:
+	var stay_range := INF
+	if not _acts_by_itself():
+		return stay_range
+	for style in battle_styles:
+		if style.stay_together_range > 0.0:
+			stay_range = minf(stay_range, style.stay_together_range)
+	# Supports follow the others. Without anybody else to go first, they fight like them.
+	if job == Job.SUPPORT and get_teammates().any(func(unit: BaseUnit) -> bool: return unit.job != Job.SUPPORT):
+		stay_range = minf(stay_range, TARGETING_RULES[job].stay_together_range)
+	return stay_range
+
+# Whether a unit that stays with its team may go for `unit`: it attacks one of them, is close to a
+# teammate, or can be attacked from here.
+func _is_near_team(unit: BaseUnit) -> bool:
+	if unit.is_attacking(self) or (main_weapon != null and main_weapon.is_in_range(unit)):
+		return true
+	var stay_range := _get_stay_range()
+	return get_teammates().any(func(teammate: BaseUnit) -> bool:
+		return unit.is_attacking(teammate) or teammate.edge_distance_to(unit) <= stay_range)
 
 # --- Guards (see ObjectiveTactics) -------------------------------------------------
 
-func _is_guarding() -> bool:
+## Whether the unit protects its guarded unit right now.
+func is_guarding() -> bool:
 	return job == Job.GUARD and _acts_by_itself() and is_alive(guarded_unit)
 
 # Whether a guard should fight `unit`: it attacks one of them, comes close to the guarded unit, or
@@ -1315,9 +1388,6 @@ func _begin_skill_cast() -> void:
 		_apply_skill_effect()
 		return
 	_play_action(skill.animation_state)
-	# A cast that was cancelled may still be playing, and Godot would only go on with it. It could be
-	# past its cast event already.
-	animator.animation_player.seek(0.0)
 	# Preferred: the animation fires a "cast" event at the right moment.
 	if animator.has_event(skill.animation_state, SKILL_CAST_EVENT):
 		return
@@ -1550,13 +1620,16 @@ func _land_swing() -> void:
 ## the aggression (which can make a neutral team turn hostile) and lets passives react.
 ## `is_direct` is false for damage dealt by a passive: it triggers no other passives and does
 ## not make the victim flinch.
-func hit_unit(victim: BaseUnit, amount: float, physical_part: float, is_direct: bool = true) -> void:
+## With a `source`, the damage number is a running total (see number_source).
+func hit_unit(victim: BaseUnit, amount: float, physical_part: float, is_direct: bool = true,
+		source: Object = null) -> void:
 	if not is_alive(victim):
 		return
 	var is_crit := randf() * 100.0 < base_stats.crit_chance
 	if is_crit:
 		amount *= 1.0 + base_stats.crit_damage / 100.0
 	amount *= statuses.get_damage_dealt_factor()
+	victim.number_source = source
 	var damage := victim.take_damage(amount, physical_part, self, is_direct, is_crit)
 	# Only a hit that connected counts as aggression.
 	Diplomacy.report_attack(team, victim.team)
@@ -1572,6 +1645,7 @@ func heal(amount: float) -> void:
 	base_stats.current_health_points += amount
 	health_bar.progress_bar.value = base_stats.current_health_points
 	_show_number(amount, CombatNumber.Kind.HEALING)
+	number_source = null
 
 ## Changes the unit's maximum health. When it goes up, the unit gains the same amount of
 ## health. When it goes down, the unit only loses what is above the new maximum.
@@ -1594,6 +1668,7 @@ func take_damage(amount: float, physical_part: float,
 	var damage := base_stats.reduce_damage(amount, physical_part) * statuses.get_damage_taken_factor()
 	_show_number(damage.x, CombatNumber.Kind.PHYSICAL, is_crit)
 	_show_number(damage.y, CombatNumber.Kind.MAGIC, is_crit)
+	number_source = null
 	var damage_taken_amount := damage.x + damage.y
 	base_stats.current_health_points -= damage_taken_amount
 	health_bar.progress_bar.value = base_stats.current_health_points
@@ -1616,15 +1691,24 @@ func take_damage(amount: float, physical_part: float,
 	damage_taken.emit()
 	return damage_taken_amount
 
-# Pops up a number above the health bar. Nothing for an amount of 0. It is not part of the health
-# bar, which disappears at once when the unit dies.
+# Pops up a number above the health bar, or adds to the running total of number_source.
+# Nothing for an amount of 0. It is not part of the health bar, which disappears at once when the unit dies.
 func _show_number(amount: float, kind: CombatNumber.Kind, is_crit: bool = false) -> void:
 	if amount <= 0.0:
 		return
+	if number_source:
+		for child in get_children():
+			if child is CombatNumber and child.is_total_of(number_source, kind):
+				child.add_to_total(amount, is_crit, number_source)
+				return
 	var number: CombatNumber = COMBAT_NUMBER.instantiate()
 	add_child(number)
 	number.position = health_bar.position
-	number.show_amount(amount, kind, is_crit)
+	if number_source:
+		number.start_total(number_source, kind)
+		number.add_to_total(amount, is_crit, number_source)
+	else:
+		number.show_amount(amount, kind, is_crit)
 
 # Adds a hit to the recent ones. True when together they are enough to make the unit flinch.
 func _count_towards_flinch(damage: float) -> bool:
@@ -1677,8 +1761,9 @@ func attack_best_target() -> void:
 		set_attack_target(zone_tactics.find_target(self))
 		return
 	var target := _find_target()
-	# A guard does not go after somebody who is no threat.
-	if target == null and not _is_guarding():
+	# A guard does not go after somebody who is no threat, nor a unit that stays with its team after
+	# somebody far away.
+	if target == null and not is_guarding() and not _stays_together():
 		target = find_closest_target()
 	set_attack_target(target)
 

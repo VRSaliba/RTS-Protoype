@@ -10,6 +10,5 @@ affects_neutrals = true
 affects_enemies = true
 has_duration = true
 duration = 5.0
-tick_interval = 0.5
 status_name = "Burning"
 metadata/_custom_type_script = "uid://dld3g3bwgphwd"

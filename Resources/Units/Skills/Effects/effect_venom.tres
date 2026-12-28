@@ -14,7 +14,6 @@ affects_neutrals = true
 affects_enemies = true
 has_duration = true
 duration = 5.0
-tick_interval = 0.5
 max_stacks = 3
 status_name = "Venom"
 status_icon = ExtResource("2_icon")

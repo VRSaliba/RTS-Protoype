@@ -7,3 +7,6 @@ script = ExtResource("1_rules")
 objective_bonus = 0.0
 guarded_attacker_bonus = 15.0
 near_guarded_bonus = 5.0
+ward_vulnerable_bonus = 10.0
+ward_attacker_bonus = 3.0
+ward_change_margin = 4.0

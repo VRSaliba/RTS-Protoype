@@ -5,3 +5,4 @@
 [resource]
 script = ExtResource("1_rules")
 objective_bonus = 0.0
+teammate_target_bonus = 3.0

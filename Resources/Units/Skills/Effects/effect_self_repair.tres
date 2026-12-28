@@ -5,7 +5,7 @@
 
 [resource]
 script = ExtResource("1_effect")
-target_max_health_multiplier = 0.01
+target_max_health_multiplier = 0.002
 affects_caster = true
 visual = ExtResource("9_visual")
 metadata/_custom_type_script = "uid://cclr0phpfnkrg"

@@ -45,6 +45,10 @@ func get_progress() -> float:
 func get_completion() -> float:
 	return get_progress()
 
+## OVERRIDE to change how the player's units fight on Auto because of this condition. Null for no change.
+func get_player_style() -> BattleStyle:
+	return null
+
 ## OVERRIDE: the condition in a few words, for the level select screen. `level` is not being
 ## played: it is not in the scene tree and start() was not called.
 @abstract func get_summary(level: BaseBattleLevel) -> String

@@ -39,8 +39,8 @@ extends Resource
 ## Damage and healing over time happen every time this many seconds pass. Their strength
 ## is per second: each tick applies the strength multiplied by this, so a shorter interval
 ## means smaller ticks more often, not more damage. With an interval longer than the
-## duration it never ticks.
-@export_range(0.1, 10.0, 0.1, "or_greater", "suffix:s") var tick_interval: float = 1.0
+## duration it never ticks. Everything uses 0.2, so all damage and healing over time has the same rate.
+@export_range(0.1, 10.0, 0.1, "or_greater", "suffix:s") var tick_interval: float = 0.2
 ## How many times the effect can pile up on one unit. Applying it again always restarts
 ## the duration, and adds a stack until this many are reached.
 @export_range(1, 20, 1, "or_greater") var max_stacks: int = 1

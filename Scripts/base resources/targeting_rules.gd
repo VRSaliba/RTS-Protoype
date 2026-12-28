@@ -2,7 +2,8 @@ class_name TargetingRules
 extends Resource
 ## How units that act by themselves choose who to attack. Every enemy gets a score in meters, and
 ## the lowest one wins: how far the unit has to walk before its main weapon reaches the enemy, less
-## the bonuses below. A bonus of 5 means "worth walking 5 m further for".
+## the bonuses below. A bonus of 5 means "worth walking 5 m further for". The victory conditions can
+## add to that for the player's units (see BattleStyle).
 ## Units with a job (see ObjectiveTactics) use Resources/targeting_rules_<job>.tres, and all the others
 ## use Resources/targeting_rules.tres.
 
@@ -36,6 +37,16 @@ extends Resource
 ## For the enemy the unit is already attacking, so that it does not change targets all the time.
 @export_range(0.0, 100.0, 0.5, "or_greater", "suffix:m") var current_target_bonus: float = 3.0
 
+## For enemies that a teammate is attacking, so that units finish them together.
+@export_range(0.0, 100.0, 0.5, "or_greater", "suffix:m") var teammate_target_bonus: float = 0.0
+## For vulnerable enemies, by the health and defenses they have left: nothing for the toughest one,
+## almost all of it for one that is about to die.
+@export_range(0.0, 100.0, 0.5, "or_greater", "suffix:m") var vulnerable_bonus: float = 0.0
+
+## Only for supports: they leave enemies further than this from all their teammates alone, unless they
+## attack somebody of the team or are already in weapon range.
+@export_range(1.0, 50.0, 0.5, "or_greater", "suffix:m") var stay_together_range: float = 8.0
+
 @export_group("Guards")
 ## Only for guards: for enemies that are attacking the guarded unit.
 @export_range(0.0, 100.0, 0.5, "or_greater", "suffix:m") var guarded_attacker_bonus: float = 0.0
@@ -47,3 +58,14 @@ extends Resource
 @export_range(1.0, 50.0, 0.5, "or_greater", "suffix:m") var guard_range: float = 10.0
 ## With nobody to fight, guards walk back when they are further away from the guarded unit than this.
 @export_range(0.5, 20.0, 0.5, "or_greater", "suffix:m") var follow_distance: float = 4.0
+
+@export_group("Choosing Who To Guard")
+## Only for tanks without a leader or a target to guard: they protect a teammate in danger. The one
+## with the lowest score wins, which is how far away it is, less these bonuses. This one is for
+## vulnerable teammates, by the health and defenses they have left: nothing for the toughest one.
+@export_range(0.0, 100.0, 0.5, "or_greater", "suffix:m") var ward_vulnerable_bonus: float = 0.0
+## For every enemy that attacks the teammate.
+@export_range(0.0, 100.0, 0.5, "or_greater", "suffix:m") var ward_attacker_bonus: float = 0.0
+## For the teammate the tank already guards, so that it does not change all the time. As much counts
+## against one that another tank guards.
+@export_range(0.0, 100.0, 0.5, "or_greater", "suffix:m") var ward_change_margin: float = 0.0

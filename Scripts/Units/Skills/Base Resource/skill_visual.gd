@@ -3,7 +3,9 @@ extends Node3D
 ## Root of a visual effect scene: the Visual of an ActiveSkillData or a SkillEffect, or the
 ## Impact Visual of a weapon with an area. It is placed where the skill takes effect (on the
 ## floor) or on the unit the effect lands on (at the middle of its body), and plays at once. Every
-## CPUParticles3D under it fires once. It freezes while the battle is paused and removes
+## CPUParticles3D under it fires once. Every MeshInstance3D under it is animated by its
+## shader, which gets the instance uniforms "age" (seconds of battle time), "radius" (of the area,
+## in meters) and "variation" (a random number). It freezes while the battle is paused and removes
 ## itself when its time is up.
 
 ## Group the battle level pauses and resumes. WeaponShell is in it too.
@@ -18,6 +20,8 @@ const GROUP: StringName = &"skill_visuals"
 
 var _time_left: float = 0.0
 var _paused: bool = false
+var _age: float = 0.0
+var _meshes: Array[MeshInstance3D] = []
 
 
 ## Puts the effect `scene` under `parent` at `point` and plays it over an area of `radius` meters.
@@ -47,6 +51,12 @@ func play(radius: float) -> void:
 			particles.emission_ring_radius = radius
 			particles.emission_ring_inner_radius = radius * inner_share
 		particles.restart()
+	var variation: float = randf() * 100.0
+	for mesh: MeshInstance3D in find_children("*", "MeshInstance3D", true, false):
+		_meshes.append(mesh)
+		mesh.set_instance_shader_parameter(&"radius", radius)
+		mesh.set_instance_shader_parameter(&"variation", variation)
+		mesh.set_instance_shader_parameter(&"age", 0.0)
 
 
 ## Freezes or resumes the effect (used for the game's pause).
@@ -60,5 +70,8 @@ func _process(delta: float) -> void:
 	if _paused:
 		return
 	_time_left -= delta
+	_age += delta
+	for mesh in _meshes:
+		mesh.set_instance_shader_parameter(&"age", _age)
 	if _time_left <= 0.0:
 		queue_free()

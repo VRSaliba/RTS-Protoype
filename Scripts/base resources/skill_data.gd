@@ -25,7 +25,7 @@ extends Resource
 ##   {1.result}: what the damage or healing of the first effect comes to with the unit's stats, like
 ## " (= 216)". Write it right after the last word, without a space. It is one tick if the effect ticks,
 ## and it is before defense. Left out where no unit is shown.
-## {cooldown} and {interval} also show the time after the unit's cooldown reduction: "7.5 (base 10)".
+## {cooldown} also shows the time after the unit's cooldown reduction: "7.5 (base 10)".
 @export_multiline var description: String
 
 ## The value of Allowed Weapons with everything ticked.
@@ -87,7 +87,7 @@ func get_description(stats: UnitBaseStats = null) -> String:
 			shown += "%"
 		elif is_result:
 			shown = " (= %s)" % shown
-		elif stats and place.is_empty() and value_name in ["cooldown", "interval"]:
+		elif stats and place.is_empty() and value_name == "cooldown":
 			var real := String.num(stats.get_skill_cooldown(value), 2).trim_suffix(".0")
 			if real != shown:
 				shown = "%s (base %s)" % [real, shown]

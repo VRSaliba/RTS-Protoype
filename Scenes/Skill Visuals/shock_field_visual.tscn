@@ -1,63 +1,111 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://Scripts/Units/Skills/Base Resource/skill_visual.gd" id="1_visual"]
+[ext_resource type="Shader" path="res://Resources/shaders/skills/electric_ground.gdshader" id="2_ground"]
+[ext_resource type="Shader" path="res://Resources/shaders/skills/lightning_bolt.gdshader" id="3_bolt"]
 
-[sub_resource type="Gradient" id="Gradient_dot"]
-colors = PackedColorArray(1, 1, 1, 1, 1, 1, 1, 0)
+[sub_resource type="ShaderMaterial" id="Material_ground"]
+render_priority = -1
+shader = ExtResource("2_ground")
 
-[sub_resource type="GradientTexture2D" id="Texture_dot"]
-gradient = SubResource("Gradient_dot")
-width = 32
-height = 32
-fill = 1
-fill_from = Vector2(0.5, 0.5)
-fill_to = Vector2(0.5, 0)
+[sub_resource type="PlaneMesh" id="Mesh_ground"]
+material = SubResource("Material_ground")
 
-[sub_resource type="StandardMaterial3D" id="Material_dot"]
+[sub_resource type="ShaderMaterial" id="Material_bolt"]
+render_priority = 1
+shader = ExtResource("3_bolt")
+
+[sub_resource type="QuadMesh" id="Mesh_bolt"]
+material = SubResource("Material_bolt")
+size = Vector2(1, 1)
+center_offset = Vector3(0, 0.5, 0)
+
+[sub_resource type="StandardMaterial3D" id="Material_streak"]
 transparency = 1
 blend_mode = 1
 shading_mode = 0
 vertex_color_use_as_albedo = true
-albedo_texture = SubResource("Texture_dot")
-billboard_mode = 3
 
-[sub_resource type="QuadMesh" id="Mesh_dot"]
-material = SubResource("Material_dot")
-size = Vector2(0.26, 0.26)
+[sub_resource type="CapsuleMesh" id="Mesh_streak"]
+material = SubResource("Material_streak")
+radius = 0.014
+height = 0.26
+radial_segments = 5
+rings = 1
 
-[sub_resource type="Gradient" id="Gradient_fade"]
-offsets = PackedFloat32Array(0, 0.15, 0.6, 1)
-colors = PackedColorArray(0.4, 0.75, 1, 0, 0.4, 0.75, 1, 1, 0.4, 0.75, 1, 0.8, 0.4, 0.75, 1, 0)
+[sub_resource type="Curve" id="Curve_shrink"]
+_data = [Vector2(0, 1), 0.0, 0.0, 0, 0, Vector2(1, 0), -1.5, 0.0, 0, 0]
+point_count = 2
+
+[sub_resource type="Gradient" id="Gradient_streak"]
+offsets = PackedFloat32Array(0, 0.35, 1)
+colors = PackedColorArray(0.95, 1, 1, 1, 0.45, 0.75, 1, 1, 0.15, 0.35, 1, 0)
 
 [node name="Shock Field" type="Node3D"]
 script = ExtResource("1_visual")
-lifetime = 1.0
+lifetime = 1.35
 fit_to_area = true
+
+[node name="Electric Ground" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.05, 0)
+cast_shadow = 0
+extra_cull_margin = 10.0
+mesh = SubResource("Mesh_ground")
+
+[node name="Main Bolt" type="MeshInstance3D" parent="."]
+cast_shadow = 0
+extra_cull_margin = 10.0
+instance_shader_parameters/bolt_size = Vector2(3.5, 7)
+mesh = SubResource("Mesh_bolt")
+
+[node name="Bolt 2" type="MeshInstance3D" parent="."]
+cast_shadow = 0
+extra_cull_margin = 10.0
+instance_shader_parameters/bolt_size = Vector2(2, 3.2)
+instance_shader_parameters/delay = 0.16
+instance_shader_parameters/spot = Vector2(-0.65, 0.35)
+mesh = SubResource("Mesh_bolt")
+
+[node name="Bolt 3" type="MeshInstance3D" parent="."]
+cast_shadow = 0
+extra_cull_margin = 10.0
+instance_shader_parameters/bolt_size = Vector2(2, 2.6)
+instance_shader_parameters/delay = 0.3
+instance_shader_parameters/spot = Vector2(0.6, 0.45)
+mesh = SubResource("Mesh_bolt")
+
+[node name="Bolt 4" type="MeshInstance3D" parent="."]
+cast_shadow = 0
+extra_cull_margin = 10.0
+instance_shader_parameters/bolt_size = Vector2(2, 3)
+instance_shader_parameters/delay = 0.45
+instance_shader_parameters/spot = Vector2(0.25, -0.7)
+mesh = SubResource("Mesh_bolt")
 
 [node name="Sparks" type="CPUParticles3D" parent="."]
 physics_interpolation_mode = 2
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.2, 0)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.1, 0)
 cast_shadow = 0
 emitting = false
-amount = 110
-lifetime = 0.6
+amount = 70
+lifetime = 0.7
 one_shot = true
-randomness = 0.3
-mesh = SubResource("Mesh_dot")
+explosiveness = 0.65
+randomness = 0.4
+mesh = SubResource("Mesh_streak")
 emission_shape = 6
 emission_ring_axis = Vector3(0, 1, 0)
-emission_ring_height = 0.2
-emission_ring_cone_angle = 90.0
-gravity = Vector3(0, 0, 0)
-explosiveness = 0.6
-emission_ring_radius = 0.7
+emission_ring_height = 0.1
+emission_ring_radius = 2.5
 emission_ring_inner_radius = 0.0
+emission_ring_cone_angle = 90.0
+particle_flag_align_y = true
 direction = Vector3(0, 1, 0)
-spread = 8.0
-initial_velocity_min = 1.2
-initial_velocity_max = 3.5
-damping_min = 0.5
-damping_max = 1.0
-scale_amount_min = 0.7
-scale_amount_max = 1.4
-color_ramp = SubResource("Gradient_fade")
+spread = 50.0
+gravity = Vector3(0, -9, 0)
+initial_velocity_min = 2.0
+initial_velocity_max = 5.5
+scale_amount_min = 0.5
+scale_amount_max = 1.3
+scale_amount_curve = SubResource("Curve_shrink")
+color_ramp = SubResource("Gradient_streak")

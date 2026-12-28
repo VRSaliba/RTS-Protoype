@@ -14,6 +14,10 @@ extends RefCounted
 ## - The target (or the place to aim at) is the one with the most to gain: the most
 ##   enemies hit, or the most hurt allies. In battles about holding a zone, who is in the zone
 ##   matters too, and a unit may walk to a better spot before it uses a knockback (see PushWalk).
+## - Guards prefer to hit who attacks the unit they protect, and to help that unit.
+## - Disrupters prefer to hinder (control, push or weaken) the enemies that attack their teammates, most
+##   of all vulnerable ones with many attackers. An effect that is already on an enemy and cannot stack
+##   does not count for that, but never keeps the skill from being used.
 ## - Never a knockback that brings an enemy closer to a goal zone of its own. Away from it is better.
 ## - A unit that runs after an objective unit on its way to its zone only uses skills that hit it.
 
@@ -21,6 +25,14 @@ extends RefCounted
 const ATTACK_TARGET_BONUS: float = 0.5
 # Hitting the objective unit of the other side (see BaseUnit.prioritizes()) is worth another enemy.
 const OBJECTIVE_BONUS: float = 1.0
+# For a guard: hitting an enemy that attacks the unit it protects, and how much more helping that unit
+# is worth.
+const GUARD_BONUS: float = 0.5
+const GUARD_HELP_FACTOR: float = 1.5
+# For a disrupter that hinders an enemy who attacks a teammate, plus up to 1 for how vulnerable that
+# teammate is, plus this much for each of its other attackers.
+const THREAT_BONUS: float = 1.5
+const OTHER_ATTACKER_BONUS: float = 0.25
 # For pushing an enemy straight away from its own goal zone. Less for pushes to the side.
 const PUSH_BACK_BONUS: float = 2.0
 
@@ -64,6 +76,8 @@ static func _get_score(unit: BaseUnit, target: BaseUnit) -> float:
 	var zone_bonus: float = 0.0
 	var objective_bonus: float = 0.0
 	var goal_bonus: float = 0.0
+	var guard_bonus: float = 0.0
+	var hindered: Array[BaseUnit] = []
 	for entry in skill.effects:
 		var effect := entry.effect
 		var hurts_others := effect.is_harmful() \
@@ -77,8 +91,12 @@ static func _get_score(unit: BaseUnit, target: BaseUnit) -> float:
 					enemies_hit.append(affected)
 					if unit.prioritizes(affected):
 						objective_bonus = OBJECTIVE_BONUS
+					if unit.is_guarding() and affected.is_attacking(unit.guarded_unit):
+						guard_bonus += GUARD_BONUS
 					if zone_tactics:
 						zone_bonus += zone_tactics.get_hit_bonus(affected)
+				if _hinders(effect) and not affected.statuses.is_full(effect) and not hindered.has(affected):
+					hindered.append(affected)
 				if zone_tactics:
 					zone_bonus += zone_tactics.get_effect_bonus(effect, unit, affected)
 				if effect is KnockbackEffect and affected.is_heading_for_goal():
@@ -87,12 +105,14 @@ static func _get_score(unit: BaseUnit, target: BaseUnit) -> float:
 					if gained < 0.0:
 						return 0.0
 					goal_bonus += PUSH_BACK_BONUS * gained / maxf(effect.distance, 0.01)
-			elif effect is HealEffect:
+				continue
+			var help_factor := GUARD_HELP_FACTOR if unit.is_guarding() and affected == unit.guarded_unit else 1.0
+			if effect is HealEffect:
 				var health := affected.get_health_ratio()
 				if health < Settings.auto_heal_threshold:
-					help += (1.0 - health) * (zone_tactics.get_heal_factor(affected) if zone_tactics else 1.0)
+					help += help_factor * (1.0 - health) * (zone_tactics.get_heal_factor(affected) if zone_tactics else 1.0)
 			elif fighting and not effect.is_harmful():
-				help += 1.0
+				help += help_factor
 	# Stopping for any other skill would let the target get away.
 	if unit.is_chasing() and not enemies_hit.has(unit.attack_target):
 		return 0.0
@@ -100,5 +120,24 @@ static func _get_score(unit: BaseUnit, target: BaseUnit) -> float:
 		return help
 	if not (fighting or unit.main_weapon == null) or enemies_hit.is_empty():
 		return 0.0
-	return enemies_hit.size() + zone_bonus + objective_bonus + goal_bonus \
+	var threat_bonus: float = 0.0
+	if unit.job == BaseUnit.Job.DISRUPTER:
+		for enemy in hindered:
+			threat_bonus += _get_threat(unit, enemy)
+	return enemies_hit.size() + threat_bonus + zone_bonus + objective_bonus + goal_bonus + guard_bonus \
 			+ (ATTACK_TARGET_BONUS if enemies_hit.has(unit.attack_target) else 0.0)
+
+# Whether `effect` keeps an enemy from fighting well for a while, and does not only hurt it.
+static func _hinders(effect: SkillEffect) -> bool:
+	return effect is ControlEffect or effect is KnockbackEffect \
+			or (effect.has_duration and (effect is StatEffect or effect is DamageDealtEffect))
+
+# How much `enemy` threatens the teammates of `unit` (see THREAT_BONUS). 0 when it attacks none of them.
+static func _get_threat(unit: BaseUnit, enemy: BaseUnit) -> float:
+	for teammate in unit.get_teammates():
+		if enemy.is_attacking(teammate):
+			var attackers := unit.get_hostile_units().filter(
+					func(other: BaseUnit) -> bool: return other.is_attacking(teammate)).size()
+			return THREAT_BONUS + teammate.get_vulnerability(unit.get_living_units(unit.team)) \
+					+ OTHER_ATTACKER_BONUS * maxi(attackers - 1, 0)
+	return 0.0

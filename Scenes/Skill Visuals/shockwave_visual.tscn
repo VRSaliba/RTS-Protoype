@@ -1,63 +1,126 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://Scripts/Units/Skills/Base Resource/skill_visual.gd" id="1_visual"]
+[ext_resource type="Shader" path="res://Resources/shaders/skills/ground_crack.gdshader" id="2_crack"]
+[ext_resource type="Shader" path="res://Resources/shaders/skills/air_blast.gdshader" id="3_air"]
+[ext_resource type="Shader" path="res://Resources/shaders/skills/dust_puff.gdshader" id="4_dust"]
 
-[sub_resource type="Gradient" id="Gradient_dot"]
-colors = PackedColorArray(1, 1, 1, 1, 1, 1, 1, 0)
+[sub_resource type="ShaderMaterial" id="Material_crack"]
+render_priority = -1
+shader = ExtResource("2_crack")
 
-[sub_resource type="GradientTexture2D" id="Texture_dot"]
-gradient = SubResource("Gradient_dot")
-width = 32
-height = 32
-fill = 1
-fill_from = Vector2(0.5, 0.5)
-fill_to = Vector2(0.5, 0)
+[sub_resource type="PlaneMesh" id="Mesh_crack"]
+material = SubResource("Material_crack")
 
-[sub_resource type="StandardMaterial3D" id="Material_dot"]
-transparency = 1
-shading_mode = 0
-vertex_color_use_as_albedo = true
-albedo_texture = SubResource("Texture_dot")
-billboard_mode = 3
+[sub_resource type="ShaderMaterial" id="Material_air"]
+render_priority = 1
+shader = ExtResource("3_air")
 
-[sub_resource type="QuadMesh" id="Mesh_dot"]
-material = SubResource("Material_dot")
-size = Vector2(0.55, 0.55)
+[sub_resource type="SphereMesh" id="Mesh_air"]
+material = SubResource("Material_air")
+radius = 1.0
+height = 1.0
+is_hemisphere = true
 
-[sub_resource type="Gradient" id="Gradient_fade"]
-offsets = PackedFloat32Array(0, 0.15, 0.6, 1)
-colors = PackedColorArray(0.95, 0.78, 0.5, 0, 0.95, 0.78, 0.5, 1, 0.95, 0.78, 0.5, 0.8, 0.95, 0.78, 0.5, 0)
+[sub_resource type="ShaderMaterial" id="Material_dust"]
+shader = ExtResource("4_dust")
+
+[sub_resource type="QuadMesh" id="Mesh_dust"]
+material = SubResource("Material_dust")
+size = Vector2(1.5, 1.5)
+
+[sub_resource type="Curve" id="Curve_grow"]
+_data = [Vector2(0, 0.35), 0.0, 2.5, 0, 0, Vector2(1, 1), 0.2, 0.0, 0, 0]
+point_count = 2
+
+[sub_resource type="Gradient" id="Gradient_dust"]
+offsets = PackedFloat32Array(0, 0.08, 0.5, 1)
+colors = PackedColorArray(0.86, 0.72, 0.52, 0, 0.82, 0.68, 0.5, 0.85, 0.7, 0.6, 0.47, 0.6, 0.62, 0.55, 0.46, 0)
+
+[sub_resource type="StandardMaterial3D" id="Material_rock"]
+albedo_color = Color(0.33, 0.26, 0.2, 1)
+
+[sub_resource type="PrismMesh" id="Mesh_rock"]
+material = SubResource("Material_rock")
+left_to_right = 0.3
+size = Vector3(0.2, 0.15, 0.17)
+
+[sub_resource type="Curve" id="Curve_rock"]
+_data = [Vector2(0, 1), 0.0, 0.0, 0, 0, Vector2(0.75, 1), 0.0, 0.0, 0, 0, Vector2(1, 0), 0.0, 0.0, 0, 0]
+point_count = 3
 
 [node name="Shockwave" type="Node3D"]
 script = ExtResource("1_visual")
-lifetime = 0.9500000000000001
+lifetime = 2.0
 fit_to_area = false
 
-[node name="Dust" type="CPUParticles3D" parent="."]
+[node name="Ground Cracks" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.04, 0)
+cast_shadow = 0
+extra_cull_margin = 10.0
+mesh = SubResource("Mesh_crack")
+
+[node name="Air Blast" type="MeshInstance3D" parent="."]
+cast_shadow = 0
+extra_cull_margin = 10.0
+mesh = SubResource("Mesh_air")
+
+[node name="Dust Front" type="CPUParticles3D" parent="."]
 physics_interpolation_mode = 2
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.2, 0)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.25, 0)
 cast_shadow = 0
 emitting = false
-amount = 110
-lifetime = 0.55
+amount = 44
+lifetime = 1.2
 one_shot = true
-randomness = 0.3
-mesh = SubResource("Mesh_dot")
+explosiveness = 1.0
+randomness = 0.2
+mesh = SubResource("Mesh_dust")
 emission_shape = 6
 emission_ring_axis = Vector3(0, 1, 0)
-emission_ring_height = 0.2
+emission_ring_height = 0.15
+emission_ring_radius = 0.35
+emission_ring_inner_radius = 0.1
 emission_ring_cone_angle = 90.0
-gravity = Vector3(0, 0, 0)
-explosiveness = 1.0
-emission_ring_radius = 0.6
-emission_ring_inner_radius = 0.4
 direction = Vector3(1, 0, 0)
 spread = 180.0
 flatness = 1.0
-initial_velocity_min = 5.5
-initial_velocity_max = 7.0
-damping_min = 3.0
-damping_max = 5.0
-scale_amount_min = 0.7
-scale_amount_max = 1.4
-color_ramp = SubResource("Gradient_fade")
+gravity = Vector3(0, 0.25, 0)
+initial_velocity_min = 9.0
+initial_velocity_max = 12.0
+damping_min = 21.0
+damping_max = 25.0
+scale_amount_min = 0.6
+scale_amount_max = 1.15
+scale_amount_curve = SubResource("Curve_grow")
+color_ramp = SubResource("Gradient_dust")
+
+[node name="Rocks" type="CPUParticles3D" parent="."]
+physics_interpolation_mode = 2
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.1, 0)
+emitting = false
+amount = 26
+lifetime = 0.75
+one_shot = true
+explosiveness = 1.0
+randomness = 0.3
+mesh = SubResource("Mesh_rock")
+emission_shape = 6
+emission_ring_axis = Vector3(0, 1, 0)
+emission_ring_height = 0.1
+emission_ring_radius = 1.6
+emission_ring_inner_radius = 0.6
+emission_ring_cone_angle = 90.0
+particle_flag_rotate_y = true
+direction = Vector3(0, 1, 0)
+spread = 32.0
+gravity = Vector3(0, -14, 0)
+initial_velocity_min = 3.0
+initial_velocity_max = 5.6
+angular_velocity_min = -540.0
+angular_velocity_max = 540.0
+angle_min = -180.0
+angle_max = 180.0
+scale_amount_min = 0.5
+scale_amount_max = 1.5
+scale_amount_curve = SubResource("Curve_rock")

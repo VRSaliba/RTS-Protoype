@@ -239,7 +239,7 @@ Zoom with the [b]mouse wheel[/b]. The further away the camera is, the faster it 
 [b]Crit Chance[/b] and [b]Crit Damage:[/b] how often a hit is critical, and how much more it hurts.
 [b]Defense:[/b] physical and magic defense reduce the damage of their kind.
 [b]Skill Power:[/b] how strong its skills are.
-[b]Cooldown Reduction:[/b] changes the cooldown of its skill and the timers of its passives. With +20% they are 20% shorter, and with -20% they are 20% longer.
+[b]Cooldown Reduction:[/b] changes the cooldowns of its skill and its passives. With +20% they are 20% shorter, and with -20% they are 20% longer.
 [b]Move Speed:[/b] how fast it walks.
 
 The icons on the right are its skills. Hold the mouse over one to read what it does.""",
@@ -280,6 +280,7 @@ The unit walks to where it can attack, and goes on until the target is destroyed
 [color=#bf80ff]Purple[/color] is magic damage, reduced by [b]magic defense[/b].
 [color=#59ff73]Green[/color] is healing.
 A bigger number with a [b]![/b] is a critical hit.
+The hits of one attack with a weapon that hits several times, and damage and healing over time, add up in one number each. It goes away after 1.5 seconds without a change. The number of a weapon starts again with every attack.
 
 An attack can deal both kinds at once. Every point of defense helps, but less than the one before: 100 defense takes away half of the damage, and 300 three quarters.
 
@@ -371,7 +372,7 @@ Select A-Geeto, press its skill and then [b]Confirm Target[/b].
 Nothing happens when a skill would be useless, like healing somebody who is not hurt.""", DUMMIES, battle_ui.skill_button)
 			.with_task("Use A-Geeto's skill",
 				_has_used_skill.bind(ActiveSkillData.TargetMode.AUTO_CAST)),
-		TutorialStep.new("Passive skills", """[b]Passive skills[/b] work by themselves. Some last the whole battle. Others happen when the unit deals damage, when it is damaged, or every few seconds. Some of them have a cooldown. Cooldown reduction makes these waits shorter too.
+		TutorialStep.new("Passive skills", """[b]Passive skills[/b] work by themselves. Some last the whole battle. Others happen when the unit deals damage, when it is damaged, or every few seconds. Some of them have a cooldown. Cooldown reduction makes it shorter too, but does not change what happens every few seconds.
 
 Every unit has one passive skill of its own, and some items add more. They are shown apart in the panel, as [b]From items[/b]. Select Y-ite to see one.""",
 				DUMMIES, battle_ui.unit_info_panel),
@@ -387,7 +388,7 @@ Some effects stop a unit from doing things:
 [b]Taunt:[/b] it has to attack the unit that taunted it.
 [b]Mark:[/b] everybody on the other side goes for it.
 
-Others change stats, burn or poison over time, or heal over time. Some can stack.""", DUMMIES),
+Others change stats, or burn, poison or heal over time, 5 times per second. Some can stack.""", DUMMIES),
 		TutorialStep.new("All active skills", _list(squad_catalog.active_skills), DUMMIES),
 		TutorialStep.new("All passive skills", _list(squad_catalog.passive_skills), DUMMIES),
 
@@ -425,7 +426,7 @@ Items change how the unit looks, so you can see what an enemy carries."""),
 
 [b]Squad:[/b] tick the units to bring. Each level takes a number of them. Some levels also ask for a leader.
 [b]Skills:[/b] choose the active and the passive skill of each unit.
-[b]Items:[/b] choose what goes in each slot, the main weapon, and who the others attack. The stats show what your items change, in green or red. Each weapon shows its [b]attacks per second[/b], with the attack speed of the unit.
+[b]Items:[/b] choose what goes in each slot, the main weapon, and who the others attack. The stats show what your items and passives change for the whole battle, in green or red. Changes that need something to happen first, like being hit, are not counted. Each weapon shows its [b]attacks per second[/b], with the attack speed of the unit.
 
 Not everything fits every unit. A unit can only carry some of the items. Skills can depend on its role (Tank, Fighter, Assassin, Disrupter or Support), on whether it walks or flies, and on the weapons it carries. Some only belong to one unit. Items and skills can also need a level or a stat.
 

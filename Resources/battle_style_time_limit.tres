@@ -1,0 +1,8 @@
+[gd_resource type="Resource" script_class="BattleStyle" format=3]
+
+[ext_resource type="Script" path="res://Scripts/base resources/battle_style.gd" id="1_rules"]
+
+[resource]
+script = ExtResource("1_rules")
+walk_factor = 0.5
+low_health_bonus = 5.0
