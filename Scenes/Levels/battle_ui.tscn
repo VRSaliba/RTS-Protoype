@@ -72,6 +72,16 @@ focus_mode = 0
 toggle_mode = true
 text = "Auto: Off"
 
+[node name="Speed Button" type="Button" parent="MarginContainer/VBoxContainer/Actions/Margin/HBoxContainer"]
+custom_minimum_size = Vector2(137, 191)
+layout_mode = 2
+size_flags_horizontal = 4
+size_flags_vertical = 4
+tooltip_text = "Switches the battle between normal and double speed."
+focus_mode = 0
+toggle_mode = true
+text = "Speed: x1"
+
 [node name="Pause Label" type="Label" parent="MarginContainer" unique_id=759964251]
 layout_mode = 2
 size_flags_horizontal = 4
@@ -114,3 +124,4 @@ layout_mode = 1
 [connection signal="pressed" from="MarginContainer/VBoxContainer/Confirm Target Button" to="." method="_on_confirm_target_button_pressed"]
 [connection signal="pressed" from="MarginContainer/VBoxContainer/Actions/Margin/HBoxContainer/Attack Button" to="." method="_on_attack_button_pressed"]
 [connection signal="toggled" from="MarginContainer/VBoxContainer/Actions/Margin/HBoxContainer/Auto Button" to="." method="_on_auto_button_toggled"]
+[connection signal="toggled" from="MarginContainer/VBoxContainer/Actions/Margin/HBoxContainer/Speed Button" to="." method="_on_speed_button_toggled"]

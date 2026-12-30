@@ -1,0 +1,148 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://Scripts/Units/Skills/Base Resource/skill_visual.gd" id="1_visual"]
+[ext_resource type="Shader" path="res://Resources/shaders/skills/downdraft_ground.gdshader" id="2_ground"]
+[ext_resource type="Shader" path="res://Resources/shaders/skills/dust_puff.gdshader" id="3_dust"]
+
+[sub_resource type="ShaderMaterial" id="Material_ground"]
+render_priority = -1
+shader = ExtResource("2_ground")
+
+[sub_resource type="PlaneMesh" id="Mesh_ground"]
+material = SubResource("Material_ground")
+
+[sub_resource type="ShaderMaterial" id="Material_dust"]
+shader = ExtResource("3_dust")
+
+[sub_resource type="QuadMesh" id="Mesh_dust"]
+material = SubResource("Material_dust")
+size = Vector2(1.3, 1.3)
+
+[sub_resource type="StandardMaterial3D" id="Material_streak"]
+transparency = 1
+blend_mode = 1
+shading_mode = 0
+vertex_color_use_as_albedo = true
+
+[sub_resource type="CapsuleMesh" id="Mesh_streak"]
+material = SubResource("Material_streak")
+radius = 0.012
+height = 0.9
+radial_segments = 5
+rings = 1
+
+[sub_resource type="StandardMaterial3D" id="Material_grit"]
+albedo_color = Color(0.36, 0.29, 0.22, 1)
+
+[sub_resource type="PrismMesh" id="Mesh_grit"]
+material = SubResource("Material_grit")
+left_to_right = 0.3
+size = Vector3(0.1, 0.08, 0.09)
+
+[sub_resource type="Curve" id="Curve_grow"]
+_data = [Vector2(0, 0.3), 0.0, 2.5, 0, 0, Vector2(1, 1), 0.2, 0.0, 0, 0]
+point_count = 2
+
+[sub_resource type="Curve" id="Curve_shrink"]
+_data = [Vector2(0, 1), 0.0, 0.0, 0, 0, Vector2(1, 0), -1.5, 0.0, 0, 0]
+point_count = 2
+
+[sub_resource type="Gradient" id="Gradient_dust"]
+offsets = PackedFloat32Array(0, 0.1, 0.5, 1)
+colors = PackedColorArray(0.86, 0.78, 0.64, 0, 0.84, 0.75, 0.6, 0.65, 0.74, 0.66, 0.54, 0.4, 0.65, 0.6, 0.52, 0)
+
+[sub_resource type="Gradient" id="Gradient_streak"]
+offsets = PackedFloat32Array(0, 0.3, 1)
+colors = PackedColorArray(0.7, 0.9, 1, 0, 0.75, 0.92, 1, 0.75, 0.6, 0.8, 0.95, 0)
+
+[node name="Downdraft" type="Node3D"]
+script = ExtResource("1_visual")
+lifetime = 1.5
+fit_to_area = false
+
+[node name="Gusts" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.05, 0)
+cast_shadow = 0
+extra_cull_margin = 10.0
+mesh = SubResource("Mesh_ground")
+
+[node name="Dust" type="CPUParticles3D" parent="."]
+physics_interpolation_mode = 2
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.3, 0.5)
+cast_shadow = 0
+emitting = false
+amount = 34
+lifetime = 1.1
+one_shot = true
+explosiveness = 0.75
+randomness = 0.3
+mesh = SubResource("Mesh_dust")
+emission_shape = 1
+emission_sphere_radius = 0.3
+direction = Vector3(0, 0, 1)
+spread = 38.0
+initial_velocity_min = 9.0
+initial_velocity_max = 14.0
+damping_min = 17.0
+damping_max = 20.0
+gravity = Vector3(0, 0.3, 0)
+flatness = 0.85
+scale_amount_min = 0.6
+scale_amount_max = 1.2
+scale_amount_curve = SubResource("Curve_grow")
+color_ramp = SubResource("Gradient_dust")
+
+[node name="Wind" type="CPUParticles3D" parent="."]
+physics_interpolation_mode = 2
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.8, 0.5)
+cast_shadow = 0
+emitting = false
+amount = 40
+lifetime = 0.5
+one_shot = true
+explosiveness = 0.75
+randomness = 0.3
+mesh = SubResource("Mesh_streak")
+emission_shape = 1
+emission_sphere_radius = 0.3
+direction = Vector3(0, 0, 1)
+spread = 38.0
+initial_velocity_min = 11.0
+initial_velocity_max = 16.0
+damping_min = 14.0
+damping_max = 17.0
+gravity = Vector3(0, -1, 0)
+flatness = 0.7
+particle_flag_align_y = true
+scale_amount_min = 0.6
+scale_amount_max = 1.3
+scale_amount_curve = SubResource("Curve_shrink")
+color_ramp = SubResource("Gradient_streak")
+
+[node name="Grit" type="CPUParticles3D" parent="."]
+physics_interpolation_mode = 2
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.25, 0.5)
+cast_shadow = 0
+emitting = false
+amount = 20
+lifetime = 0.7
+one_shot = true
+explosiveness = 0.75
+randomness = 0.3
+mesh = SubResource("Mesh_grit")
+emission_shape = 1
+emission_sphere_radius = 0.3
+direction = Vector3(0, 0, 1)
+spread = 38.0
+initial_velocity_min = 6.0
+initial_velocity_max = 10.0
+damping_min = 5.0
+damping_max = 8.0
+gravity = Vector3(0, -7, 0)
+flatness = 0.6
+particle_flag_rotate_y = true
+angular_velocity_min = -540.0
+angular_velocity_max = 540.0
+scale_amount_min = 0.5
+scale_amount_max = 1.4
+scale_amount_curve = SubResource("Curve_shrink")

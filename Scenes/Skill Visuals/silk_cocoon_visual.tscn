@@ -1,0 +1,167 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://Scripts/Units/Skills/Base Resource/skill_visual.gd" id="1_visual"]
+[ext_resource type="Shader" path="res://Resources/shaders/skills/energy_column.gdshader" id="shader_energy_column"]
+[ext_resource type="Shader" path="res://Resources/shaders/skills/energy_shell.gdshader" id="shader_energy_shell"]
+[ext_resource type="Shader" path="res://Resources/shaders/skills/glow_mote.gdshader" id="shader_glow_mote"]
+[ext_resource type="Shader" path="res://Resources/shaders/skills/web_ground.gdshader" id="shader_web_ground"]
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_1"]
+render_priority = 1
+shader = ExtResource("shader_energy_shell")
+shader_parameter/close_time = 0.35
+shader_parameter/core_color = Color(1, 0.98, 1, 1)
+shader_parameter/duration = 1.5
+shader_parameter/glow_color = Color(0.85, 0.75, 1, 1)
+shader_parameter/plates = 5
+shader_parameter/size = 1.35
+shader_parameter/tallness = 1.3
+
+[sub_resource type="SphereMesh" id="Mesh_2"]
+material = SubResource("ShaderMaterial_1")
+radius = 1.0
+height = 2.0
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_3"]
+render_priority = -1
+shader = ExtResource("shader_web_ground")
+shader_parameter/duration = 1.8
+shader_parameter/open_time = 0.25
+
+[sub_resource type="PlaneMesh" id="Mesh_4"]
+material = SubResource("ShaderMaterial_3")
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_5"]
+render_priority = 1
+shader = ExtResource("shader_energy_column")
+shader_parameter/core_color = Color(1, 0.98, 1, 1)
+shader_parameter/duration = 1.1
+shader_parameter/glow_color = Color(1, 0.55, 0.85, 1)
+shader_parameter/height = 2.4
+shader_parameter/speed = 2.6
+shader_parameter/streaks = 7
+shader_parameter/width = 1.15
+
+[sub_resource type="CylinderMesh" id="Mesh_6"]
+material = SubResource("ShaderMaterial_5")
+top_radius = 1.0
+bottom_radius = 1.0
+height = 1.0
+radial_segments = 32
+rings = 8
+cap_top = false
+cap_bottom = false
+
+[sub_resource type="StandardMaterial3D" id="Std_7"]
+transparency = 1
+blend_mode = 1
+shading_mode = 0
+vertex_color_use_as_albedo = true
+
+[sub_resource type="CapsuleMesh" id="Mesh_7"]
+material = SubResource("Std_7")
+radius = 0.014
+height = 0.3
+radial_segments = 5
+rings = 1
+
+[sub_resource type="Curve" id="Curve_shrink"]
+_data = [Vector2(0, 1), 0.0, 0.0, 0, 0, Vector2(1, 0), -1.5, 0.0, 0, 0]
+point_count = 2
+
+[sub_resource type="Gradient" id="Gradient_8"]
+offsets = PackedFloat32Array(0, 0.35, 1)
+colors = PackedColorArray(0.96, 0.94, 1, 1, 0.92, 0.88, 1, 1, 0.598, 0.572, 0.65, 0)
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_9"]
+shader = ExtResource("shader_glow_mote")
+shader_parameter/shape = 2
+
+[sub_resource type="QuadMesh" id="Mesh_10"]
+material = SubResource("ShaderMaterial_9")
+size = Vector2(0.3, 0.3)
+
+[sub_resource type="Gradient" id="Gradient_11"]
+offsets = PackedFloat32Array(0, 0.1, 0.6, 1)
+colors = PackedColorArray(1, 0.8, 0.95, 0, 1, 0.8, 0.95, 1, 1, 0.8, 0.95, 0.8, 1, 0.8, 0.95, 0)
+
+[node name="Silk Cocoon" type="Node3D"]
+script = ExtResource("1_visual")
+lifetime = 1.8
+fit_to_area = true
+
+[node name="Cocoon" type="MeshInstance3D" parent="."]
+cast_shadow = 0
+extra_cull_margin = 10.0
+mesh = SubResource("Mesh_2")
+
+[node name="Threads" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.05, 0)
+cast_shadow = 0
+extra_cull_margin = 10.0
+mesh = SubResource("Mesh_4")
+
+[node name="Light" type="MeshInstance3D" parent="." groups=["vfx_detail"]]
+cast_shadow = 0
+extra_cull_margin = 10.0
+mesh = SubResource("Mesh_6")
+
+[node name="Silk" type="CPUParticles3D" parent="."]
+physics_interpolation_mode = 2
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.2, 0)
+cast_shadow = 0
+emitting = false
+amount = 46
+lifetime = 0.9
+one_shot = true
+explosiveness = 0.4
+randomness = 0.3
+mesh = SubResource("Mesh_7")
+emission_shape = 6
+emission_ring_axis = Vector3(0, 1, 0)
+emission_ring_height = 0.2
+emission_ring_radius = 1.4
+emission_ring_inner_radius = 1.1
+emission_ring_cone_angle = 90.0
+particle_flag_align_y = true
+direction = Vector3(0, 1, 0)
+spread = 12
+gravity = Vector3(0, 0, 0)
+initial_velocity_min = 1.2
+initial_velocity_max = 2.8
+radial_accel_min = -3.0
+radial_accel_max = -1.5
+damping_min = 1.0
+damping_max = 2.5
+scale_amount_min = 0.6
+scale_amount_max = 1.3
+scale_amount_curve = SubResource("Curve_shrink")
+color_ramp = SubResource("Gradient_8")
+
+[node name="Glitter" type="CPUParticles3D" parent="."]
+physics_interpolation_mode = 2
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.5, 0)
+cast_shadow = 0
+emitting = false
+amount = 24
+lifetime = 1.3
+one_shot = true
+explosiveness = 0.4
+randomness = 0.3
+mesh = SubResource("Mesh_10")
+emission_shape = 6
+emission_ring_axis = Vector3(0, 1, 0)
+emission_ring_height = 0.2
+emission_ring_radius = 1.2
+emission_ring_inner_radius = 0.6
+emission_ring_cone_angle = 90.0
+direction = Vector3(0, 1, 0)
+spread = 20
+gravity = Vector3(0, 0, 0)
+initial_velocity_min = 0.6
+initial_velocity_max = 1.6
+damping_min = 1.0
+damping_max = 2.5
+scale_amount_min = 0.6
+scale_amount_max = 1.3
+color_ramp = SubResource("Gradient_11")

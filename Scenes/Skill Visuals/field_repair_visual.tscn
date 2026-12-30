@@ -1,63 +1,138 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://Scripts/Units/Skills/Base Resource/skill_visual.gd" id="1_visual"]
+[ext_resource type="Shader" path="res://Resources/shaders/skills/healing_ground.gdshader" id="shader_healing_ground"]
+[ext_resource type="Shader" path="res://Resources/shaders/skills/energy_column.gdshader" id="shader_energy_column"]
+[ext_resource type="Shader" path="res://Resources/shaders/skills/glow_mote.gdshader" id="shader_glow_mote"]
 
-[sub_resource type="Gradient" id="Gradient_dot"]
-colors = PackedColorArray(1, 1, 1, 1, 1, 1, 1, 0)
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_Flower"]
+render_priority = -1
+shader = ExtResource("shader_healing_ground")
+shader_parameter/glow_color = Color(0.15, 0.95, 0.45, 1)
+shader_parameter/core_color = Color(0.9, 1, 0.9, 1)
+shader_parameter/heart_color = Color(0.4, 1, 0.7, 1)
+shader_parameter/petals = 6
+shader_parameter/reach = 2.1
+shader_parameter/duration = 1.4
+shader_parameter/bloom_time = 0.3
 
-[sub_resource type="GradientTexture2D" id="Texture_dot"]
-gradient = SubResource("Gradient_dot")
-width = 32
-height = 32
-fill = 1
-fill_from = Vector2(0.5, 0.5)
-fill_to = Vector2(0.5, 0)
+[sub_resource type="PlaneMesh" id="PlaneMesh_Flower"]
+material = SubResource("ShaderMaterial_Flower")
 
-[sub_resource type="StandardMaterial3D" id="Material_dot"]
-transparency = 1
-blend_mode = 1
-shading_mode = 0
-vertex_color_use_as_albedo = true
-albedo_texture = SubResource("Texture_dot")
-billboard_mode = 3
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_Light"]
+render_priority = 1
+shader = ExtResource("shader_energy_column")
+shader_parameter/glow_color = Color(0.2, 0.95, 0.45, 1)
+shader_parameter/width = 1.45
+shader_parameter/height = 2.5
+shader_parameter/speed = 2.6
+shader_parameter/streaks = 6
+shader_parameter/duration = 1.15
 
-[sub_resource type="QuadMesh" id="Mesh_dot"]
-material = SubResource("Material_dot")
-size = Vector2(0.2, 0.2)
+[sub_resource type="CylinderMesh" id="CylinderMesh_Light"]
+material = SubResource("ShaderMaterial_Light")
+top_radius = 1.0
+bottom_radius = 1.0
+height = 1.0
+radial_segments = 32
+rings = 8
+cap_top = false
+cap_bottom = false
 
-[sub_resource type="Gradient" id="Gradient_fade"]
-offsets = PackedFloat32Array(0, 0.15, 0.6, 1)
-colors = PackedColorArray(0.45, 1, 0.55, 0, 0.45, 1, 0.55, 1, 0.45, 1, 0.55, 0.8, 0.45, 1, 0.55, 0)
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_mote_plus"]
+shader = ExtResource("shader_glow_mote")
+shader_parameter/shape = 1
+shader_parameter/core_white = 0.75
+
+[sub_resource type="QuadMesh" id="QuadMesh_mote_plus"]
+material = SubResource("ShaderMaterial_mote_plus")
+size = Vector2(0.42, 0.42)
+
+[sub_resource type="Gradient" id="Gradient_mote"]
+offsets = PackedFloat32Array(0, 0.12, 0.6, 1)
+colors = PackedColorArray(0.35, 1, 0.5, 0, 0.35, 1, 0.5, 1, 0.35, 1, 0.5, 0.85, 0.35, 1, 0.5, 0)
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_mote_dot"]
+shader = ExtResource("shader_glow_mote")
+shader_parameter/shape = 0
+shader_parameter/core_white = 0.75
+
+[sub_resource type="QuadMesh" id="QuadMesh_mote_dot"]
+material = SubResource("ShaderMaterial_mote_dot")
+size = Vector2(0.18, 0.18)
+
+[sub_resource type="Gradient" id="Gradient_mote_2"]
+offsets = PackedFloat32Array(0, 0.12, 0.6, 1)
+colors = PackedColorArray(0.45, 1, 0.6, 0, 0.45, 1, 0.6, 1, 0.45, 1, 0.6, 0.85, 0.45, 1, 0.6, 0)
 
 [node name="Field Repair" type="Node3D"]
 script = ExtResource("1_visual")
-lifetime = 1.3
+lifetime = 1.6
 fit_to_area = true
+
+[node name="Flower" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.05, 0)
+cast_shadow = 0
+extra_cull_margin = 10.0
+mesh = SubResource("PlaneMesh_Flower")
+
+[node name="Light" type="MeshInstance3D" parent="."]
+cast_shadow = 0
+extra_cull_margin = 10.0
+mesh = SubResource("CylinderMesh_Light")
+
+[node name="Plus Signs" type="CPUParticles3D" parent="."]
+physics_interpolation_mode = 2
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.3, 0)
+cast_shadow = 0
+emitting = false
+amount = 11
+lifetime = 1
+one_shot = true
+explosiveness = 0.45
+randomness = 0.3
+mesh = SubResource("QuadMesh_mote_plus")
+emission_shape = 6
+emission_ring_axis = Vector3(0, 1, 0)
+emission_ring_height = 0.3
+emission_ring_radius = 0.8
+emission_ring_inner_radius = 0.55
+emission_ring_cone_angle = 90.0
+direction = Vector3(0, 1, 0)
+spread = 6
+gravity = Vector3(0, 0, 0)
+initial_velocity_min = 1.2
+initial_velocity_max = 2.2
+damping_min = 0.5
+damping_max = 1
+scale_amount_min = 0.6
+scale_amount_max = 1.1
+color_ramp = SubResource("Gradient_mote")
 
 [node name="Motes" type="CPUParticles3D" parent="."]
 physics_interpolation_mode = 2
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.2, 0)
 cast_shadow = 0
 emitting = false
-amount = 45
-lifetime = 0.9
+amount = 26
+lifetime = 1
 one_shot = true
+explosiveness = 0.4
 randomness = 0.3
-mesh = SubResource("Mesh_dot")
+mesh = SubResource("QuadMesh_mote_dot")
 emission_shape = 6
 emission_ring_axis = Vector3(0, 1, 0)
 emission_ring_height = 0.2
-emission_ring_cone_angle = 90.0
-gravity = Vector3(0, 0, 0)
-explosiveness = 0.35
-emission_ring_radius = 0.7
+emission_ring_radius = 0.8
 emission_ring_inner_radius = 0.55
+emission_ring_cone_angle = 90.0
 direction = Vector3(0, 1, 0)
-spread = 8.0
+spread = 14
+gravity = Vector3(0, 0, 0)
 initial_velocity_min = 1.2
-initial_velocity_max = 2.4
+initial_velocity_max = 2.8
 damping_min = 0.5
-damping_max = 1.0
-scale_amount_min = 0.7
-scale_amount_max = 1.4
-color_ramp = SubResource("Gradient_fade")
+damping_max = 1
+scale_amount_min = 0.6
+scale_amount_max = 1.3
+color_ramp = SubResource("Gradient_mote_2")

@@ -28,7 +28,7 @@ $p.WaitForExit(90000); Get-Content "$env:TEMP\gd_out.txt","$env:TEMP\gd_err.txt"
 - `Scripts/Levels/`: `BaseBattleLevel` (selection, orders, aiming, pause, camera
   switching), the battle UI and the camera (`CameraControl`). Levels extend `BaseBattleLevel`.
   `Conditions/` holds the victory conditions, checked by `BattleObjectives`.
-  `Tutorial/` holds the tutorial (`TutorialLevel`). Its texts are in `_get_steps()`: update them when the controls or a mechanic they explain changes.
+  `Terrain/` holds the water and mud. `Tutorial/` holds the tutorial (`TutorialLevel`). Its texts are in `_get_steps()`: update them when the controls or a mechanic they explain changes.
 - `Scripts/Ui/`: what is drawn over units: health bar, damage numbers (`CombatNumber`) and
   crowd control visuals (`ControlVisual`).
 - `Scripts/Units/Base Scripts/`: `BaseUnit`, with `PlayerUnit` and `AIUnit` extending it.
@@ -51,8 +51,11 @@ $p.WaitForExit(90000); Get-Content "$env:TEMP\gd_out.txt","$env:TEMP\gd_err.txt"
 - **Levels and experience:** a unit's stats are `UnitBaseStats.at_level(level)`: the level 1 stats plus the
   `..._per_level` ones. Units in a level have their own `level` (`BaseUnit`, `Reinforcements.unit_level`), and the player's
   get theirs from their loadout. `Squad.give_experience()` rewards the whole roster when the level emits
-  `battle_won`. The formula and the shares are in `Resources/leveling_rules.tres` (`LevelingRules`). Items and skills can
+  `battle_won`, with what the enemies and neutrals that died were worth (`BaseBattleLevel.get_kill_experience()`, no matter who killed them). The formula and the shares are in `Resources/leveling_rules.tres` (`LevelingRules`). Items and skills can
   need a level and stats, checked in Squad Setup, and for skills also when a save is loaded (`UnitData.get_missing_requirements()`, items' changes not counted).
+- **Roles:** the `role` in a unit's file is its natural one. The `role` of a loadout follows its setup: `RoleRules` (`Resources/role_rules.tres`)
+  adds up points for the natural role, another kind of main weapon and the `role_points` of its items and skills. After changing any of them, set it again
+  (`Squad.ROLE_RULES.get_role()`), and once more after every skill that the new role takes away, because that skill counted too. Squad Setup asks first when that unequips a skill. Units placed in a level keep the role in their file.
 - **States:** change state with `change_state()`. Dead units stay in the scene during
   their death animation, so check units with `BaseUnit.is_alive()`, not just `is_instance_valid()`.
 - **Damage and healing:** use `hit_unit()` and `heal()`. `hit_unit()` also rolls critical
@@ -60,12 +63,15 @@ $p.WaitForExit(90000); Get-Content "$env:TEMP\gd_out.txt","$env:TEMP\gd_err.txt"
   passives. Damage over time uses `take_damage()` directly, so it never crits. Both pop up a
   `CombatNumber` above the health bar, so never change health directly. Ticks, repeating
   passives and weapons with several hits set `number_source`, which adds them up in one running total per source.
+- **Battle statistics:** everything that damages, heals or controls a unit passes a `credit` (`UnitBattleStats.Source`: the weapon or
+  skill, from `unit.battle_stats.get_source()`), so a new effect must hand on the one it gets in `apply()`. The level keeps every
+  unit's `UnitBattleStats` in `unit_stats`, and `BattleStatistics` shows them from the end screen.
 - **Pause:** it is custom, not `get_tree().paused`. The level calls `pause()` and
   `resume()` on units. Anything that counts time must stop while `paused` is true.
 - **Skills:** a skill is a `.tres` made in the inspector (`ActiveSkillData` or
   `PassiveSkillData`) and put in a `UnitData`. What it does is its list of `SkillEffect`s
-  (`DamageEffect`, `HealEffect`, `StatEffect`, `KnockbackEffect`, `LungeEffect`, `MarkEffect`, `DamageTakenEffect`,
-  `DamageDealtEffect`, and the crowd control
+  (`DamageEffect`, `HealEffect`, `StatEffect`, `KnockbackEffect`, `LungeEffect`, `RetreatEffect`, `MarkEffect`, `DamageTakenEffect`,
+  `DamageDealtEffect`, `StrafeEffect`, `MissingHealthDamageEffect`, `MaxHealthDamageEffect`, `SplashDamageEffect`, `PullEffect`, `CleanseEffect`, `HealAuraEffect`, `StatAuraEffect`, and the crowd control
   `StunEffect`, `RootEffect`, `SilenceEffect`, `DisarmEffect`, `TauntEffect`), applied in
   order, each with its own strength, duration and choice of who it affects. Every effect is its
   own `.tres` file that several skills can share. The list holds `SkillEffectEntry`s: an effect
@@ -77,12 +83,17 @@ $p.WaitForExit(90000); Get-Content "$env:TEMP\gd_out.txt","$env:TEMP\gd_err.txt"
   one. Units share effects, so effects never store battle state: anything that lasts lives in
   the unit (like `push_along_ground()`) or in `StatusComponent`.
   `SkillTargeting.resolve()` is the only place that decides who a skill hits.
+  A passive's cooldown can be one per target (`cooldown_per_target`), and `melee_only` keeps it to the melee weapon and
+  the skills that hit chosen units with the melee attack (`PassiveSkillData.reacts_to()`).
   Skill descriptions never hold typed numbers, but placeholders (`{cast_range}`, `{1.duration}` = first effect in the list, see
   `SkillData.description`). `{1.result}` adds what the damage or healing comes to with the stats given to `get_description(stats)`.
   Always show that, never `description`.
   An active skill's optional `visual` scene (root: `SkillVisual`, in `Scenes/Skill Visuals/`)
-  is spawned where it takes effect, and an effect's own `visual` (used by passives) on every unit it
-  lands on; the level pauses them through the `SkillVisual.GROUP` group. A buff or debuff that lasts sets its
+  is spawned where it takes effect (for cones and rectangles: at the caster, with its +Z side turned to the aimed point), and an effect's own `visual` (used by passives) on every unit it
+  lands on; the level pauses them through the `SkillVisual.GROUP` group. Build visuals from the shared shaders in
+  `Resources/shaders/skills/` (guns: `weapons/`, crowd control: `status/`), at the level of detail of `shock_field_visual.tscn`, not from flat
+  dots or pictures. They never use `TIME`, which runs on during the pause: `SkillVisual` gives them `age`. `VfxWarmup` draws every scene and shader in those folders once
+  at startup, so they don't stutter on first use, and `Settings` lowers their particles for weaker PCs (`get_particle_amount()`). A buff or debuff that lasts sets its
   effect's `glow_color`, and `BuffGlow` makes the unit glow until it ends.
 - **Victory conditions:** a level's `main_condition` (`MainCondition`) is what the player must do
   to win, and its `extra_conditions` (`ExtraCondition`) are rules that lose the battle when
@@ -102,11 +113,20 @@ $p.WaitForExit(90000); Get-Content "$env:TEMP\gd_out.txt","$env:TEMP\gd_err.txt"
   but the player's. Its `trigger` (`ReinforcementTrigger`, in `Scripts/Levels/Reinforcements/`, one script per kind)
   starts the first wave, and the map and the battle UI count down `warning_time` before each one. Triggers are shared
   resources, so they never store battle state. Units that join a battle go in through `level.add_unit()`.
+- **Sections:** the units of a level wait in `UnitSection`s, as its children. While `unit.is_waiting` they do nothing (`_acts_by_itself()` is
+  false, `get_hostile_units()` is empty). When the player or an ally comes within the `aggro_range` of any section, or a waiting unit is
+  damaged, that section wakes up, and the others follow one by one, the closest first, each after its `wake_delay` (-1 = never because of an alarm elsewhere; at once if somebody
+  gets to them sooner). Allies wait too, with range 0, and wake up with the first section.
+  A section with `starts_after` comes by itself after that time, without an alarm (levels 2, 4, 5 and 7). Units in
+  a section are not direct children of the level, so always use `global_position` for units, never `position`. Neutrals and reinforcements never wait.
+- **Level maps:** each level has its own Terrain3D data and baked navigation in `Resources/Terrain/<Level N>/`: bake it again after changing the
+  terrain. Walls, pillars and boulders are scenes in `Scenes/Levels/Props/`, under the `NavigationRegion3D`. The enemies' and neutrals' `UnitData`s are in
+  `Resources/Units/Level Units/` by rank (Rusty, Soldiers, Elites, Commanders, Wild), and are not in the player's catalog.
 - **Zone tactics:** in levels about holding a zone, `ZoneTactics` (made by the level) commands the enemies
   and the player's units on Auto as teams. While `unit.follows_zone_tactics()` is true, it decides where the
   unit goes and who it attacks, not the unit's own scan. Units with a `goal_zone` are left out.
   With few enemies close (the zone's `crowd_size`), ranged units hold the zone and melee units go a little way out
-  (`melee_chase_distance`) to fight. With many, ranged units retreat and melee units fight for the zone.
+  (`melee_chase_distance`) to fight, or further for enemies that hit a teammate in the zone from there (the last unit of a side does that too, leaving the zone empty). With many, ranged units retreat and melee units fight for the zone.
   It also tells `SkillAutoCast` what a skill is worth because of the zone (like pushing an enemy out of it).
 - **Knockbacks and zones:** `PushWalk` (`unit.push_walk`) is the only code that walks a unit around an enemy to push it the
   right way. `ZoneTactics` uses it to push out of the zone, and `BaseUnit.go_to_push_spot()` to push an objective unit away
@@ -125,10 +145,10 @@ $p.WaitForExit(90000); Get-Content "$env:TEMP\gd_out.txt","$env:TEMP\gd_err.txt"
   HUNTER (goes for the other side's objective unit) or GUARD (protects its own, `guarded_unit`). The rest, which is everybody in
   other battles, do what their role does by default: tanks GUARD the teammate in danger that needs it most (checked all the
   time, `_find_ward()`), assassins are ASSASSIN (go for vulnerable enemies), disrupters DISRUPTER (`SkillAutoCast` hinders who threatens their
-  teammates first), supports SUPPORT (`SupportWalk` decides when they walk to heal, step away or follow) and the others FIGHTER. Battles about holding a
+  teammates first), supports SUPPORT (`SupportWalk` decides when they walk to heal, step away or follow), gunners and bombardiers RANGED (`SupportWalk` only steps them away from enemies that reach them) and the others FIGHTER. Battles about holding a
   zone have no default jobs. It works hunters and guards of objective units out at the start and when a unit dies, escapes or joins, never because of Auto: units have a job without Auto, but only
-  act on it while `_acts_by_itself()`. Each job has its own `Resources/targeting_rules_<job>.tres`, and only guards (`BaseUnit._update_guard()`)
-  and supports move differently. `objective_job_share` of the level says how many hunt or guard.
+  act on it while `_acts_by_itself()`. Each job has its own `Resources/targeting_rules_<job>.tres`, and only guards (`BaseUnit._update_guard()`),
+  supports and RANGED units move differently. `objective_job_share` of the level says how many hunt or guard.
   When the hunted unit is heading for its `goal_zone`, units faster than it hunt first.
 - **Battle styles:** a condition changes how the player's units with a default job fight on Auto by returning a `BattleStyle`
   (`Resources/battle_style_<condition>.tres`) in `get_player_style()`. The styles of all conditions add up in
@@ -176,7 +196,7 @@ $p.WaitForExit(90000); Get-Content "$env:TEMP\gd_out.txt","$env:TEMP\gd_err.txt"
   the weapon scenes in the slots (mirrored with X scale -1 on `.R`), and `BaseUnit` puts the
   items' stat effects on the unit for the whole battle. Weapon models are their own `.glb` in
   `Resources/3d models/Weapons/<Melee|Gun|Artillery>/<weapon>/`, modeled for the left side with the origin at the mount and
-  pointing straight ahead (`UnitModel.melee_mount_tilt` tilts melee items to the unit's mount, like K-buto's horn),
+  pointing straight ahead (`UnitModel.melee_mount_tilt` tilts melee items to the unit's mount, like K-buto's horn, or backward for H-achi's stinger),
   with scenes in `Scenes/Imported 3D Models/Weapons/`. A gun's tip is a `Marker3D` named
   `Muzzle`, which `UnitModel` hands to `GunEffects`. A weapon uses material names the body's
   `TeamMaterials` already lists, so it changes color with the unit. A weapon made for every unit
@@ -197,12 +217,35 @@ $p.WaitForExit(90000); Get-Content "$env:TEMP\gd_out.txt","$env:TEMP\gd_err.txt"
   level select screen (`LevelSelect`) offers, by the name of each scene's root node.
 - **Movement:** units move through `_steer()` and `_move_with_avoidance()`, which handle
   turning, leg pacing and avoiding other units. Don't call `move_and_slide()` directly.
+- **Shooting on the move:** units normally stand and face their target to attack with the main weapon, and are slowed until its
+  cooldown ends (`ATTACKING_SPEED_MULTIPLIER`). With a `StrafeEffect` and a ranged main weapon (`unit.is_strafing()`, T-ombo's passive),
+  `_update_strafe()` picks a target, faces it and shoots in any state, `_steer()` moves the unit without turning it, and the
+  effect's `speed_multiplier` is used instead. `is_attack_landing()` ignores those shots, so nothing waits for them.
 - **Physics interpolation** is on: units move in physics steps and are drawn between them.
   Anything moved outside `_physics_process` (camera, ground previews, threat zones, bullets,
   leg targets) sets `physics_interpolation_mode` to OFF, and anything drawn on a unit uses
   `get_global_transform_interpolated()`, not `global_position`.
-- **Distances** between units are measured on the ground (ignore Y) and usually from
-  body edge to body edge, using `get_body_radius()`.
+- **Distances** between units usually go from body edge to body edge (`edge_distance_to()`), where height counts as
+  the gap between the two bodies: 0 on the same ground. All ranges use it, and skill and weapon areas count height
+  the same way. `ground_distance_to()` ignores height, for things that are not a range.
+- **Line of sight:** `BaseUnit.can_see()` is the only check: a ray to the middle of the target's body,
+  blocked by terrain and obstacles, never by units. It starts in the middle of the unit, and for a ranged
+  weapon at the height of its tip (`UnitWeapon.has_sight()`, side guns from their own mount), so it follows the bullets. Melee, instant shots and skills that pick single units need it;
+  shells and skills with an area do not. Ask `UnitWeapon.can_reach()` or `SkillTargeting.can_reach()` (range and sight
+  together), not only the range.
+- **Shapes on the ground:** everything painted on the ground (ranges, skill areas, zones, threat zones, the move marker) is a
+  `GroundShape`, whose shader finds the ground in the depth buffer, so it follows any terrain. Never use a flat mesh for it.
+  `set_heights()` makes height count like the rule it shows. Units are left out by a stencil mark that `UnitModel.apply_team()`
+  puts on their materials, so a unit or weapon material must be a `BaseMaterial3D` (or write the same stencil itself).
+- **Terrains:** water and mud are `TerrainArea`s: closed `Path3D` outlines placed in a level (`water_area.tscn`, `mud_area.tscn`), each
+  kind its own script. Ask `has_point()` who is inside, and override `get_effect()` to put an effect on units
+  while they are inside (mud: `effect_muddy.tres`, a slow and its debuff; `BaseUnit._update_terrain()`). Only flying units (`unit.is_flying()`) cross water: in levels with a `WaterArea`, `TerrainNavigation` bakes the ground again
+  when the level starts, and flying units get a navigation map of their own. So always find ways and walkable points through the unit
+  (`get_route_to()`, `get_ground_below()`, or its `nav_agent.get_navigation_map()`), never through the map of the world.
+- **Out of reach:** units that act by themselves don't stand around under fire from an enemy that the terrain keeps out of their reach, like a
+  flying unit over water (`BaseUnit._is_out_of_reach()`): they fight somebody else, or leave its range (`_keep_away()`).
+- **Physics layers:** 1 is the terrain with its obstacles, 2 the units (`BaseUnit.TERRAIN_LAYER`, `UNIT_LAYER`). Everything on
+  layer 1 blocks the sight and counts as floor.
 
 ## Conventions
 

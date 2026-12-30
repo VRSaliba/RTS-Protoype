@@ -1,7 +1,7 @@
 class_name BattleEndScreen
 extends CanvasLayer
 ## The Victory or Defeat screen, shown by the level when the battle ends. It only reports
-## which button was pressed.
+## which button was pressed, except for Statistics, which opens on top of it.
 
 signal retry_pressed
 signal squad_setup_pressed
@@ -16,6 +16,8 @@ const DEFEAT_COLOR: Color = Color(1.0, 0.35, 0.3)
 @onready var time_label: Label = %TimeLabel
 @onready var optional_label: Label = %OptionalLabel
 @onready var experience_grid: GridContainer = %ExperienceGrid
+@onready var statistics_button: Button = %StatisticsButton
+@onready var statistics: BattleStatistics = %BattleStatistics
 @onready var retry_button: Button = %RetryButton
 @onready var squad_setup_button: Button = %SquadSetupButton
 @onready var choose_level_button: Button = %ChooseLevelButton
@@ -25,6 +27,7 @@ const DEFEAT_COLOR: Color = Color(1.0, 0.35, 0.3)
 # No button takes the focus: the player may press Space to pause just as the battle ends, and
 # that would press the button.
 func _ready() -> void:
+	statistics_button.pressed.connect(statistics.open)
 	retry_button.pressed.connect(retry_pressed.emit)
 	squad_setup_button.pressed.connect(squad_setup_pressed.emit)
 	choose_level_button.pressed.connect(choose_level_pressed.emit)

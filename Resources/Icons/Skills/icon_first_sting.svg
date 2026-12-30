@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128">
+<defs><radialGradient id="bg" cx="50%" cy="40%" r="70%"><stop offset="0" stop-color="#5a2408"/><stop offset="1" stop-color="#121016"/></radialGradient></defs>
+<rect x="4" y="4" width="120" height="120" rx="16" fill="url(#bg)" stroke="#f0c040" stroke-width="6"/>
+<g stroke="#26262c" stroke-width="3" stroke-linejoin="round"><path d="M22,20 Q50,6 66,34 Q74,52 64,64 Q50,70 34,58 Q12,42 22,20 Z" fill="#f0b414"/><path d="M34,14 Q30,34 30,55 L40,61 Q42,34 48,15 Z" fill="#26262c"/><path d="M60,25 Q54,44 52,66 L62,65 Q66,50 68,40 Z" fill="#26262c"/><path d="M62,62 L70,56 L112,110 Z" fill="#dcdce2"/></g><g fill="#ff6a28" stroke="#26262c" stroke-width="2.5"><path d="M112,60 L98,84 L88,74 Z"/><path d="M56,112 L84,100 L74,88 Z"/></g>
+</svg>

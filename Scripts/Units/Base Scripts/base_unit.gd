@@ -1,6 +1,9 @@
 extends CharacterBody3D
 class_name BaseUnit
 
+## The physics layers from the project settings: the ground with its obstacles, and the units.
+const TERRAIN_LAYER: int = 1
+const UNIT_LAYER: int = 2
 const COMBAT_NUMBER: PackedScene = preload("res://Scenes/Units/combat_number.tscn")
 # What each job (see Job) looks for in a target.
 const TARGETING_RULES: Dictionary[Job, TargetingRules] = {
@@ -11,6 +14,7 @@ const TARGETING_RULES: Dictionary[Job, TargetingRules] = {
 	Job.ASSASSIN: preload("res://Resources/targeting_rules_assassin.tres"),
 	Job.DISRUPTER: preload("res://Resources/targeting_rules_disrupter.tres"),
 	Job.SUPPORT: preload("res://Resources/targeting_rules_support.tres"),
+	Job.RANGED: preload("res://Resources/targeting_rules_ranged.tres"),
 }
 
 @onready var nav_agent: NavigationAgent3D = $NavigationAgent3D
@@ -86,6 +90,11 @@ const TARGETING_RULES: Dictionary[Job, TargetingRules] = {
 ## in one physics step, in meters, so a pushed unit never goes up or down a cliff.
 @export var push_max_step_height: float = 0.3
 
+@export_group("Statistics")
+## A unit that damaged or controlled this one gets an assist when a teammate kills it within this many
+## seconds of battle time.
+@export var assist_window: float = 10.0
+
 signal damage_dealt
 signal damage_taken
 signal death_animation_finished
@@ -99,6 +108,8 @@ var paused: bool = false
 # This unit's own copy of unit_data.base_stats at its level, made in _ready().
 # Change this one during play (health, speed), never the shared resource.
 var base_stats: UnitBaseStats
+## What the unit did in this battle, for the statistics after it.
+var battle_stats: UnitBattleStats
 
 # --- Model and animation -----------------------------------------------------
 # The selection ring meshes were designed for a capsule of this radius.
@@ -152,6 +163,9 @@ var _turning_on_spot: bool = false
 # Extra velocity this frame that makes the unit turn around the middle of its
 # feet instead of around its own origin.
 var _turn_shift: Vector3 = Vector3.ZERO
+## What the movement speed is multiplied by from the start of an attack with the main weapon until its
+## cooldown ends. Units with a StrafeEffect use the multiplier of that effect.
+const ATTACKING_SPEED_MULTIPLIER: float = 0.5
 
 # --- Avoiding other units ----------------------------------------------------
 # Units that are moving give way to units that are standing still.
@@ -189,6 +203,10 @@ const BACK_AWAY_INTERVAL: float = 0.25
 # the directions it tries, in degrees from straight away.
 const BACK_AWAY_AHEAD: float = 1.5
 const BACK_AWAY_ANGLES: Array[float] = [0.0, 30.0, -30.0, 60.0, -60.0, 90.0, -90.0]
+# How many places around an enemy it looks at to get out of its range (see _keep_away()).
+const KEEP_AWAY_DIRECTIONS: int = 16
+# See _update_terrain().
+var _terrain_effects: Array[SkillEffect] = []
 # Time until a unit that acts by itself looks for a target again.
 var _scan_timer: float = 0.0
 ## Set in battles about holding a zone. It decides where the unit goes and who it attacks while the
@@ -199,8 +217,18 @@ var zone_tactics: ZoneTactics
 var is_objective: bool = false
 ## What the unit does in the battle while it acts by itself. See ObjectiveTactics, which decides it.
 ## NONE in battles without one.
-enum Job { NONE, FIGHTER, HUNTER, GUARD, ASSASSIN, DISRUPTER, SUPPORT }
+enum Job { NONE, FIGHTER, HUNTER, GUARD, ASSASSIN, DISRUPTER, SUPPORT, RANGED }
 var job: Job = Job.NONE
+# What the player reads about each job. Guards also say who they guard.
+const JOB_TEXTS: Dictionary[Job, String] = {
+	Job.FIGHTER: "fighting",
+	Job.HUNTER: "hunting the target",
+	Job.GUARD: "guarding",
+	Job.ASSASSIN: "hunting vulnerable enemies",
+	Job.DISRUPTER: "hindering enemies",
+	Job.SUPPORT: "supporting teammates",
+	Job.RANGED: "fighting from a distance",
+}
 ## The unit that a guard protects. It may be dead.
 var guarded_unit: BaseUnit
 ## How the victory conditions want the unit to fight while it acts by itself. Set by ObjectiveTactics.
@@ -218,6 +246,10 @@ var _forced_target: BaseUnit
 var _forced_timer: float = 0.0
 # How often the unit checks that, in seconds.
 const FORCED_INTERVAL: float = 0.25
+# Who a unit that can shoot on the move faces and shoots at (see _update_strafe()). It may have been freed.
+var _strafe_target: BaseUnit
+# Whether it is facing that target this frame, so walking does not turn it.
+var _is_strafe_aiming: bool = false
 # Counts swings so a cancelled swing's fallback timer can't affect a later one.
 var swing_serial: int = 0
 
@@ -226,7 +258,7 @@ var swing_serial: int = 0
 var skills: SkillComponent
 # Walks around an enemy to push it the right way with a skill.
 var push_walk := PushWalk.new(self)
-## Where the unit walks to by itself as a support.
+## Where the unit walks to by itself as a support, and how it steps away from enemies as a gunner or bombardier.
 var support_walk := SupportWalk.new(self)
 # A push has to send an enemy at least this much further from its zone, in meters, to walk around it.
 const GOOD_PUSH_DISTANCE: float = 0.5
@@ -286,6 +318,7 @@ func _ready() -> void:
 		return
 	# Every unit gets its own copy of its stats, so units never share health.
 	base_stats = unit_data.base_stats.at_level(level)
+	battle_stats = UnitBattleStats.new(self)
 	
 	# Must exist before the skills: a passive can put effects on the unit at once.
 	statuses = StatusComponent.new()
@@ -333,11 +366,13 @@ func _ready() -> void:
 	add_to_group(Teams.group_name(team))
 
 func _physics_process(delta: float) -> void:
+	_update_terrain()
 	health_bar.state_label.text = UnitState.find_key(current_state)
 	health_bar.status_label.text = statuses.get_names()
 	health_bar.mana_bar.value = base_stats.mana_points
 	if not paused:
 		_battle_time += delta
+		_record_targets(delta)
 	is_turning = false
 	_moved_this_frame = false
 	_update_forced_target(delta)
@@ -347,7 +382,9 @@ func _physics_process(delta: float) -> void:
 	_update_weapons(delta)
 	# A lunging unit (see push_along_ground) does nothing else until the lunge ends, and a
 	# stunned or knocked back one until that ends.
+	_is_strafe_aiming = false
 	if not _update_push(delta) and not is_stunned():
+		_update_strafe()
 		match current_state:
 			UnitState.MOVING: state_moving()
 			UnitState.ATTACKING: state_attacking()
@@ -375,9 +412,26 @@ func ground_distance_to(other: BaseUnit) -> float:
 	offset.y = 0.0
 	return offset.length()
 
-## Ground distance from the edge of this unit's body to the edge of the other's.
-func edge_distance_to(other: BaseUnit) -> float:
-	return maxf(ground_distance_to(other) - get_body_radius() - other.get_body_radius(), 0.0)
+## Distance from the edge of this unit's body to the edge of the other's. Height counts too, as the
+## gap between the top of the lower one and the feet of the higher one, so it makes no difference
+## between units on the same ground. `from` is where the middle of this unit's body would be.
+func edge_distance_to(other: BaseUnit, from: Vector3 = global_position) -> float:
+	var offset := other.global_position - from
+	var ground_gap := Vector2(offset.x, offset.z).length() - get_body_radius() - other.get_body_radius()
+	var height_gap := absf(offset.y) - (get_body_height() + other.get_body_height()) / 2.0
+	return Vector2(maxf(ground_gap, 0.0), maxf(height_gap, 0.0)).length()
+
+## Whether no terrain or obstacle is between `from` and the middle of the other unit's body. Other units
+## do not block the sight. Weapons look from their own place (see UnitWeapon.has_sight()).
+func can_see(other: BaseUnit, from: Vector3 = global_position) -> bool:
+	if other == self:
+		return true
+	var query := PhysicsRayQueryParameters3D.create(from, other.global_position, TERRAIN_LAYER)
+	return get_world_3d().direct_space_state.intersect_ray(query).is_empty()
+
+## Where the middle of the unit's body would be if it stood at `point` on the ground.
+func get_center_at(point: Vector3) -> Vector3:
+	return Vector3(point.x, get_ground_height(point) + get_body_height() / 2.0, point.z)
 
 ## How much of its health the unit has left: 1 = full, 0 = none.
 func get_health_ratio() -> float:
@@ -492,9 +546,9 @@ func state_attacking() -> void:
 	var in_range: bool
 	if _is_side_swinging():
 		# Hitting somebody with a melee weapon that is not the main one: stand and face them.
-		in_range = main_weapon.is_in_range(attack_target)
+		in_range = main_weapon.can_reach(attack_target)
 		if is_alive(_swing_target):
-			_steer_to(_swing_target.position, _swing_target, _swing_weapon.item.max_range)
+			_steer_to(_swing_target.global_position, _swing_target, _swing_weapon.item.max_range)
 	else:
 		in_range = _walk_into_attack_range()
 	if in_range or _is_side_swinging():
@@ -521,7 +575,7 @@ func _walk_into_attack_range() -> bool:
 	var margin := main_weapon.item.max_range
 	melee_slot.update(attack_target, get_physics_process_delta_time())
 	if melee_slot.reached:
-		_steer_to(attack_target.position, attack_target, margin)
+		_steer_to(attack_target.global_position, attack_target, margin)
 		return true
 	if melee_slot.taken:
 		_detour.preferred_side = melee_slot.get_detour_side()
@@ -529,21 +583,22 @@ func _walk_into_attack_range() -> bool:
 		_detour.preferred_side = 0
 		return false
 	if melee_slot.long_way:
-		_steer_to(attack_target.position, attack_target, margin)
+		_steer_to(attack_target.global_position, attack_target, margin if main_weapon.has_sight(attack_target) else 0.0)
 		return false
 	# Every spot is taken: wait close by.
-	_steer_to(attack_target.position, attack_target, melee_wait_distance)
+	_steer_to(attack_target.global_position, attack_target, melee_wait_distance)
 	if edge_distance_to(attack_target) <= melee_wait_distance:
 		velocity = Vector3.ZERO
 	return false
 
-# The same for guns and artillery: closer when the target is too far away, further when it is
-# too close.
+# The same for guns and artillery: closer when the target is too far away or out of sight, further
+# when it is too close.
 func _walk_into_firing_range() -> bool:
 	var weapon := main_weapon.item
 	var distance := edge_distance_to(attack_target)
 	var far_enough := minf(weapon.min_range + back_away_extra, (weapon.min_range + weapon.max_range) / 2.0)
-	if is_rooted():
+	var has_sight := main_weapon.has_sight(attack_target)
+	if is_rooted() or not has_sight:
 		_backing_away = false
 	elif distance < weapon.min_range:
 		_backing_away = true
@@ -553,9 +608,9 @@ func _walk_into_firing_range() -> bool:
 		_back_away_timer = 0.0
 	elif _walk_away_from(attack_target, far_enough):
 		return false
-	_steer_to(attack_target.position, attack_target, weapon.max_range)
-	if distance > weapon.max_range:
-		# The end of the path, still out of range: the target cannot be reached.
+	_steer_to(attack_target.global_position, attack_target, weapon.max_range if has_sight else 0.0)
+	if distance > weapon.max_range or not has_sight:
+		# The end of the path, still out of range or sight: the target cannot be reached.
 		if nav_agent.is_navigation_finished() and not _detour.active:
 			velocity = Vector3.ZERO
 		return false
@@ -600,6 +655,42 @@ func find_point_away_from(target: BaseUnit, distance: float) -> Vector3:
 func fights_in_melee() -> bool:
 	return main_weapon != null and main_weapon.is_melee()
 
+## Whether the unit can shoot its main weapon while it moves and turns (see StrafeEffect).
+func is_strafing() -> bool:
+	return main_weapon != null and not main_weapon.is_melee() and statuses.get_strafe() != null
+
+# Turns a strafing unit to its target and shoots, whether it is moving, attacking or idle.
+func _update_strafe() -> void:
+	if paused or not is_strafing() or _is_side_swinging() \
+			or current_state in [UnitState.USING_SKILL, UnitState.DEAD]:
+		return
+	_strafe_target = _find_strafe_target()
+	if _strafe_target == null:
+		return
+	_is_strafe_aiming = true
+	var offset := _strafe_target.global_position - global_position
+	_turn_toward(atan2(offset.x, offset.z))
+	if main_weapon.can_reach(_strafe_target) and main_weapon.is_in_arc(_strafe_target) \
+			and _can_attack_with(main_weapon):
+		attack(main_weapon, _strafe_target)
+
+# The attack target if it is in reach. Otherwise the last target, for as long as it is, or another one.
+func _find_strafe_target() -> BaseUnit:
+	if is_alive(attack_target) and _can_aim_at(attack_target):
+		return attack_target
+	var last: BaseUnit = null
+	if is_alive(_strafe_target) and Diplomacy.is_hostile(team, _strafe_target.team) \
+			and _can_aim_at(_strafe_target):
+		last = _strafe_target
+	if last and main_weapon.is_in_range(last):
+		return last
+	var found := main_weapon.find_target(true)
+	return found if found else last
+
+# Whether the main weapon reaches `target`, or would if it were not too close.
+func _can_aim_at(target: BaseUnit) -> bool:
+	return edge_distance_to(target) <= main_weapon.item.max_range and main_weapon.has_sight(target)
+
 # Counts the time of every weapon. Guns and artillery that are not the main weapon also aim and
 # fire by themselves here, whatever the unit is doing and without turning it.
 func _update_weapons(delta: float) -> void:
@@ -621,6 +712,16 @@ func _acts_by_itself() -> bool:
 ## Whether the unit gets its orders from the battle's ZoneTactics right now.
 func follows_zone_tactics() -> bool:
 	return zone_tactics != null and _acts_by_itself() and not is_target_forced()
+
+## What the unit does while it acts by itself, for the player to read. Empty when it has no job.
+func describe_job() -> String:
+	if zone_tactics:
+		return "fighting for the zone"
+	if job == Job.GUARD:
+		# Until ObjectiveTactics gives it another job, a guard whose unit died just fights.
+		return "%s %s" % [JOB_TEXTS[job], guarded_unit.unit_data.display_name] if is_alive(guarded_unit) \
+				else JOB_TEXTS[Job.FIGHTER]
+	return JOB_TEXTS.get(job, "")
 
 # --- Taunts and marks (see TauntEffect and MarkEffect) ---------------------------
 
@@ -691,7 +792,7 @@ func _can_get_to(target: BaseUnit) -> bool:
 	if fights_in_melee() and target == attack_target and current_state == UnitState.ATTACKING \
 			and melee_slot.is_full:
 		return false
-	if main_weapon.is_in_range(target):
+	if main_weapon.can_reach(target):
 		return true
 	if is_rooted():
 		return false
@@ -702,9 +803,57 @@ func _can_get_to(target: BaseUnit) -> bool:
 	var route := get_route_to(target.global_position)
 	if route.is_empty():
 		return false
-	var way_left := route[-1] - target.global_position
-	return Vector2(way_left.x, way_left.z).length() \
-			<= main_weapon.item.max_range + get_body_radius() + target.get_body_radius()
+	var end := get_center_at(route[-1])
+	return edge_distance_to(target, end) <= main_weapon.item.max_range and main_weapon.has_sight(target, end)
+
+# Whether the terrain keeps the unit from getting close enough to `target`, like a flying unit over water.
+# Units that are only in the way do not count.
+func _is_out_of_reach(target: BaseUnit) -> bool:
+	if main_weapon == null or main_weapon.can_reach(target):
+		return false
+	var route := get_route_to(target.global_position)
+	if route.is_empty():
+		return false
+	# A melee unit needs a spot of its own there (see MeleeSlot).
+	var reach := main_weapon.item.max_range * (MeleeSlot.RANGE_PART if fights_in_melee() else 1.0)
+	return edge_distance_to(target, get_center_at(route[-1])) > reach
+
+# Walks out of range of the closest enemy that can hit this unit from where it cannot be reached, so that
+# nobody can stay over water and shoot at units that only stand there. False when there is no need, or
+# nowhere to go.
+func _keep_away() -> bool:
+	var threat: BaseUnit = null
+	var threat_range := 0.0
+	for unit in get_hostile_units():
+		var unit_range := 0.0
+		for weapon in unit.weapons:
+			unit_range = maxf(unit_range, weapon.item.max_range)
+		if edge_distance_to(unit) <= unit_range + back_away_extra and _is_out_of_reach(unit) \
+				and (threat == null or edge_distance_to(unit) < edge_distance_to(threat)):
+			threat = unit
+			threat_range = unit_range
+	if threat == null:
+		return false
+	# The place around the enemy that is the shortest walk away.
+	var distance := threat_range + BACK_AWAY_AHEAD + get_body_radius() + threat.get_body_radius()
+	var best := Vector3.INF
+	var shortest := INF
+	for i in KEEP_AWAY_DIRECTIONS:
+		var wanted := threat.global_position + Vector3.FORWARD.rotated(Vector3.UP, TAU * i / KEEP_AWAY_DIRECTIONS) * distance
+		var route := get_route_to(get_ground_below(wanted))
+		if route.is_empty() or Vector2(route[-1].x - wanted.x, route[-1].z - wanted.z).length() > 0.5 \
+				or not is_spot_free(route[-1]):
+			continue
+		var length := 0.0
+		for j in range(1, route.size()):
+			length += route[j - 1].distance_to(route[j])
+		if length < shortest:
+			shortest = length
+			best = route[-1]
+	if best == Vector3.INF:
+		return false
+	walk_to(best)
+	return true
 
 # Idle units that act by themselves keep looking for hostile units. This also covers a
 # neutral unit whose team has just been provoked, and units that were ready before the
@@ -715,7 +864,7 @@ func _update_target_scan(delta: float) -> void:
 	if push_walk.is_active():
 		push_walk.update()
 		return
-	if job == Job.SUPPORT and support_walk.update():
+	if (job == Job.SUPPORT or job == Job.RANGED) and support_walk.update():
 		return
 	if is_guarding():
 		_update_guard(delta)
@@ -821,7 +970,7 @@ func is_heading_for_goal() -> bool:
 func is_chasing() -> bool:
 	return current_state == UnitState.ATTACKING and is_alive(attack_target) \
 			and attack_target.is_walking and attack_target.is_heading_for_goal() \
-			and prioritizes(attack_target) and not main_weapon.is_in_range(attack_target)
+			and prioritizes(attack_target) and not main_weapon.can_reach(attack_target)
 
 ## Sends the unit around its target, if that one stopped on the way to its zone, to push it away from
 ## there with its skill (see PushWalk). Returns whether it is going.
@@ -849,17 +998,19 @@ func is_spot_free(spot: Vector3) -> bool:
 func get_battle_time() -> float:
 	return _battle_time
 
-# How far the unit has to walk before its main weapon reaches `target`.
+# How far the unit has to walk before its main weapon reaches `target`. For a target in range but out
+# of sight, that can be all the way.
 func _get_walk_distance(target: BaseUnit) -> float:
 	if main_weapon == null:
 		return ground_distance_to(target)
-	if main_weapon.is_in_range(target):
+	if main_weapon.can_reach(target):
 		return 0.0
 	var route := get_route_to(target.global_position)
 	var length := 0.0
 	for i in range(1, route.size()):
 		length += route[i - 1].distance_to(route[i])
-	return maxf(length - main_weapon.item.max_range - get_body_radius() - target.get_body_radius(), 0.0)
+	var reach := 0.0 if main_weapon.is_in_range(target) else main_weapon.item.max_range
+	return maxf(length - reach - get_body_radius() - target.get_body_radius(), 0.0)
 
 ## The hostile unit with the best score that this unit can get to, leaving out the ones in
 ## `excluded`. The closest of equally good ones. Null when there is none.
@@ -907,7 +1058,7 @@ func _get_stay_range() -> float:
 # Whether a unit that stays with its team may go for `unit`: it attacks one of them, is close to a
 # teammate, or can be attacked from here.
 func _is_near_team(unit: BaseUnit) -> bool:
-	if unit.is_attacking(self) or (main_weapon != null and main_weapon.is_in_range(unit)):
+	if unit.is_attacking(self) or (main_weapon != null and main_weapon.can_reach(unit)):
 		return true
 	var stay_range := _get_stay_range()
 	return get_teammates().any(func(teammate: BaseUnit) -> bool:
@@ -924,7 +1075,7 @@ func is_guarding() -> bool:
 func _is_threat(unit: BaseUnit) -> bool:
 	return unit.is_attacking(guarded_unit) or unit.is_attacking(self) \
 			or guarded_unit.edge_distance_to(unit) <= TARGETING_RULES[Job.GUARD].guard_range \
-			or (main_weapon != null and main_weapon.is_in_range(unit))
+			or (main_weapon != null and main_weapon.can_reach(unit))
 
 # Fights the threats, and stays close to the guarded unit while there are none.
 func _update_guard(delta: float) -> void:
@@ -938,6 +1089,8 @@ func _update_guard(delta: float) -> void:
 	var target := _find_target()
 	if target:
 		set_attack_target(target)
+	elif _keep_away():
+		return
 	elif edge_distance_to(guarded_unit) > TARGETING_RULES[Job.GUARD].follow_distance \
 			or (current_state == UnitState.MOVING and guarded_unit.is_walking):
 		walk_to(_get_guard_spot())
@@ -964,6 +1117,9 @@ func _update_fight(delta: float) -> void:
 		return
 	_fight_timer = scan_interval
 	var target := _find_target()
+	if target == null and _is_out_of_reach(attack_target):
+		attack_best_target()
+		return
 	if target == null or target == attack_target:
 		return
 	if not _can_get_to(attack_target):
@@ -974,7 +1130,7 @@ func _update_fight(delta: float) -> void:
 
 # Whether something is in the way to the attack target.
 func _is_kept_from_target() -> bool:
-	return not main_weapon.is_in_range(attack_target) and (is_way_blocked() \
+	return not main_weapon.can_reach(attack_target) and (is_way_blocked() \
 			or stuck_seconds >= DetourPlanner.JAMMED_TIME \
 			or (_backing_away and _back_away_point == Vector3.INF))
 
@@ -992,10 +1148,12 @@ func _steer_to(destination: Vector3, target: BaseUnit = null, margin: float = 0.
 		stop_distance: float = arrive_distance) -> void:
 	var goal := destination
 	if target != null and edge_distance_to(target) <= margin:
-		# Close enough: only turn to face it.
+		# Close enough: turn straight to it, because the path may lead around a cliff.
 		_detour.reset()
 		_reset_stuck_check()
-	elif avoid_other_units:
+		velocity = _steer(global_position.direction_to(destination), global_position.distance_to(destination))
+		return
+	if avoid_other_units:
 		# How close to the destination the unit stops.
 		var reach := stop_distance
 		if target != null:
@@ -1053,16 +1211,19 @@ func get_ground_below(point: Vector3) -> Vector3:
 ## unit under the mouse. For things drawn on the floor, because the navigation mesh floats
 ## too far above it.
 func get_ground_height(point: Vector3) -> float:
-	var query := PhysicsRayQueryParameters3D.create(point + Vector3.UP * 0.1, point + Vector3.DOWN * 10.0, 1)
-	var bodies: Array[RID] = []
-	for unit in SkillTargeting.living_units(self):
-		bodies.append(unit.get_rid())
-	query.exclude = bodies
+	var ground := find_ground(point, 0.1, 10.0)
+	return ground.y if ground != Vector3.INF else point.y
+
+## The first floor straight below a spot `above` meters over `point`, down to `below` meters under
+## it. Vector3.INF when there is none.
+func find_ground(point: Vector3, above: float, below: float) -> Vector3:
+	var query := PhysicsRayQueryParameters3D.create(
+			point + Vector3.UP * above, point + Vector3.DOWN * below, TERRAIN_LAYER)
 	var hit := get_world_3d().direct_space_state.intersect_ray(query)
-	return hit["position"].y if hit else point.y
+	return hit["position"] if hit else Vector3.INF
 
 ## Slides the unit along the ground by `offset` (only its flat part counts) over `time`
-## seconds of battle time, starting fast and slowing to a stop. Used by LungeEffect, and
+## seconds of battle time, starting fast and slowing to a stop. Used by LungeEffect and RetreatEffect, and
 ## by knock_back(). The unit keeps its state but does nothing else until the push ends.
 func push_along_ground(offset: Vector3, time: float) -> void:
 	if current_state == UnitState.DEAD:
@@ -1198,19 +1359,16 @@ func _steer(direction: Vector3, distance: float) -> Vector3:
 	var flat := Vector3(direction.x, 0.0, direction.z)
 	if flat.length() < 0.01:
 		return Vector3.ZERO
+	if is_strafing():
+		return _strafe(direction, distance)
 	
 	var target_yaw := atan2(flat.x, flat.z)
 	if _dodge_direction:
 		target_yaw = lerp_angle(target_yaw, atan2(_dodge_direction.x, _dodge_direction.z), dodge_turn_ratio)
-	var difference := angle_difference(rotation.y, target_yaw)
-	# The unit never turns faster than its legs can follow.
-	var pace := legs.get_pace() if legs else 1.0
-	var turn_rate := base_stats.turn_speed * pace
+	var turn_rate := _get_turn_rate()
 	var delta := maxf(get_physics_process_delta_time(), 0.0001)
-	var step := turn_rate * delta
 	var yaw_before := rotation.y
-	rotation.y += clampf(difference, -step, step)
-	is_turning = absf(difference) > deg_to_rad(3.0)
+	var difference := _turn_toward(target_yaw)
 	
 	# Turning on the spot: the unit stays exactly where it is until it faces its path.
 	var limit := deg_to_rad(base_stats.turn_in_place_angle)
@@ -1241,9 +1399,35 @@ func _steer(direction: Vector3, distance: float) -> Vector3:
 	result.y = direction.normalized().y * get_movement_speed()
 	return result
 
+# The velocity to go straight toward `direction`, whatever way the unit faces. It turns that way only
+# while it has no target to face.
+func _strafe(direction: Vector3, distance: float) -> Vector3:
+	_turning_on_spot = false
+	if not _is_strafe_aiming:
+		_turn_toward(atan2(direction.x, direction.z))
+	var flat := Vector3(direction.x, 0.0, direction.z).normalized()
+	# Not past the point it is heading for.
+	var delta := maxf(get_physics_process_delta_time(), 0.0001)
+	var result := flat * minf(get_movement_speed(), distance / delta)
+	# Keep the vertical part of the path direction, so the unit settles on the ground.
+	result.y = direction.normalized().y * get_movement_speed()
+	return result
+
+# Turns the unit toward `yaw`, as far as it can in this frame. Returns how far off it was, in radians.
+func _turn_toward(yaw: float) -> float:
+	var difference := angle_difference(rotation.y, yaw)
+	var step := _get_turn_rate() * maxf(get_physics_process_delta_time(), 0.0001)
+	rotation.y += clampf(difference, -step, step)
+	is_turning = absf(difference) > deg_to_rad(3.0)
+	return difference
+
+# In radians per second. The unit never turns faster than its legs can follow.
+func _get_turn_rate() -> float:
+	return base_stats.turn_speed * (legs.get_pace() if legs else 1.0)
+
 ## Queues the active skill. `target` is the unit chosen for a CHOOSE_UNIT skill and
 ## `point` the aimed ground point of a CHOOSE_AREA skill; automatic skills need
-## neither. The unit walks to a chosen target if it is out of range, turns to face where
+## neither. The unit walks to a chosen target if it is out of range or sight, turns to face where
 ## the skill will hit, plays the animation and applies the effect. Like attack orders, nothing happens while the
 ## battle is paused. Returns false when the skill cannot be used (cooldown, mana,
 ## nobody to affect...). SkillComponent's get_use_block_reason() tells why.
@@ -1346,9 +1530,9 @@ func state_using_skill() -> void:
 		if not SkillTargeting.is_valid_choice(skill, self, skill_target):
 			_end_skill()
 			return
-		if edge_distance_to(skill_target) > skill.get_range():
+		if not SkillTargeting.can_reach(skill, self, skill_target):
 			# Walk toward the target, the same way an attack does.
-			_steer_to(skill_target.position, skill_target, skill.get_range())
+			_steer_to(skill_target.global_position, skill_target, skill.get_range() if can_see(skill_target) else 0.0)
 			_move_with_avoidance()
 			_skill_walk_time += get_physics_process_delta_time()
 			# Something keeps it from getting there, or the target gets away.
@@ -1425,10 +1609,17 @@ func _show_skill_visual(skill: ActiveSkillData, point: Vector3) -> void:
 		radius = skill.area_radius
 	elif is_alive(skill_target):
 		radius = skill_target.get_body_radius()
+	var direction := Vector3.ZERO
+	if skill.is_area() and skill.area_shape != ActiveSkillData.AreaShape.CIRCLE:
+		# Cones and rectangles start at the unit and point to where it aims.
+		var aim := SkillTargeting.area_direction(global_position, point, global_transform.basis.z)
+		direction = Vector3(aim.x, 0.0, aim.y)
+		point = global_position
+		radius = skill.area_length
 	# The point can be the middle of a unit's body.
 	point.y = get_ground_height(point)
 	# Added to the level, so it stays where the skill landed even if this unit moves or dies.
-	SkillVisual.spawn(skill.visual, get_parent(), point, radius)
+	SkillVisual.spawn(skill.visual, get_parent(), point, radius, direction)
 
 # The skill is over once its effect has happened AND its animation has ended.
 func _try_finish_skill() -> void:
@@ -1484,8 +1675,7 @@ func _update_skill_range_preview(skill: ActiveSkillData) -> void:
 		_range_preview = SkillAreaPreview.new_range_preview()
 		add_child(_range_preview)
 	_range_preview.visible = true
-	# Centered where the unit is drawn this frame (see physics interpolation).
-	_range_preview.update_circle(self, get_global_transform_interpolated().origin, radius)
+	_range_preview.update_range(skill, self, radius)
 
 func _clear_skill_preview() -> void:
 	update_highlights(_skill_highlighted, [])
@@ -1564,9 +1754,9 @@ static func _is_attack_animation(state: StringName) -> bool:
 	return UnitWeapon.ANIMATION_STATES.values().has(state)
 
 ## Whether an attack has started and not landed completely. Other guns firing by themselves
-## do not count.
+## do not count, nor do the shots of a strafing unit: nothing has to wait for them.
 func is_attack_landing() -> bool:
-	return attack_hit_pending or (main_weapon != null and main_weapon.is_landing())
+	return attack_hit_pending or (main_weapon != null and main_weapon.is_landing() and not is_strafing())
 
 # Ends a swing that has not connected yet, which gives its weapon the cooldown back.
 func _drop_swing() -> void:
@@ -1588,10 +1778,39 @@ func _interrupt_swing() -> void:
 	action_playing = false
 	current_action = &""
 
-## How fast the unit moves right now: the stat movement_speed, or half of it from the start
-## of an attack with the main weapon until its cooldown ends.
+## How fast the unit moves right now: the stat movement_speed, and only a part of that
+## from the start of an attack with the main weapon until its cooldown ends.
 func get_movement_speed() -> float:
-	return base_stats.movement_speed * (0.5 if _is_slowed_by_attack() else 1.0)
+	if not _is_slowed_by_attack():
+		return base_stats.movement_speed
+	return base_stats.movement_speed \
+			* (statuses.get_strafe().speed_multiplier if is_strafing() else ATTACKING_SPEED_MULTIPLIER)
+
+# The effects of the terrain the unit is on, like mud, are on it until it leaves.
+func _update_terrain() -> void:
+	var effects: Array[SkillEffect] = []
+	for area: TerrainArea in get_tree().get_nodes_in_group(TerrainArea.GROUP):
+		var effect := area.get_effect(self)
+		if effect and not effects.has(effect) and area.has_point(global_position):
+			effects.append(effect)
+	for effect in _terrain_effects:
+		if not effects.has(effect):
+			statuses.remove(effect)
+	for effect in effects:
+		if not _terrain_effects.has(effect):
+			statuses.add(effect, 0.0)
+	_terrain_effects = effects
+
+## Whether the unit flies: it crosses water, and mud does not slow it.
+func is_flying() -> bool:
+	return unit_data.movement == UnitTypes.Movement.FLYING
+
+## Makes the unit find its way on another navigation map than the one of the level (see
+## TerrainNavigation).
+func use_navigation_map(map: RID) -> void:
+	nav_agent.set_navigation_map(map)
+	# That also moved it to another map for avoiding units, where it would only avoid the ones there.
+	NavigationServer3D.agent_set_map(nav_agent.get_rid(), get_world_3d().navigation_map)
 
 func _is_slowed_by_attack() -> bool:
 	if main_weapon == null:
@@ -1609,6 +1828,10 @@ func _on_animator_event(event: String) -> void:
 func get_body_radius() -> float:
 	return current_model.radius if current_model else 0.4
 
+## Height of this unit's body (from its model). Its position is in the middle of it.
+func get_body_height() -> float:
+	return current_model.height if current_model else 1.5
+
 # The moment an attack animation connects.
 func _land_swing() -> void:
 	attack_hit_pending = false
@@ -1621,8 +1844,9 @@ func _land_swing() -> void:
 ## `is_direct` is false for damage dealt by a passive: it triggers no other passives and does
 ## not make the victim flinch.
 ## With a `source`, the damage number is a running total (see number_source).
-func hit_unit(victim: BaseUnit, amount: float, physical_part: float, is_direct: bool = true,
-		source: Object = null) -> void:
+## `credit` is the weapon or skill it came from, for the statistics.
+func hit_unit(victim: BaseUnit, amount: float, physical_part: float, credit: UnitBattleStats.Source,
+		is_direct: bool = true, source: Object = null) -> void:
 	if not is_alive(victim):
 		return
 	var is_crit := randf() * 100.0 < base_stats.crit_chance
@@ -1630,20 +1854,23 @@ func hit_unit(victim: BaseUnit, amount: float, physical_part: float, is_direct: 
 		amount *= 1.0 + base_stats.crit_damage / 100.0
 	amount *= statuses.get_damage_dealt_factor()
 	victim.number_source = source
-	var damage := victim.take_damage(amount, physical_part, self, is_direct, is_crit)
+	var health := victim.base_stats.current_health_points
+	var damage := victim.take_damage(amount, physical_part, credit, self, is_direct, is_crit)
+	credit.add_hit(minf(damage, health), is_crit)
 	# Only a hit that connected counts as aggression.
 	Diplomacy.report_attack(team, victim.team)
 	if skills and is_direct:
-		skills.notify_damage_dealt(victim, damage)
+		skills.notify_damage_dealt(victim, damage, credit.resource)
 	damage_dealt.emit()
 
-## Restores health, never above the maximum.
-func heal(amount: float) -> void:
+## Restores health, never above the maximum. `credit` is the skill it came from, for the statistics.
+func heal(amount: float, credit: UnitBattleStats.Source = null) -> void:
 	if current_state == UnitState.DEAD or amount <= 0.0:
 		return
 	amount = minf(amount, base_stats.max_health_points - base_stats.current_health_points)
 	base_stats.current_health_points += amount
 	health_bar.progress_bar.value = base_stats.current_health_points
+	battle_stats.add_healing_received(amount, credit)
 	_show_number(amount, CombatNumber.Kind.HEALING)
 	number_source = null
 
@@ -1660,16 +1887,19 @@ func set_max_health(value: float) -> void:
 ## Takes damage, reduced by the unit's defenses (see hit_unit for `physical_part`), and
 ## returns how much it really was. `is_direct` is false for damage over time and damage from
 ## passives: the unit does not flinch, what it is doing is not interrupted, and its own
-## passives do not react. `is_crit` only changes how the damage number looks.
-func take_damage(amount: float, physical_part: float,
+## passives do not react. `is_crit` only changes how the damage number looks. `credit` is the weapon or skill
+## it came from, for the statistics.
+func take_damage(amount: float, physical_part: float, credit: UnitBattleStats.Source,
 		attacker: BaseUnit = null, is_direct: bool = true, is_crit: bool = false) -> float:
 	if current_state == UnitState.DEAD:
 		return 0.0
-	var damage := base_stats.reduce_damage(amount, physical_part) * statuses.get_damage_taken_factor()
+	var reduced := base_stats.reduce_damage(amount, physical_part)
+	var damage := reduced * statuses.get_damage_taken_factor()
 	_show_number(damage.x, CombatNumber.Kind.PHYSICAL, is_crit)
 	_show_number(damage.y, CombatNumber.Kind.MAGIC, is_crit)
 	number_source = null
 	var damage_taken_amount := damage.x + damage.y
+	_record_damage(damage, Vector2(amount * physical_part, amount * (1.0 - physical_part)) - reduced, credit)
 	base_stats.current_health_points -= damage_taken_amount
 	health_bar.progress_bar.value = base_stats.current_health_points
 	if base_stats.current_health_points > 0 and is_direct:
@@ -1690,6 +1920,35 @@ func take_damage(amount: float, physical_part: float,
 		skills.notify_damage_taken(attacker, damage_taken_amount)
 	damage_taken.emit()
 	return damage_taken_amount
+
+# Only the health the unit still had counts as lost.
+func _record_damage(damage: Vector2, blocked: Vector2, credit: UnitBattleStats.Source) -> void:
+	var total := damage.x + damage.y
+	if total > 0.0:
+		damage *= clampf(base_stats.current_health_points / total, 0.0, 1.0)
+	battle_stats.add_damage_taken(damage, blocked, credit, _battle_time)
+
+## Somebody put a crowd control on the unit, or made one last `seconds` longer. For the statistics.
+func record_control(control_name: String, seconds: float, credit: UnitBattleStats.Source) -> void:
+	battle_stats.add_control_taken(control_name, seconds, credit, _battle_time)
+
+# Tells the units this one is fighting that they are targeted, for the statistics. Each one once, however many
+# of the weapons are aimed at it.
+func _record_targets(delta: float) -> void:
+	if current_state == UnitState.DEAD:
+		return
+	var targets: Array[BaseUnit] = []
+	if current_state in [UnitState.ATTACKING, UnitState.USING_SKILL] and is_alive(attack_target):
+		targets.append(attack_target)
+	for weapon in weapons:
+		# The main weapon attacks attack_target.
+		if weapon == main_weapon or not is_alive(weapon.get_target()):
+			continue
+		var target := weapon.get_target()
+		if weapon.can_reach(target) and not targets.has(target):
+			targets.append(target)
+	for target in targets:
+		target.battle_stats.add_targeted(delta)
 
 # Pops up a number above the health bar, or adds to the running total of number_source.
 # Nothing for an amount of 0. It is not part of the health bar, which disappears at once when the unit dies.
@@ -1728,6 +1987,7 @@ func check_unit_dead() -> void:
 		return
 	if base_stats.current_health_points <= 0:
 		change_state(UnitState.DEAD)
+		battle_stats.add_death(_battle_time, assist_window)
 		_on_death_started()
 		_play_action(&"death")
 		GlobalSignals.unit_died.emit(self)
@@ -1755,7 +2015,8 @@ func free_after_death() -> void:
 	queue_free()
 
 ## Attacks the best target (see find_best_target()), or the closest one when the unit cannot get to
-## anybody. With none available, the unit drops its target and goes idle.
+## anybody. With none available, the unit drops its target and goes idle. A unit that acts by itself
+## stays away from enemies that the terrain keeps out of its reach.
 func attack_best_target() -> void:
 	if follows_zone_tactics():
 		set_attack_target(zone_tactics.find_target(self))
@@ -1765,7 +2026,16 @@ func attack_best_target() -> void:
 	# somebody far away.
 	if target == null and not is_guarding() and not _stays_together():
 		target = find_closest_target()
+	if target and _acts_by_itself() and _is_out_of_reach(target):
+		# Only waiting for room around somebody makes sense.
+		target = null
+		for unit in get_hostile_units():
+			if not _is_out_of_reach(unit) \
+					and (target == null or ground_distance_to(unit) < ground_distance_to(target)):
+				target = unit
 	set_attack_target(target)
+	if target == null and _acts_by_itself() and not is_guarding():
+		_keep_away()
 
 ## The closest unit this team is hostile to (within aggro_radius, if it is above 0), whether this unit
 ## can get to it or not. Null when there is none.
@@ -1914,7 +2184,7 @@ func _update_idle_look(delta: float) -> void:
 		_idle_time = 0.0
 		return
 	
-	var standing := current_state == UnitState.IDLE and not paused and not is_stunned() and not is_turning \
+	var standing := current_state == UnitState.IDLE and not paused and not is_stunned() and not is_turning and not _is_strafe_aiming \
 		and current_action == &"" and animator != null and idle_look_max_time > 0.0
 	if not standing:
 		_idle_time = 0.0

@@ -11,4 +11,7 @@ name = "Rangefinders"
 description = "A pair of sights that guide artillery. They take the place of the melee weapon, and skills hit softer."
 type = 1
 scene = ExtResource("2_scene")
+role_points = Dictionary[int, float]({
+6: 3.0
+})
 stat_effects = Array[ExtResource("3_effect_script")]([ExtResource("4_effect")])

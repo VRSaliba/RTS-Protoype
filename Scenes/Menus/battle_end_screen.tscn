@@ -2,6 +2,7 @@
 
 [ext_resource type="Script" path="res://Scripts/Menus/battle_end_screen.gd" id="1_script"]
 [ext_resource type="Theme" uid="uid://eg377eykkwl2" path="res://Resources/battle_ui_theme.tres" id="2_theme"]
+[ext_resource type="PackedScene" path="res://Scenes/Menus/battle_statistics.tscn" id="3_statistics"]
 
 [node name="BattleEndScreen" type="CanvasLayer"]
 layer = 5
@@ -84,6 +85,13 @@ columns = 3
 custom_minimum_size = Vector2(0, 16)
 layout_mode = 2
 
+[node name="StatisticsButton" type="Button" parent="Root/CenterContainer/Panel/MarginContainer/VBoxContainer"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(320, 64)
+layout_mode = 2
+theme_override_font_sizes/font_size = 28
+text = "Statistics"
+
 [node name="RetryButton" type="Button" parent="Root/CenterContainer/Panel/MarginContainer/VBoxContainer"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(320, 64)
@@ -111,3 +119,8 @@ custom_minimum_size = Vector2(320, 64)
 layout_mode = 2
 theme_override_font_sizes/font_size = 28
 text = "Title Screen"
+
+[node name="BattleStatistics" parent="Root" instance=ExtResource("3_statistics")]
+unique_name_in_owner = true
+visible = false
+layout_mode = 1

@@ -19,4 +19,7 @@ name = "Stunning Blow"
 icon = ExtResource("8_icon")
 description = "When the unit damages someone, it stuns them for {1.duration} s. It can happen once every {cooldown} seconds."
 required_level = 5
+role_points = Dictionary[int, float]({
+3: 2.0
+})
 metadata/_custom_type_script = "uid://dmu845bi3fbg4"

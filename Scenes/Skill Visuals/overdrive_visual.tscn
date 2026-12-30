@@ -1,63 +1,153 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://Scripts/Units/Skills/Base Resource/skill_visual.gd" id="1_visual"]
+[ext_resource type="Shader" path="res://Resources/shaders/skills/energy_wave.gdshader" id="shader_energy_wave"]
+[ext_resource type="Shader" path="res://Resources/shaders/skills/energy_column.gdshader" id="shader_energy_column"]
+[ext_resource type="Shader" path="res://Resources/shaders/skills/fire_puff.gdshader" id="shader_fire_puff"]
 
-[sub_resource type="Gradient" id="Gradient_dot"]
-colors = PackedColorArray(1, 1, 1, 1, 1, 1, 1, 0)
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_Wave"]
+render_priority = -1
+shader = ExtResource("shader_energy_wave")
+shader_parameter/glow_color = Color(1, 0.25, 0.04, 1)
+shader_parameter/core_color = Color(1, 0.92, 0.6, 1)
+shader_parameter/reach = 2.8
+shader_parameter/run_time = 0.55
+shader_parameter/trail = 0.45
 
-[sub_resource type="GradientTexture2D" id="Texture_dot"]
-gradient = SubResource("Gradient_dot")
-width = 32
-height = 32
-fill = 1
-fill_from = Vector2(0.5, 0.5)
-fill_to = Vector2(0.5, 0)
+[sub_resource type="PlaneMesh" id="PlaneMesh_Wave"]
+material = SubResource("ShaderMaterial_Wave")
 
-[sub_resource type="StandardMaterial3D" id="Material_dot"]
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_Flames"]
+render_priority = 1
+shader = ExtResource("shader_energy_column")
+shader_parameter/glow_color = Color(1, 0.25, 0.04, 1)
+shader_parameter/core_color = Color(1, 0.92, 0.6, 1)
+shader_parameter/width = 1.35
+shader_parameter/height = 2.8
+shader_parameter/speed = 4
+shader_parameter/streaks = 4
+shader_parameter/wildness = 0.6
+shader_parameter/duration = 1.25
+shader_parameter/spread = 0.1
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_Flames"]
+material = SubResource("ShaderMaterial_Flames")
+top_radius = 1.0
+bottom_radius = 1.0
+height = 1.0
+radial_segments = 32
+rings = 8
+cap_top = false
+cap_bottom = false
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_fire_Fire"]
+shader = ExtResource("shader_fire_puff")
+shader_parameter/smoke = 0.15
+
+[sub_resource type="QuadMesh" id="QuadMesh_fire_Fire"]
+material = SubResource("ShaderMaterial_fire_Fire")
+size = Vector2(0.75, 0.75)
+
+[sub_resource type="Curve" id="Curve_grow"]
+_data = [Vector2(0, 0.35), 0.0, 2.5, 0, 0, Vector2(1, 1), 0.2, 0.0, 0, 0]
+point_count = 2
+
+[sub_resource type="Gradient" id="Gradient_fire"]
+offsets = PackedFloat32Array(0, 0.75, 1)
+colors = PackedColorArray(1, 1, 1, 1, 1, 1, 1, 0.9, 1, 1, 1, 0)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_streak"]
 transparency = 1
 blend_mode = 1
 shading_mode = 0
 vertex_color_use_as_albedo = true
-albedo_texture = SubResource("Texture_dot")
-billboard_mode = 3
 
-[sub_resource type="QuadMesh" id="Mesh_dot"]
-material = SubResource("Material_dot")
-size = Vector2(0.28, 0.28)
+[sub_resource type="CapsuleMesh" id="CapsuleMesh_streak"]
+material = SubResource("StandardMaterial3D_streak")
+radius = 0.014
+height = 0.18
+radial_segments = 5
+rings = 1
 
-[sub_resource type="Gradient" id="Gradient_fade"]
-offsets = PackedFloat32Array(0, 0.15, 0.6, 1)
-colors = PackedColorArray(1, 0.4, 0.12, 0, 1, 0.4, 0.12, 1, 1, 0.4, 0.12, 0.8, 1, 0.4, 0.12, 0)
+[sub_resource type="Curve" id="Curve_shrink"]
+_data = [Vector2(0, 1), 0.0, 0.0, 0, 0, Vector2(1, 0), -1.5, 0.0, 0, 0]
+point_count = 2
+
+[sub_resource type="Gradient" id="Gradient_streak"]
+offsets = PackedFloat32Array(0, 0.35, 1)
+colors = PackedColorArray(1, 0.82, 0.7, 1, 1, 0.5, 0.15, 1, 0.65, 0.33, 0.1, 0)
 
 [node name="Overdrive" type="Node3D"]
 script = ExtResource("1_visual")
-lifetime = 1.2000000000000002
+lifetime = 1.5
 fit_to_area = true
+
+[node name="Wave" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.05, 0)
+cast_shadow = 0
+extra_cull_margin = 10.0
+mesh = SubResource("PlaneMesh_Wave")
+
+[node name="Flames" type="MeshInstance3D" parent="."]
+cast_shadow = 0
+extra_cull_margin = 10.0
+mesh = SubResource("CylinderMesh_Flames")
+
+[node name="Fire" type="CPUParticles3D" parent="."]
+physics_interpolation_mode = 2
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.25, 0)
+cast_shadow = 0
+emitting = false
+amount = 22
+lifetime = 0.75
+one_shot = true
+explosiveness = 0.5
+randomness = 0.3
+mesh = SubResource("QuadMesh_fire_Fire")
+emission_shape = 6
+emission_ring_axis = Vector3(0, 1, 0)
+emission_ring_height = 0.2
+emission_ring_radius = 0.8
+emission_ring_inner_radius = 0.55
+emission_ring_cone_angle = 90.0
+direction = Vector3(0, 1, 0)
+spread = 12
+gravity = Vector3(0, 0, 0)
+initial_velocity_min = 1.6
+initial_velocity_max = 3
+damping_min = 1
+damping_max = 2
+scale_amount_min = 0.6
+scale_amount_max = 1.3
+scale_amount_curve = SubResource("Curve_grow")
+color_ramp = SubResource("Gradient_fire")
 
 [node name="Embers" type="CPUParticles3D" parent="."]
 physics_interpolation_mode = 2
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.2, 0)
 cast_shadow = 0
 emitting = false
-amount = 60
-lifetime = 0.8
+amount = 44
+lifetime = 0.9
 one_shot = true
-randomness = 0.3
-mesh = SubResource("Mesh_dot")
+explosiveness = 0.35
+randomness = 0.5
+mesh = SubResource("CapsuleMesh_streak")
 emission_shape = 6
 emission_ring_axis = Vector3(0, 1, 0)
-emission_ring_height = 0.2
+emission_ring_height = 0.3
+emission_ring_radius = 0.85
+emission_ring_inner_radius = 0.5
 emission_ring_cone_angle = 90.0
-gravity = Vector3(0, 0, 0)
-explosiveness = 0.3
-emission_ring_radius = 0.7
-emission_ring_inner_radius = 0.55
+particle_flag_align_y = true
 direction = Vector3(0, 1, 0)
-spread = 8.0
-initial_velocity_min = 1.8
-initial_velocity_max = 3.4
+spread = 16
+gravity = Vector3(0, 0, 0)
+initial_velocity_min = 2
+initial_velocity_max = 5
 damping_min = 0.5
-damping_max = 1.0
-scale_amount_min = 0.7
-scale_amount_max = 1.4
-color_ramp = SubResource("Gradient_fade")
+damping_max = 1.5
+scale_amount_min = 0.6
+scale_amount_max = 1.3
+scale_amount_curve = SubResource("Curve_shrink")
+color_ramp = SubResource("Gradient_streak")

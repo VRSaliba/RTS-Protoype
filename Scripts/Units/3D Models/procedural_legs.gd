@@ -62,9 +62,7 @@ extends Node
 @export var turn_tighten_rate: float = 1.0
 
 @export_group("Ground")
-## Which physics layers count as ground for the feet. Put the floor and terrain on
-## these layers and keep units off them. A CharacterBody3D that a foot ray hits is
-## ignored anyway, so feet don't try to stand on other units.
+## Which physics layers count as ground for the feet: the floor and terrain, not the units.
 @export_flags_3d_physics var ground_mask: int = 1
 
 @export_group("Body wobble")
@@ -736,16 +734,14 @@ func _clamp_to_reach(foot: Foot, pos: Vector3) -> Vector3:
 
 
 # Drops a ray straight down at this spot and returns the ground point and its
-# surface normal (the spot itself, facing up, if nothing is there or it is
-# only another unit).
+# surface normal (the spot itself, facing up, if nothing is there).
 func _ground_hit(foot: Foot, pos: Vector3) -> Dictionary:
-	var exclude: Array[RID] = [_unit.get_rid()]
 	var query := PhysicsRayQueryParameters3D.create(
 		pos + Vector3.UP * foot.reach * foot.setup.ground_ray_up_ratio,
 		pos - Vector3.UP * foot.reach * foot.setup.ground_ray_down_ratio,
-		ground_mask, exclude)
+		ground_mask)
 	var hit := _unit.get_world_3d().direct_space_state.intersect_ray(query)
-	if hit.is_empty() or hit["collider"] is CharacterBody3D:
+	if hit.is_empty():
 		return {"position": pos, "normal": Vector3.UP}
 	return {"position": hit["position"], "normal": hit["normal"]}
 

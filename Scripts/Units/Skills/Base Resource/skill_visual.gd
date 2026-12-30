@@ -11,6 +11,9 @@ extends Node3D
 ## Group the battle level pauses and resumes. WeaponShell is in it too.
 const GROUP: StringName = &"skill_visuals"
 
+## Group of the nodes in a visual that are left out when the effects quality is Low (see Settings).
+const DETAIL_GROUP: StringName = &"vfx_detail"
+
 ## Seconds of battle time before the visual removes itself. Make it a bit longer than the
 ## longest particle lifetime, so nothing vanishes early.
 @export var lifetime: float = 2.0
@@ -25,13 +28,17 @@ var _meshes: Array[MeshInstance3D] = []
 
 
 ## Puts the effect `scene` under `parent` at `point` and plays it over an area of `radius` meters.
-static func spawn(scene: PackedScene, parent: Node, point: Vector3, radius: float) -> void:
+## With a `direction`, the +Z side of the scene is turned there, for skills that hit a cone or a rectangle.
+static func spawn(scene: PackedScene, parent: Node, point: Vector3, radius: float,
+		direction: Vector3 = Vector3.ZERO) -> void:
 	var visual := scene.instantiate() as SkillVisual
 	if visual == null:
 		push_warning("'%s' needs the SkillVisual script on its root." % scene.resource_path)
 		return
 	parent.add_child(visual)
 	visual.global_position = point
+	if direction:
+		visual.global_rotation.y = atan2(direction.x, direction.z)
 	visual.play(radius)
 
 
@@ -50,9 +57,13 @@ func play(radius: float) -> void:
 			var inner_share: float = particles.emission_ring_inner_radius / particles.emission_ring_radius
 			particles.emission_ring_radius = radius
 			particles.emission_ring_inner_radius = radius * inner_share
+		particles.amount = Settings.get_particle_amount(particles.amount)
 		particles.restart()
 	var variation: float = randf() * 100.0
 	for mesh: MeshInstance3D in find_children("*", "MeshInstance3D", true, false):
+		if Settings.effects == Settings.Effects.LOW and mesh.is_in_group(DETAIL_GROUP):
+			mesh.hide()
+			continue
 		_meshes.append(mesh)
 		mesh.set_instance_shader_parameter(&"radius", radius)
 		mesh.set_instance_shader_parameter(&"variation", variation)

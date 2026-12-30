@@ -44,6 +44,7 @@ func _ready() -> void:
 	settings_menu.closed.connect(_on_settings_menu_closed)
 	add_child(settings_menu)
 	squad.load_from_file(squad_catalog)
+	add_child(VfxWarmup.new())
 	show_title_screen()
 
 
@@ -115,8 +116,8 @@ func start_battle() -> void:
 
 
 func _on_battle_won(optional_completed: bool, level: BaseBattleLevel) -> void:
-	level.experience_gains = squad.give_experience(level.experience_reward, optional_completed,
-			squad_catalog.roster, leveling_rules)
+	level.experience_gains = squad.give_experience(level.get_kill_experience(leveling_rules),
+			optional_completed, squad_catalog.roster, leveling_rules)
 
 
 # The pause menu hides while the settings screen is open, so their dark backgrounds don't stack.

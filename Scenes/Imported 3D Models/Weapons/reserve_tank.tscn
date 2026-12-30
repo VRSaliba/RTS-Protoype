@@ -1,0 +1,5 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://Resources/3d models/Weapons/Artillery/Reserve Tank/reserve_tank.glb" id="1_model"]
+
+[node name="Reserve Tank" instance=ExtResource("1_model")]

@@ -1,0 +1,32 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" uid="uid://db1candpfydib" path="res://Scripts/base resources/item_data.gd" id="1_data"]
+[ext_resource type="PackedScene" path="res://Scenes/Imported 3D Models/Weapons/rocket_pods.tscn" id="2_scene"]
+[ext_resource type="Script" uid="uid://cihy1wotmmw2j" path="res://Scripts/Units/Skills/Effects/stat_effect.gd" id="3_effect_script"]
+[ext_resource type="Resource" path="res://Resources/Weapons/Effects/effect_weapon_rocket_pods.tres" id="4_effect"]
+[ext_resource type="PackedScene" path="res://Scenes/Weapon Shots/rocket.tscn" id="5_shell"]
+[ext_resource type="PackedScene" path="res://Scenes/Skill Visuals/shell_explosion_visual.tscn" id="6_impact"]
+
+[resource]
+script = ExtResource("1_data")
+name = "Rocket Pods"
+description = "Pods that fire four rockets at where the target stands. Each one hurts everyone around it who is not on your side, neutral units included. Units that keep moving can avoid them."
+slot = 1
+scene = ExtResource("2_scene")
+damage_multiplier = 1.3
+min_range = 3.0
+max_range = 9.0
+cooldown = 3.0
+attack_speed_ratio = 80.0
+hits = 4
+hit_interval = 0.12
+max_angle = 60.0
+shot = 1
+shot_speed = 24.0
+shot_color = Color(1, 0.55, 0.2, 1)
+arc_height = 0.08
+shell_scene = ExtResource("5_shell")
+area_of_effect = true
+area_radius = 1.1
+impact_visual = ExtResource("6_impact")
+stat_effects = Array[ExtResource("3_effect_script")]([ExtResource("4_effect")])

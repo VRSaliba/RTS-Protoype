@@ -1,0 +1,33 @@
+[gd_resource type="Resource" script_class="UnitBaseStats" format=3]
+
+[ext_resource type="Script" path="res://Scripts/base resources/unit_base_stats.gd" id="1_8cnyb"]
+
+[resource]
+script = ExtResource("1_8cnyb")
+max_health_points = 220.0
+current_health_points = 220.0
+mana_points = 100.0
+max_mana_points = 100.0
+mana_regen = 10.0
+movement_speed = 5.5
+melee_attack = 49
+gun_attack = 44
+artillery_attack = 31
+skill_power = 31
+physical_defense = 20
+magic_defense = 20
+crit_chance = 10.0
+max_health_points_per_level = 11.0
+max_mana_points_per_level = 2.0
+mana_regen_per_level = 0.1
+melee_attack_per_level = 2.6
+gun_attack_per_level = 2.1
+artillery_attack_per_level = 1.6
+skill_power_per_level = 1.6
+physical_defense_per_level = 1.0
+magic_defense_per_level = 1.0
+turn_speed = 11.0
+turn_in_place_angle = 120.0
+turn_in_place_end_angle = 30.0
+min_turn_move_ratio = 0.7
+metadata/_custom_type_script = "uid://c6r5jtj10c3ie"

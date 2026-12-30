@@ -4,7 +4,11 @@ extends RefCounted
 ## affect right now?". The Skill button, the area preview, the highlights and
 ## the moment the effect happens all use it, so they always agree.
 ##
-## Distances are measured on the ground (height is ignored).
+## Height counts for ranges and areas, so they are round to all sides, up and down too. Skills that
+## pick single units also need to see them. Areas only need the range.
+
+## How far apart the places are that clamp_aim_point() tries, in meters.
+const AIM_STEP: float = 0.25
 
 class Result:
 	## The units the skill hits.
@@ -55,18 +59,32 @@ static func is_valid_choice(skill: ActiveSkillData, caster: BaseUnit, unit: Base
 		return allied
 	return not allied
 
+## Whether `unit` is in range of the caster's skill, and in sight if the skill targets single units.
+static func can_reach(skill: ActiveSkillData, caster: BaseUnit, unit: BaseUnit) -> bool:
+	return caster.edge_distance_to(unit) <= skill.get_range() and (skill.is_area() or caster.can_see(unit))
+
 ## For CHOOSE_AREA circles the aimed point cannot be farther than the skill's range from
-## the caster. Other shapes start at the caster, so nothing is limited.
+## the caster's feet. A point too far away, or too high or low, becomes the last place on the ground
+## in its direction that is in range. Other shapes start at the caster, so nothing is limited.
 static func clamp_aim_point(skill: ActiveSkillData, caster: BaseUnit, point: Vector3) -> Vector3:
 	if skill.target_mode != ActiveSkillData.TargetMode.CHOOSE_AREA \
-			or skill.area_shape != ActiveSkillData.AreaShape.CIRCLE:
+			or skill.area_shape != ActiveSkillData.AreaShape.CIRCLE or not skill.has_range:
 		return point
-	var origin := _flat(caster.global_position)
-	var offset := _flat(point) - origin
-	if offset.length() <= skill.get_range():
+	# The point can be the middle of a unit's body.
+	point.y = caster.get_ground_height(point)
+	var reach := skill.get_range()
+	var feet := caster.global_position + Vector3.DOWN * caster.get_body_height() / 2.0
+	if feet.distance_to(point) <= reach:
 		return point
-	var limited := origin + offset.normalized() * skill.get_range()
-	return Vector3(limited.x, point.y, limited.y)
+	var offset := Vector3(point.x - feet.x, 0.0, point.z - feet.z)
+	var distance := minf(offset.length(), reach)
+	while distance > 0.0:
+		var spot := caster.find_ground(feet + offset.normalized() * distance, reach, reach)
+		# A little more than the range, because the feet are never exactly on the ground.
+		if spot != Vector3.INF and feet.distance_to(spot) <= reach + 0.05:
+			return spot
+		distance -= AIM_STEP
+	return feet
 
 ## The radius of the circle around the caster that shows how far the skill reaches. 0 when
 ## there is nothing to show: the skill only targets the caster, or it reaches any distance.
@@ -112,6 +130,14 @@ static func units_in_area(skill: ActiveSkillData, caster: BaseUnit, point: Vecto
 			result.append(unit)
 	return result
 
+## Every living unit within `radius` meters of `caster`, from body edge to body edge, without the caster.
+static func units_around(caster: BaseUnit, radius: float) -> Array[BaseUnit]:
+	var result: Array[BaseUnit] = []
+	for unit in living_units(caster):
+		if unit != caster and caster.edge_distance_to(unit) <= radius:
+			result.append(unit)
+	return result
+
 ## Every living unit a shot of `item` (a weapon with an area) hits when it lands at `point`,
 ## flying in `direction`: all except the shooter's own team and its allies.
 static func units_in_weapon_area(item: ItemData, shooter: BaseUnit, point: Vector3,
@@ -142,11 +168,13 @@ static func _inside_area(unit: BaseUnit, origin: Vector3, direction: Vector2,
 	var radius: float = unit.get_body_radius()
 	var offset := _flat(unit.global_position) - _flat(origin)
 	var distance := offset.length()
+	# How far the body is above or below the origin. 0 when the origin is as high as a part of it.
+	var height_gap := maxf(absf(unit.global_position.y - origin.y) - unit.get_body_height() / 2.0, 0.0)
 	match shape:
 		ActiveSkillData.AreaShape.CIRCLE:
-			return distance <= area_radius + radius
+			return Vector2(maxf(distance - radius, 0.0), height_gap).length() <= area_radius
 		ActiveSkillData.AreaShape.CONE:
-			if distance > area_length + radius:
+			if Vector2(maxf(distance - radius, 0.0), height_gap).length() > area_length:
 				return false
 			if distance <= radius:
 				return true
@@ -157,7 +185,8 @@ static func _inside_area(unit: BaseUnit, origin: Vector3, direction: Vector2,
 		ActiveSkillData.AreaShape.RECTANGLE:
 			var forward := offset.dot(direction)
 			var side := absf(offset.dot(Vector2(-direction.y, direction.x)))
-			return forward >= -radius and forward <= area_length + radius \
+			return forward >= -radius \
+					and Vector2(maxf(forward - radius, 0.0), height_gap).length() <= area_length \
 					and side <= area_width * 0.5 + radius
 	return false
 
@@ -173,7 +202,7 @@ static func _pick_auto_units(skill: ActiveSkillData, caster: BaseUnit, count: in
 			continue
 		if Diplomacy.is_allied(caster.team, unit.team) != want_allies:
 			continue
-		if caster.edge_distance_to(unit) > skill.get_range():
+		if not can_reach(skill, caster, unit):
 			continue
 		# The middle of an area may be anyone, but single targets must be worth picking.
 		if not skill.is_area() and not skill.can_affect(caster, unit):

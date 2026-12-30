@@ -1,0 +1,28 @@
+[gd_resource type="Resource" script_class="UnitBaseStats" format=3]
+
+[ext_resource type="Script" path="res://Scripts/base resources/unit_base_stats.gd" id="1_ulrqa"]
+
+[resource]
+script = ExtResource("1_ulrqa")
+max_health_points = 165.0
+current_health_points = 165.0
+mana_points = 100.0
+max_mana_points = 100.0
+mana_regen = 10.0
+movement_speed = 4.5
+melee_attack = 21
+gun_attack = 49
+artillery_attack = 26
+skill_power = 78
+physical_defense = 10
+max_health_points_per_level = 8.5
+max_mana_points_per_level = 3.0
+mana_regen_per_level = 0.2
+melee_attack_per_level = 1.0
+gun_attack_per_level = 2.6
+artillery_attack_per_level = 1.3
+skill_power_per_level = 3.1
+physical_defense_per_level = 0.5
+magic_defense_per_level = 1.0
+turn_speed = 9.0
+metadata/_custom_type_script = "uid://c6r5jtj10c3ie"

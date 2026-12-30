@@ -17,6 +17,30 @@
 [ext_resource type="Resource" path="res://Resources/Weapons/weapon_booster_pods.tres" id="44_booster_pods"]
 [ext_resource type="Resource" path="res://Resources/Weapons/weapon_fury_pump.tres" id="45_fury_pump"]
 [ext_resource type="Resource" path="res://Resources/Weapons/weapon_focus_dish.tres" id="46_focus_dish"]
+[ext_resource type="Resource" path="res://Resources/Weapons/weapon_ammo_feeders.tres" id="100_ammo_feeders"]
+[ext_resource type="Resource" path="res://Resources/Weapons/weapon_shock_prongs.tres" id="101_shock_prongs"]
+[ext_resource type="Resource" path="res://Resources/Weapons/weapon_scatter_gun.tres" id="102_scatter_gun"]
+[ext_resource type="Resource" path="res://Resources/Weapons/weapon_mana_cells.tres" id="103_mana_cells"]
+[ext_resource type="Resource" path="res://Resources/Weapons/weapon_weak-point_scanner.tres" id="104_weak_point_scanner"]
+[ext_resource type="Resource" path="res://Resources/Weapons/weapon_plasma_mortar.tres" id="105_plasma_mortar"]
+[ext_resource type="Resource" path="res://Resources/Weapons/weapon_ammo_drum.tres" id="106_ammo_drum"]
+[ext_resource type="Resource" path="res://Resources/Weapons/weapon_reserve_tank.tres" id="107_reserve_tank"]
+[ext_resource type="Resource" path="res://Resources/Weapons/weapon_ram_plate.tres" id="120_ram_plate"]
+[ext_resource type="Resource" path="res://Resources/Weapons/weapon_breaker_hammer.tres" id="121_breaker_hammer"]
+[ext_resource type="Resource" path="res://Resources/Weapons/weapon_razor_blades.tres" id="122_razor_blades"]
+[ext_resource type="Resource" path="res://Resources/Weapons/weapon_antennae.tres" id="123_antennae"]
+[ext_resource type="Resource" path="res://Resources/Weapons/weapon_slug_gun.tres" id="124_slug_gun"]
+[ext_resource type="Resource" path="res://Resources/Weapons/weapon_arc_gun.tres" id="125_arc_gun"]
+[ext_resource type="Resource" path="res://Resources/Weapons/weapon_hydraulic_pistons.tres" id="126_hydraulic_pistons"]
+[ext_resource type="Resource" path="res://Resources/Weapons/weapon_coolant_tanks.tres" id="127_coolant_tanks"]
+[ext_resource type="Resource" path="res://Resources/Weapons/weapon_shell_loader.tres" id="128_shell_loader"]
+[ext_resource type="Resource" path="res://Resources/Weapons/weapon_cluster_mortar.tres" id="129_cluster_mortar"]
+[ext_resource type="Resource" path="res://Resources/Weapons/weapon_shield_emitter.tres" id="130_shield_emitter"]
+[ext_resource type="Resource" path="res://Resources/Weapons/weapon_afterburner.tres" id="131_afterburner"]
+[ext_resource type="Resource" path="res://Resources/Weapons/weapon_overload_coil.tres" id="132_overload_coil"]
+[ext_resource type="Resource" path="res://Resources/Weapons/weapon_targeting_computer.tres" id="133_targeting_computer"]
+[ext_resource type="Resource" path="res://Resources/Weapons/weapon_saw_mandibles.tres" id="150_saw_mandibles"]
+[ext_resource type="Resource" path="res://Resources/Weapons/weapon_rev_engines.tres" id="160_rev_engines"]
 
 [resource]
 script = ExtResource("1_data")
@@ -26,5 +50,5 @@ base_stats = ExtResource("3_stats")
 active_skill = ExtResource("4_active")
 passive_skill = ExtResource("5_passive")
 melee_item = ExtResource("6_weapon")
-item_choices = Array[ExtResource("8_weapon_script")]([ExtResource("6_weapon"), ExtResource("20_cannon"), ExtResource("21_rifle"), ExtResource("40_rangefinders"), ExtResource("41_repeater"), ExtResource("42_laser_gun"), ExtResource("43_side_plates"), ExtResource("44_booster_pods"), ExtResource("45_fury_pump"), ExtResource("46_focus_dish")])
+item_choices = Array[ExtResource("8_weapon_script")]([ExtResource("6_weapon"), ExtResource("20_cannon"), ExtResource("21_rifle"), ExtResource("40_rangefinders"), ExtResource("41_repeater"), ExtResource("42_laser_gun"), ExtResource("43_side_plates"), ExtResource("44_booster_pods"), ExtResource("45_fury_pump"), ExtResource("46_focus_dish"), ExtResource("100_ammo_feeders"), ExtResource("101_shock_prongs"), ExtResource("102_scatter_gun"), ExtResource("103_mana_cells"), ExtResource("104_weak_point_scanner"), ExtResource("105_plasma_mortar"), ExtResource("106_ammo_drum"), ExtResource("107_reserve_tank"), ExtResource("120_ram_plate"), ExtResource("121_breaker_hammer"), ExtResource("122_razor_blades"), ExtResource("123_antennae"), ExtResource("124_slug_gun"), ExtResource("125_arc_gun"), ExtResource("126_hydraulic_pistons"), ExtResource("127_coolant_tanks"), ExtResource("128_shell_loader"), ExtResource("129_cluster_mortar"), ExtResource("130_shield_emitter"), ExtResource("131_afterburner"), ExtResource("132_overload_coil"), ExtResource("133_targeting_computer"), ExtResource("150_saw_mandibles"), ExtResource("160_rev_engines")])
 metadata/_custom_type_script = "uid://ua6b30uhdqnw"

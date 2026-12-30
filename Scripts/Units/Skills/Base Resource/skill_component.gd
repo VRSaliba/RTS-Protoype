@@ -24,6 +24,9 @@ var cooldown_total: float = 0.0
 # Every passive above, with the time until it applies its effects again (INTERVAL), or until
 # it can (its cooldown).
 var _passives: Dictionary[PassiveSkillData, float] = {}
+# For passives with a cooldown per target: the battle time at which each target, by its instance id,
+# can be affected again.
+var _target_ready_at: Dictionary[PassiveSkillData, Dictionary] = {}
 # Time until the next step of mana regeneration.
 var _mana_regen_left: float = MANA_REGEN_INTERVAL
 
@@ -153,12 +156,15 @@ func get_cooldown_ratio() -> float:
 		return 0.0
 	return clampf(cooldown_left / cooldown_total, 0.0, 1.0)
 
-## The same for one of the unit's passives. Always 0 for a passive without a cooldown.
+## The same for one of the unit's passives. Always 0 for a passive without a cooldown. With a cooldown
+## per target, it is the one of the unit's attack target.
 func get_passive_cooldown_ratio(passive: PassiveSkillData) -> float:
 	if passive.cooldown <= 0.0 or not passive.trigger in \
 			[PassiveSkillData.Trigger.DAMAGE_DEALT, PassiveSkillData.Trigger.DAMAGE_TAKEN]:
 		return 0.0
-	return clampf(_passives[passive] / unit.base_stats.get_skill_cooldown(passive.cooldown), 0.0, 1.0)
+	var target := unit.attack_target if is_instance_valid(unit.attack_target) else null
+	return clampf(_get_passive_cooldown_left(passive, target) \
+			/ unit.base_stats.get_skill_cooldown(passive.cooldown), 0.0, 1.0)
 
 ## Called by the unit at the moment the skill's effect happens: pays the mana,
 ## applies the skill's effects to `targets` and starts the cooldown.
@@ -166,6 +172,7 @@ func commit_active_use(targets: Array[BaseUnit]) -> void:
 	if active_skill == null:
 		return
 	unit.base_stats.mana_points -= active_skill.get_mana_cost()
+	unit.battle_stats.add_skill_use()
 	active_skill.execute(unit, targets)
 	cooldown_total = get_effective_cooldown()
 	cooldown_left = cooldown_total
@@ -175,15 +182,31 @@ func commit_active_use(targets: Array[BaseUnit]) -> void:
 
 # --- Passive skill events (called by the unit) -------------------------------
 
-func notify_damage_dealt(victim: BaseUnit, amount: float) -> void:
-	_trigger_passives(PassiveSkillData.Trigger.DAMAGE_DEALT, victim, amount)
+## `source` is the weapon (an ItemData) or skill that dealt the damage.
+func notify_damage_dealt(victim: BaseUnit, amount: float, source: Resource) -> void:
+	_trigger_passives(PassiveSkillData.Trigger.DAMAGE_DEALT, victim, amount, source)
 
 func notify_damage_taken(attacker: BaseUnit, amount: float) -> void:
 	_trigger_passives(PassiveSkillData.Trigger.DAMAGE_TAKEN, attacker, amount)
 
 func _trigger_passives(trigger: PassiveSkillData.Trigger, target: BaseUnit = null,
-		damage: float = 0.0) -> void:
+		damage: float = 0.0, source: Resource = null) -> void:
 	for passive in _passives:
-		if passive.trigger == trigger and _passives[passive] <= 0.0:
-			_passives[passive] = unit.base_stats.get_skill_cooldown(passive.cooldown)
-			passive.apply_effects(unit, target, damage)
+		if passive.trigger != trigger or _get_passive_cooldown_left(passive, target) > 0.0:
+			continue
+		if trigger == PassiveSkillData.Trigger.DAMAGE_DEALT and not passive.reacts_to(source):
+			continue
+		var cooldown := unit.base_stats.get_skill_cooldown(passive.cooldown)
+		if passive.cooldown_per_target and target:
+			_target_ready_at.get_or_add(passive, {})[target.get_instance_id()] = unit.get_battle_time() + cooldown
+		else:
+			_passives[passive] = cooldown
+		passive.apply_effects(unit, target, damage)
+
+# How long until `passive` can happen again, to `target` if each target has its own cooldown.
+func _get_passive_cooldown_left(passive: PassiveSkillData, target: BaseUnit) -> float:
+	if not passive.cooldown_per_target:
+		return _passives[passive]
+	if target == null or not _target_ready_at.has(passive):
+		return 0.0
+	return maxf(_target_ready_at[passive].get(target.get_instance_id(), 0.0) - unit.get_battle_time(), 0.0)

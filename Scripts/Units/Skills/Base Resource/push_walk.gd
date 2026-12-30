@@ -98,6 +98,7 @@ func _get_skill_reach() -> float:
 
 func _can_push_now(enemy: BaseUnit) -> bool:
 	return _unit.edge_distance_to(enemy) <= _get_skill_reach() \
+			and (_unit.skills.active_skill.is_area() or _unit.can_see(enemy)) \
 			and _is_good_from(_get_knockback(), enemy, _unit.global_position)
 
 # Whether `knockback` is a good push for `enemy` when the unit uses it from `spot`.

@@ -1,0 +1,26 @@
+[gd_resource type="Resource" script_class="UnitData" format=3]
+
+[ext_resource type="Resource" path="res://Resources/Units/Skills/Actives/active_skill_web_burst.tres" id="1_r4pym"]
+[ext_resource type="Resource" path="res://Resources/Units/Level Units/Wild/wild_spider_stats.tres" id="2_cu6b5"]
+[ext_resource type="Script" path="res://Scripts/Units/Skills/Base Resource/passive_skill_data.gd" id="3_rcxls"]
+[ext_resource type="Script" path="res://Scripts/base resources/item_data.gd" id="4_ddpqc"]
+[ext_resource type="Resource" path="res://Resources/Weapons/weapon_fangs.tres" id="5_fx2mg"]
+[ext_resource type="PackedScene" path="res://Scenes/Imported 3D Models/spider.tscn" id="6_x1h7t"]
+[ext_resource type="Resource" path="res://Resources/Units/Skills/Passives/passive_venom.tres" id="7_igvjy"]
+[ext_resource type="Script" path="res://Scripts/base resources/unit_data.gd" id="8_gpsmu"]
+
+[resource]
+script = ExtResource("8_gpsmu")
+display_name = "Wild Spider"
+model_scene = ExtResource("6_x1h7t")
+base_stats = ExtResource("2_cu6b5")
+role = 3
+movement = 0
+active_skill = ExtResource("1_r4pym")
+passive_skill = ExtResource("7_igvjy")
+melee_item = ExtResource("5_fx2mg")
+item_choices = Array[ExtResource("4_ddpqc")]([])
+enhancer_passives = Dictionary[int, ExtResource("3_rcxls")]({})
+preferred_weapon = 0
+weapon_targeting = Dictionary[int, int]({})
+metadata/_custom_type_script = "uid://ua6b30uhdqnw"

@@ -1,0 +1,30 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" uid="uid://db1candpfydib" path="res://Scripts/base resources/item_data.gd" id="1_data"]
+[ext_resource type="PackedScene" path="res://Scenes/Imported 3D Models/Weapons/arc_gun.tscn" id="2_scene"]
+[ext_resource type="Script" uid="uid://cihy1wotmmw2j" path="res://Scripts/Units/Skills/Effects/stat_effect.gd" id="3_effect_script"]
+[ext_resource type="Resource" path="res://Resources/Weapons/Effects/effect_weapon_arc_gun.tres" id="4_effect"]
+
+[resource]
+script = ExtResource("1_data")
+name = "Arc Gun"
+description = "Fires quick sparks of magic damage at short range, which ignore physical defense. Good for passives that need many hits."
+slot = 1
+scene = ExtResource("2_scene")
+role_points = Dictionary[int, float]({
+3: 3.0,
+4: 3.0
+})
+damage_multiplier = 0.55
+physical_percent = 0.0
+min_range = 1.0
+max_range = 5.5
+cooldown = 1.5
+attack_speed_ratio = 110.0
+hits = 4
+hit_interval = 0.1
+max_angle = 80.0
+shot_speed = 70.0
+shot_color = Color(0.25, 1, 0.75, 1)
+shot_length = 1.0
+stat_effects = Array[ExtResource("3_effect_script")]([ExtResource("4_effect")])

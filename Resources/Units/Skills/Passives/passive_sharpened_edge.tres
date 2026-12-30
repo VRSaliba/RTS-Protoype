@@ -15,4 +15,7 @@ effects = Array[ExtResource("1_entry")]([SubResource("Resource_entry1")])
 name = "Sharpened Edge"
 description = "Adds {1.crit_chance}% to the unit's critical hit chance for the whole battle."
 allowed_weapons = 1
+role_points = Dictionary[int, float]({
+2: 2.0
+})
 metadata/_custom_type_script = "uid://dmu845bi3fbg4"

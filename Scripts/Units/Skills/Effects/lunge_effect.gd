@@ -11,7 +11,8 @@ extends SkillEffect
 ## How long the move takes, in seconds of battle time. It starts fast and slows to a stop.
 @export_range(0.05, 3.0, 0.05, "or_greater", "suffix:s") var move_time: float = 0.4
 
-func apply_once(caster: BaseUnit, unit: BaseUnit, _amount: float, _from_passive: bool) -> void:
+func apply_once(caster: BaseUnit, unit: BaseUnit, _amount: float, _from_passive: bool,
+		_credit: UnitBattleStats.Source) -> void:
 	if unit != caster or caster.is_rooted() or caster.is_stunned():
 		return
 	var forward := caster.global_transform.basis.z

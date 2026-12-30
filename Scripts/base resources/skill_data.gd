@@ -46,7 +46,7 @@ const ANY_WEAPON: int = 7
 ## ticked, and to carry at least one of the weapons ticked. With every weapon ticked it needs none.
 ## A category with nothing ticked lets no unit equip the skill.
 ## A unit's starting skills, set in its UnitData, are not checked.
-@export_flags("Tank", "Fighter", "Assassin", "Disrupter", "Support") var allowed_roles: int = 31
+@export_flags("Tank", "Fighter", "Assassin", "Disrupter", "Support", "Gunner", "Bombardier") var allowed_roles: int = 127
 @export_flags("Ground", "Flying") var allowed_movements: int = 3
 @export_flags("Melee", "Gun", "Artillery") var allowed_weapons: int = ANY_WEAPON
 
@@ -56,6 +56,12 @@ const ANY_WEAPON: int = 7
 ## The stats a unit needs to equip it, one entry per stat: its own stats at its level, without
 ## what its items change. A unit's starting skills are not checked.
 @export var required_stats: Dictionary[StatEffect.Stat, float] = {}
+
+@export_group("Role")
+## How much this skill makes a unit more of each role, in points, when it is not one of its starting
+## skills (see RoleRules). Fighter and Assassin only count with a melee main weapon, Gunner with a gun and
+## Bombardier with artillery. Exclusive skills have none: their unit starts with them.
+@export var role_points: Dictionary[UnitTypes.Role, float] = {}
 @export_group("")
 
 ## The description with its placeholders filled in. Always show this one to the player.
@@ -122,7 +128,7 @@ func _validate_property(property: Dictionary) -> void:
 	match String(property.name):
 		"exclusive_unit":
 			hide = not exclusive
-		"allowed_roles", "allowed_movements", "allowed_weapons":
+		"allowed_roles", "allowed_movements", "allowed_weapons", "role_points":
 			hide = exclusive
 	if hide:
 		property.usage = PROPERTY_USAGE_NO_EDITOR

@@ -20,3 +20,9 @@ func get_items_for(slot: ItemData.Slot, unit: UnitData) -> Array[ItemData]:
 		if item != null and item.slot == slot and unit.can_carry(item):
 			result.append(item)
 	return result
+
+## Whether only one unit of the roster can equip `choice`, an item or a skill.
+func is_exclusive(choice: Resource) -> bool:
+	if choice is SkillData:
+		return choice.exclusive
+	return roster.filter(func(unit: UnitData) -> bool: return unit.can_carry(choice)).size() == 1

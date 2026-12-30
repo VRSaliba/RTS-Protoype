@@ -36,4 +36,7 @@ name = "Mark Target"
 icon = ExtResource("8_icon")
 description = "Choose an enemy up to {cast_range} m away and mark it for {1.duration} seconds: everyone on the unit's side goes for it, it takes {2.percent}% more damage and it moves {3.movement_speed}% slower."
 allowed_roles = 12
+role_points = Dictionary[int, float]({
+3: 2.0
+})
 metadata/_custom_type_script = "uid://c36qxocnjc4dj"

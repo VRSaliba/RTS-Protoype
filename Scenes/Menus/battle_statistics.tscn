@@ -1,0 +1,178 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://Scripts/Menus/battle_statistics.gd" id="1_script"]
+[ext_resource type="Script" path="res://Scripts/Menus/statistics_table.gd" id="2_table"]
+[ext_resource type="Script" path="res://Scripts/Menus/unit_statistics.gd" id="3_unit"]
+[ext_resource type="Theme" uid="uid://eg377eykkwl2" path="res://Resources/battle_ui_theme.tres" id="4_theme"]
+[ext_resource type="PackedScene" uid="uid://ctl1wopoqjkek" path="res://Scenes/Levels/icon_slot.tscn" id="5_slot"]
+[ext_resource type="Resource" path="res://Resources/mvp_rules.tres" id="6_mvp"]
+
+[node name="BattleStatistics" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme = ExtResource("4_theme")
+script = ExtResource("1_script")
+mvp_rules = ExtResource("6_mvp")
+
+[node name="Background" type="ColorRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.1, 0.11, 0.13, 1)
+
+[node name="Margin" type="MarginContainer" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_constants/margin_left = 48
+theme_override_constants/margin_top = 32
+theme_override_constants/margin_right = 48
+theme_override_constants/margin_bottom = 32
+
+[node name="VBox" type="VBoxContainer" parent="Margin"]
+layout_mode = 2
+theme_override_constants/separation = 20
+
+[node name="TitleLabel" type="Label" parent="Margin/VBox"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 48
+text = "Statistics"
+
+[node name="TeamView" type="VBoxContainer" parent="Margin/VBox"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 3
+theme_override_constants/separation = 16
+
+[node name="TeamButtons" type="HBoxContainer" parent="Margin/VBox/TeamView"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="HintLabel" type="Label" parent="Margin/VBox/TeamView"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.68, 0.72, 0.8, 1)
+theme_override_font_sizes/font_size = 20
+text = "Press a unit to see its weapons and skills."
+
+[node name="Scroll" type="ScrollContainer" parent="Margin/VBox/TeamView"]
+layout_mode = 2
+size_flags_vertical = 3
+horizontal_scroll_mode = 0
+
+[node name="GlowMargin" type="MarginContainer" parent="Margin/VBox/TeamView/Scroll"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/margin_left = 12
+theme_override_constants/margin_right = 12
+theme_override_constants/margin_bottom = 12
+
+[node name="TeamTable" type="VBoxContainer" parent="Margin/VBox/TeamView/Scroll/GlowMargin"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 12
+script = ExtResource("2_table")
+clickable = true
+
+[node name="UnitView" type="VBoxContainer" parent="Margin/VBox"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+size_flags_vertical = 3
+theme_override_constants/separation = 16
+script = ExtResource("3_unit")
+
+[node name="Header" type="HBoxContainer" parent="Margin/VBox/UnitView"]
+layout_mode = 2
+theme_override_constants/separation = 20
+
+[node name="PreviousButton" type="Button" parent="Margin/VBox/UnitView/Header"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(160, 56)
+layout_mode = 2
+size_flags_vertical = 4
+text = "< Previous"
+
+[node name="UnitIcon" parent="Margin/VBox/UnitView/Header" instance=ExtResource("5_slot")]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(80, 80)
+layout_mode = 2
+
+[node name="UnitName" type="Label" parent="Margin/VBox/UnitView/Header"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 36
+
+[node name="MvpLabel" type="Label" parent="Margin/VBox/UnitView/Header"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.82, 0.3, 1)
+theme_override_font_sizes/font_size = 36
+text = "MVP"
+
+[node name="UnitFate" type="Label" parent="Margin/VBox/UnitView/Header"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(0.68, 0.72, 0.8, 1)
+theme_override_font_sizes/font_size = 26
+
+[node name="ScoreLabel" type="Label" parent="Margin/VBox/UnitView/Header"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 26
+
+[node name="NextButton" type="Button" parent="Margin/VBox/UnitView/Header"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(160, 56)
+layout_mode = 2
+size_flags_vertical = 4
+text = "Next >"
+
+[node name="Body" type="HBoxContainer" parent="Margin/VBox/UnitView"]
+layout_mode = 2
+size_flags_vertical = 3
+theme_override_constants/separation = 32
+
+[node name="TotalsScroll" type="ScrollContainer" parent="Margin/VBox/UnitView/Body"]
+layout_mode = 2
+size_flags_horizontal = 3
+horizontal_scroll_mode = 0
+
+[node name="Totals" type="VBoxContainer" parent="Margin/VBox/UnitView/Body/TotalsScroll"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 10
+
+[node name="SourceScroll" type="ScrollContainer" parent="Margin/VBox/UnitView/Body"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_stretch_ratio = 3.0
+horizontal_scroll_mode = 0
+
+[node name="SourceTable" type="VBoxContainer" parent="Margin/VBox/UnitView/Body/SourceScroll"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 8
+script = ExtResource("2_table")
+
+[node name="BackButton" type="Button" parent="Margin/VBox"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(240, 64)
+layout_mode = 2
+size_flags_horizontal = 0
+theme_override_font_sizes/font_size = 28
+text = "Back"

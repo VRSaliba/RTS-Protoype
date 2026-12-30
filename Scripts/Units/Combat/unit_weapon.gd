@@ -46,6 +46,8 @@ var _targeting: ActiveSkillData.AutoTargetOrder
 var _target: BaseUnit
 # Where the weapon points: the angle from the front of the body, in radians. Left is positive.
 var _aim_angle: float
+# See _get_tip_height(). INF = not measured yet.
+var _tip_height: float = INF
 # The attack that is landing: how many hits are left and the time to the next.
 var _hits_left: int = 0
 var _hit_timer: float = 0.0
@@ -77,6 +79,26 @@ func is_landing() -> bool:
 func is_in_range(target: BaseUnit) -> bool:
 	var distance := _unit.edge_distance_to(target)
 	return distance >= item.min_range and distance <= item.max_range
+
+## Whether nothing blocks the way of an attack on the target: from the height of the weapon's tip to
+## the middle of the target, like the bullets fly. Shells fly over everything, so they do not need to
+## see it. `from` is where the middle of the unit's body would be.
+func has_sight(target: BaseUnit, from: Vector3 = _unit.global_position) -> bool:
+	if is_melee():
+		return _unit.can_see(target, from)
+	if item.shot == ItemData.Shot.SHELL:
+		return true
+	# A gun on a side sees from where it is mounted. That does not move when the gun turns.
+	if side != ItemData.MountSide.BOTH and _unit.current_model:
+		var mount := _unit.current_model.get_item_model(item.slot, side)
+		if mount:
+			from.x = mount.global_position.x
+			from.z = mount.global_position.z
+	return _unit.can_see(target, from + Vector3.UP * _get_tip_height())
+
+## Whether the weapon can hit the target from here: it is in range, and in sight if it has to be.
+func can_reach(target: BaseUnit) -> bool:
+	return is_in_range(target) and has_sight(target)
 
 ## Whether the target is where the weapon can turn to. Only guns are limited (see Max Angle in
 ## ItemData). Touching the edge of the arc with its body is enough.
@@ -127,8 +149,8 @@ func aim(delta: float) -> bool:
 		_aim_angle = move_toward(_aim_angle, wanted, step)
 	if _unit.current_model:
 		_unit.current_model.aim_item(item.slot, side, _aim_angle)
-	return has_target and is_ready() and _may_attack(_target) and is_in_range(_target) \
-			and is_in_arc(_target) and absf(angle_difference(_aim_angle, wanted)) <= AIM_TOLERANCE
+	return has_target and is_ready() and _may_attack(_target) and is_in_arc(_target) \
+			and absf(angle_difference(_aim_angle, wanted)) <= AIM_TOLERANCE and can_reach(_target)
 
 ## Counts the time. Only call it while the battle is not paused.
 func update(delta: float) -> void:
@@ -173,17 +195,17 @@ func get_damage_per_second() -> float:
 	return item.get_hit_damage(_unit.base_stats.get_attack(ATTACK_STATS[item.slot]),
 			side != ItemData.MountSide.BOTH) * item.hits / maxf(get_cooldown(), _get_hit_interval() * (item.hits - 1))
 
-## The best unit in range for a weapon that is not the main one: a hostile unit, or the neutral
+## The best unit in reach for a weapon that is not the main one: a hostile unit, or the neutral
 ## unit the player ordered an attack on. Null when there is none, or when it is not time to
-## search yet.
-func find_target() -> BaseUnit:
+## search yet. With `may_turn`, the unit can turn to its target, so it does not have to be in the arc.
+func find_target(may_turn: bool = false) -> BaseUnit:
 	if _search_timer > 0.0:
 		return null
 	_search_timer = SEARCH_INTERVAL
 	var order := _targeting
 	if order == ActiveSkillData.AutoTargetOrder.CURRENT_TARGET:
-		if BaseUnit.is_alive(_unit.attack_target) and is_in_range(_unit.attack_target) \
-				and is_in_arc(_unit.attack_target):
+		if BaseUnit.is_alive(_unit.attack_target) and (may_turn or is_in_arc(_unit.attack_target)) \
+				and can_reach(_unit.attack_target):
 			return _unit.attack_target
 		order = ActiveSkillData.AutoTargetOrder.CLOSEST
 	var candidates := _unit.get_hostile_units()
@@ -194,7 +216,7 @@ func find_target() -> BaseUnit:
 		candidates.append(_unit.attack_target)
 	var best: BaseUnit = null
 	for candidate in candidates:
-		if not is_in_range(candidate) or not is_in_arc(candidate):
+		if not (may_turn or is_in_arc(candidate)) or not can_reach(candidate):
 			continue
 		if _unit.prioritizes(candidate):
 			return candidate
@@ -206,6 +228,13 @@ func find_target() -> BaseUnit:
 # teams and the player's order can change meanwhile.
 func _may_attack(target: BaseUnit) -> bool:
 	return target == _unit.attack_target or Diplomacy.is_hostile(_unit.team, target.team)
+
+# How far the tip of the weapon is above the middle of the unit's body. Measured once, so that
+# animations do not change what the unit can see.
+func _get_tip_height() -> float:
+	if is_inf(_tip_height):
+		_tip_height = _unit.gun_effects.get_tip_height(_unit, item.slot, side) if _unit.gun_effects else 0.0
+	return _tip_height
 
 # The angle to `target` as seen from `from`, measured from the front of the unit's body.
 func _get_angle_to(target: BaseUnit, from: Vector3) -> float:
@@ -236,8 +265,9 @@ func _land_hit() -> void:
 	if not BaseUnit.is_alive(_target):
 		cancel()
 		return
-	# The body turned away in the middle of the attack: the hits that are left are lost.
-	if not is_in_arc(_target):
+	# The body turned away in the middle of the attack, or something is in the way now: the hits that
+	# are left are lost.
+	if not is_in_arc(_target) or not has_sight(_target):
 		cancel()
 		return
 	_hits_left -= 1
@@ -306,4 +336,5 @@ static func _is_standing_on(unit: BaseUnit, point: Vector3) -> bool:
 
 func _hit(victim: BaseUnit, amount: float) -> void:
 	# The hits of one attack add up in one number.
-	_unit.hit_unit(victim, amount, item.physical_percent / 100.0, true, self if item.hits > 1 else null)
+	_unit.hit_unit(victim, amount, item.physical_percent / 100.0, _unit.battle_stats.get_source(item), true,
+			self if item.hits > 1 else null)

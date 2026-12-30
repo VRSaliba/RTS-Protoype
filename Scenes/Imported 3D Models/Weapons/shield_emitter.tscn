@@ -1,0 +1,5 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://Resources/3d models/Weapons/Artillery/Shield Emitter/shield_emitter.glb" id="1_model"]
+
+[node name="Shield Emitter" instance=ExtResource("1_model")]

@@ -37,10 +37,8 @@ const PLAYER_SPAWNS_NODE: String = "Player Spawns"
 @export_range(0.05, 1.0, 0.05) var end_game_speed: float = 0.25
 
 @export_group("Rewards")
-## The experience each unit of the squad gets for winning. The units left out get a part of it
-## (see Resources/leveling_rules.tres).
-@export_range(0, 10000, 1, "or_greater") var experience_reward: int = 100
-## Something extra the player can do while winning, for more experience. Can be empty.
+## Something extra the player can do while winning, for more experience. Can be empty. The experience itself
+## comes from the units that died (see Resources/leveling_rules.tres).
 @export var optional_objective: OptionalObjective
 @export_group("")
 
@@ -108,6 +106,8 @@ var battle_ui: Node
 var _objectives: BattleObjectives
 # Commands the units in levels about holding a zone. Null in the others.
 var _zone_tactics: ZoneTactics
+# The walkable ground of ground and flying units. Null in levels without water.
+var _terrain_navigation: TerrainNavigation
 # Gives the units their jobs. Null in battles about holding a zone, unless they are also about a unit.
 var _objective_tactics: ObjectiveTactics
 # True once the battle is won or lost, also before the end screen shows.
@@ -121,6 +121,9 @@ var _units_lost: Dictionary[Teams.Id, int] = {}
 
 var total_time_spent: float = 0
 
+## What every unit that was in the battle did, the ones that died or left included.
+var unit_stats: Array[UnitBattleStats] = []
+
 ## What each unit got for the victory, for the end screen. GameManager sets it.
 var experience_gains: Array[Squad.ExperienceGain] = []
 # Whether the optional objective counted when the battle was won.
@@ -131,7 +134,15 @@ func _ready() -> void:
 	Diplomacy.reset()
 	Diplomacy.threat_detection_enabled = threat_detection_enabled
 	PlayerUnit.auto_mode = false
+	_update_shadows()
+	Settings.graphics_changed.connect(_update_shadows)
 	_spawn_squad()
+	if get_tree().has_group(WaterArea.GROUP_WATER):
+		_terrain_navigation = TerrainNavigation.new(self)
+	for unit: BaseUnit in get_tree().get_nodes_in_group("all_units"):
+		unit_stats.append(unit.battle_stats)
+		if _terrain_navigation:
+			_terrain_navigation.add_unit(unit)
 
 	battle_ui = BATTLE_UI.instantiate()
 	add_child(battle_ui)
@@ -147,6 +158,7 @@ func _ready() -> void:
 	GlobalSignals.attack_button_pressed.connect(attack_button_signal_emitted)
 	GlobalSignals.skill_button_pressed.connect(skill_button_signal_emitted)
 	GlobalSignals.auto_button_toggled.connect(auto_button_signal_emitted)
+	GlobalSignals.game_speed_changed.connect(_set_game_speed)
 	GlobalSignals.confirm_target_pressed.connect(confirm_target_signal_emitted)
 	GlobalSignals.unit_died.connect(on_unit_died)
 	GlobalSignals.unit_escaped.connect(_forget_unit)
@@ -184,6 +196,10 @@ func _ready() -> void:
 	pause_game()
 	if Settings.auto_start_battle:
 		_auto_start()
+
+func _update_shadows() -> void:
+	for light: DirectionalLight3D in find_children("*", "DirectionalLight3D", true, false):
+		light.shadow_enabled = Settings.shadows != Settings.Shadows.OFF
 
 # The "Auto start battle" setting skips the opening pause and turns Auto on.
 func _auto_start() -> void:
@@ -255,6 +271,10 @@ func _spawn_squad() -> void:
 ## Adds a unit during the battle (see Reinforcements).
 func add_unit(unit: BaseUnit) -> void:
 	add_child(unit, true)
+	unit.battle_stats.joined_at = total_time_spent
+	unit_stats.append(unit.battle_stats)
+	if _terrain_navigation:
+		_terrain_navigation.add_unit(unit)
 	if _zone_tactics:
 		_zone_tactics.add_unit(unit)
 	if _objective_tactics:
@@ -270,6 +290,15 @@ func get_team_health(team: Teams.Id) -> float:
 ## How many units `team` has lost in this battle, dead or escaped.
 func get_units_lost(team: Teams.Id) -> int:
 	return _units_lost.get(team, 0)
+
+## What the enemies and neutral units that died so far are worth. Whoever killed them, only the player
+## gains from it.
+func get_kill_experience(rules: LevelingRules) -> int:
+	var experience := 0
+	for stats in unit_stats:
+		if stats.fate == UnitBattleStats.Fate.DIED and not Diplomacy.is_allied(Teams.Id.PLAYER, stats.team):
+			experience += rules.get_kill_experience(stats.level)
+	return experience
 
 ## Whether more units of `team` are certain to join the battle.
 func are_reinforcements_coming(team: Teams.Id) -> bool:
@@ -301,6 +330,8 @@ func format_time(time: float) -> String:
 # the player sees how it ended.
 func _on_battle_ended(is_victory: bool, reason: String, focus: Node3D) -> void:
 	_battle_over = true
+	for stats in unit_stats:
+		stats.is_recording = false
 	if is_victory:
 		# Decided now: a unit may still die before the end screen.
 		_optional_completed = _objectives.optional != null and _objectives.optional.is_completed()
@@ -311,9 +342,16 @@ func _on_battle_ended(is_victory: bool, reason: String, focus: Node3D) -> void:
 	_set_input_blocked(true)
 	if focus:
 		camera_origin.focus_on(focus, true)
-	Engine.time_scale = end_game_speed
+	_set_game_speed(end_game_speed)
 	var tween := create_tween().set_ignore_time_scale(true)
 	tween.tween_callback(_show_end_screen.bind(is_victory, reason)).set_delay(end_screen_delay)
+
+# Above the normal speed, the physics also runs more often. Otherwise each of its steps would cover more
+# time, and the units would move and fight less precisely than at the normal speed.
+func _set_game_speed(speed: float) -> void:
+	Engine.time_scale = speed
+	var normal_ticks: int = ProjectSettings.get_setting("physics/common/physics_ticks_per_second")
+	Engine.physics_ticks_per_second = roundi(normal_ticks * maxf(speed, 1.0))
 
 # Blocks everything the player can press or click, the pause menu included.
 func _set_input_blocked(blocked: bool) -> void:
@@ -326,12 +364,17 @@ func _set_input_blocked(blocked: bool) -> void:
 # The game speed and the blocked input are not part of the level, so it must never leave them
 # changed.
 func _exit_tree() -> void:
-	Engine.time_scale = 1.0
+	if _terrain_navigation:
+		_terrain_navigation.free_maps()
+		_terrain_navigation = null
+	_set_game_speed(1.0)
 	_set_input_blocked(false)
 
 func _show_end_screen(is_victory: bool, reason: String) -> void:
-	Engine.time_scale = 1.0
+	_set_game_speed(1.0)
 	_set_input_blocked(false)
+	# Only the end screen takes input from here on.
+	camera_origin.takes_input = false
 	pause_game()
 	battle_ui.hide_pause_label()
 	set_process_input(false)
@@ -343,6 +386,7 @@ func _show_end_screen(is_victory: bool, reason: String) -> void:
 	if is_victory and _objectives.optional:
 		end_screen.show_optional_objective(_optional_completed)
 	end_screen.show_experience(experience_gains)
+	end_screen.statistics.setup(unit_stats, total_time_spent)
 	end_screen.squad_setup_pressed.connect(squad_setup_pressed.emit)
 	end_screen.choose_level_pressed.connect(choose_level_pressed.emit)
 	end_screen.title_screen_pressed.connect(title_screen_pressed.emit)
@@ -367,6 +411,7 @@ func pause_game() -> void:
 	Diplomacy.paused = true
 	get_tree().call_group("all_units", "pause")
 	get_tree().call_group(SkillVisual.GROUP, "set_paused", true)
+	get_tree().call_group(WaterArea.GROUP_WATER, "set_paused", true)
 	battle_ui.update_pause_label("Paused")
 	battle_ui.show_pause_label()
 
@@ -378,6 +423,7 @@ func unpause_game() -> void:
 	Diplomacy.paused = false
 	get_tree().call_group("all_units", "resume")
 	get_tree().call_group(SkillVisual.GROUP, "set_paused", false)
+	get_tree().call_group(WaterArea.GROUP_WATER, "set_paused", false)
 	battle_ui.hide_pause_label()
 
 ## Forgets the action the player was ordering and switches its button off.
@@ -559,9 +605,7 @@ func _update_range_preview() -> void:
 		radius = SkillTargeting.range_radius(selected_unit.skills.active_skill, selected_unit)
 	_range_preview.visible = radius > 0.0
 	if _range_preview.visible:
-		# Centered where the unit is drawn this frame (see physics interpolation).
-		_range_preview.update_circle(selected_unit,
-				selected_unit.get_global_transform_interpolated().origin, radius)
+		_range_preview.update_range(selected_unit.skills.active_skill, selected_unit, radius)
 	_update_hover_area_preview()
 
 # Shows the weapon ranges of the selected unit, if it is on the player's side. They make room for the
@@ -655,6 +699,7 @@ func on_unit_died(dead_unit: BaseUnit) -> void:
 
 ## Takes a unit that died or escaped out of the unit lists and the selection.
 func _forget_unit(unit: BaseUnit) -> void:
+	unit.battle_stats.left_at = total_time_spent
 	last_lost[unit.team] = unit
 	_units_lost[unit.team] = get_units_lost(unit.team) + 1
 	if unit.team == Teams.Id.PLAYER:
@@ -762,7 +807,8 @@ func _get_mouse_hit() -> Dictionary:
 	var mouse_position := get_viewport().get_mouse_position()
 	var ray_origin := camera.project_ray_origin(mouse_position)
 	var ray_end := ray_origin + camera.project_ray_normal(mouse_position) * 100
-	var query := PhysicsRayQueryParameters3D.create(ray_origin, ray_end, 1)
+	var query := PhysicsRayQueryParameters3D.create(ray_origin, ray_end,
+			BaseUnit.TERRAIN_LAYER | BaseUnit.UNIT_LAYER)
 	return get_world_3d().direct_space_state.intersect_ray(query)
 
 # The camera stays where it is, because the clicked unit is already on the screen.

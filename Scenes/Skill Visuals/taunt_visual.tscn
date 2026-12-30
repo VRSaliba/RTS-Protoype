@@ -1,63 +1,117 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://Scripts/Units/Skills/Base Resource/skill_visual.gd" id="1_visual"]
+[ext_resource type="Shader" path="res://Resources/shaders/skills/energy_wave.gdshader" id="shader_energy_wave"]
+[ext_resource type="Shader" path="res://Resources/shaders/skills/air_blast.gdshader" id="shader_air_blast"]
+[ext_resource type="Shader" path="res://Resources/shaders/skills/impact_flash.gdshader" id="shader_impact_flash"]
 
-[sub_resource type="Gradient" id="Gradient_dot"]
-colors = PackedColorArray(1, 1, 1, 1, 1, 1, 1, 0)
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_Waves"]
+render_priority = -1
+shader = ExtResource("shader_energy_wave")
+shader_parameter/glow_color = Color(1, 0.28, 0.04, 1)
+shader_parameter/core_color = Color(1, 0.88, 0.5, 1)
+shader_parameter/waves = 3
+shader_parameter/wave_gap = 0.2
+shader_parameter/run_time = 0.7
+shader_parameter/trail = 0.36
+shader_parameter/raggedness = 0.12
 
-[sub_resource type="GradientTexture2D" id="Texture_dot"]
-gradient = SubResource("Gradient_dot")
-width = 32
-height = 32
-fill = 1
-fill_from = Vector2(0.5, 0.5)
-fill_to = Vector2(0.5, 0)
+[sub_resource type="PlaneMesh" id="PlaneMesh_Waves"]
+material = SubResource("ShaderMaterial_Waves")
 
-[sub_resource type="StandardMaterial3D" id="Material_dot"]
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_Air_Blast"]
+render_priority = 1
+shader = ExtResource("shader_air_blast")
+shader_parameter/duration = 0.5
+shader_parameter/flatness = 0.35
+shader_parameter/rim_color = Color(1, 0.75, 0.5, 1)
+
+[sub_resource type="SphereMesh" id="SphereMesh_Air_Blast"]
+material = SubResource("ShaderMaterial_Air_Blast")
+radius = 1.0
+height = 1.0
+is_hemisphere = true
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_Flash"]
+render_priority = 2
+shader = ExtResource("shader_impact_flash")
+shader_parameter/glow_color = Color(1, 0.28, 0.04, 1)
+shader_parameter/core_color = Color(1, 0.88, 0.5, 1)
+shader_parameter/size = 0.42
+shader_parameter/ring = 0
+shader_parameter/push = 0
+
+[sub_resource type="QuadMesh" id="QuadMesh_Flash"]
+material = SubResource("ShaderMaterial_Flash")
+size = Vector2(2, 2)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_streak"]
 transparency = 1
 blend_mode = 1
 shading_mode = 0
 vertex_color_use_as_albedo = true
-albedo_texture = SubResource("Texture_dot")
-billboard_mode = 3
 
-[sub_resource type="QuadMesh" id="Mesh_dot"]
-material = SubResource("Material_dot")
-size = Vector2(0.24, 0.24)
+[sub_resource type="CapsuleMesh" id="CapsuleMesh_streak"]
+material = SubResource("StandardMaterial3D_streak")
+radius = 0.014
+height = 0.26
+radial_segments = 5
+rings = 1
 
-[sub_resource type="Gradient" id="Gradient_fade"]
-offsets = PackedFloat32Array(0, 0.15, 0.6, 1)
-colors = PackedColorArray(1, 0.4, 0.1, 0, 1, 0.4, 0.1, 1, 1, 0.4, 0.1, 0.8, 1, 0.4, 0.1, 0)
+[sub_resource type="Curve" id="Curve_shrink"]
+_data = [Vector2(0, 1), 0.0, 0.0, 0, 0, Vector2(1, 0), -1.5, 0.0, 0, 0]
+point_count = 2
+
+[sub_resource type="Gradient" id="Gradient_streak"]
+offsets = PackedFloat32Array(0, 0.35, 1)
+colors = PackedColorArray(1, 0.81, 0.69, 1, 1, 0.45, 0.12, 1, 0.65, 0.29, 0.08, 0)
 
 [node name="Taunt" type="Node3D"]
 script = ExtResource("1_visual")
-lifetime = 1.3
+lifetime = 1.5
 fit_to_area = true
+
+[node name="Waves" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.05, 0)
+cast_shadow = 0
+extra_cull_margin = 10.0
+mesh = SubResource("PlaneMesh_Waves")
+
+[node name="Air Blast" type="MeshInstance3D" parent="." groups=["vfx_detail"]]
+cast_shadow = 0
+extra_cull_margin = 10.0
+mesh = SubResource("SphereMesh_Air_Blast")
+
+[node name="Flash" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1, 0)
+cast_shadow = 0
+extra_cull_margin = 10.0
+mesh = SubResource("QuadMesh_Flash")
 
 [node name="Sparks" type="CPUParticles3D" parent="."]
 physics_interpolation_mode = 2
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.2, 0)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.1, 0)
 cast_shadow = 0
 emitting = false
-amount = 100
-lifetime = 0.9
+amount = 80
+lifetime = 0.7
 one_shot = true
-randomness = 0.3
-mesh = SubResource("Mesh_dot")
+explosiveness = 0.45
+randomness = 0.5
+mesh = SubResource("CapsuleMesh_streak")
 emission_shape = 6
 emission_ring_axis = Vector3(0, 1, 0)
-emission_ring_height = 0.2
+emission_ring_height = 0.1
+emission_ring_radius = 6
+emission_ring_inner_radius = 0
 emission_ring_cone_angle = 90.0
-gravity = Vector3(0, 0, 0)
-explosiveness = 0.4
-emission_ring_radius = 0.7
-emission_ring_inner_radius = 0.0
+particle_flag_align_y = true
 direction = Vector3(0, 1, 0)
-spread = 8.0
-initial_velocity_min = 0.4
-initial_velocity_max = 1.6
-damping_min = 0.5
-damping_max = 1.0
-scale_amount_min = 0.7
-scale_amount_max = 1.4
-color_ramp = SubResource("Gradient_fade")
+spread = 22
+gravity = Vector3(0, -3, 0)
+initial_velocity_min = 1.5
+initial_velocity_max = 4
+scale_amount_min = 0.6
+scale_amount_max = 1.3
+scale_amount_curve = SubResource("Curve_shrink")
+color_ramp = SubResource("Gradient_streak")

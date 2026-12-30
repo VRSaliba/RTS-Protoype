@@ -39,7 +39,7 @@ window/stretch/aspect="expand"
 
 [editor_plugins]
 
-enabled=PackedStringArray("res://addons/dialogic/plugin.cfg", "res://addons/godot_ai/plugin.cfg")
+enabled=PackedStringArray("res://addons/dialogic/plugin.cfg", "res://addons/godot_ai/plugin.cfg", "res://addons/terrain_3d/plugin.cfg")
 
 [file_customization]
 
@@ -541,6 +541,11 @@ toggle_threat_zones={
 "script": null
 )]
 }
+
+[layer_names]
+
+3d_physics/layer_1="Terrain"
+3d_physics/layer_2="Units"
 
 [navigation]
 

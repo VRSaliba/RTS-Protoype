@@ -1,0 +1,28 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" uid="uid://db1candpfydib" path="res://Scripts/base resources/item_data.gd" id="1_data"]
+[ext_resource type="PackedScene" path="res://Scenes/Imported 3D Models/Weapons/dust_cannon.tscn" id="2_scene"]
+[ext_resource type="Script" uid="uid://cihy1wotmmw2j" path="res://Scripts/Units/Skills/Effects/stat_effect.gd" id="3_effect_script"]
+[ext_resource type="Resource" path="res://Resources/Weapons/Effects/effect_weapon_dust_cannon.tres" id="4_effect"]
+[ext_resource type="PackedScene" path="res://Scenes/Skill Visuals/dust_burst_visual.tscn" id="6_impact"]
+
+[resource]
+script = ExtResource("1_data")
+name = "Dust Cannon"
+description = "Blows a burst of charged scales at the target. The damage is magic and hurts everyone around it who is not on your side, neutral units included."
+slot = 1
+scene = ExtResource("2_scene")
+damage_multiplier = 1.1
+physical_percent = 0.0
+min_range = 2.0
+max_range = 8.0
+cooldown = 2.6
+attack_speed_ratio = 90.0
+max_angle = 70.0
+shot_speed = 30.0
+shot_color = Color(1, 0.45, 0.8, 1)
+shot_length = 0.9
+area_of_effect = true
+area_radius = 1.3
+impact_visual = ExtResource("6_impact")
+stat_effects = Array[ExtResource("3_effect_script")]([ExtResource("4_effect")])

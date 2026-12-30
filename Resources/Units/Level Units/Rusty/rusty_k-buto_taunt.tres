@@ -1,0 +1,28 @@
+[gd_resource type="Resource" script_class="UnitData" format=3]
+
+[ext_resource type="Resource" path="res://Resources/Units/Skills/Actives/active_skill_taunt.tres" id="1_gsnjp"]
+[ext_resource type="Resource" path="res://Resources/Units/Level Units/Rusty/rusty_k-buto_stats.tres" id="2_lpleq"]
+[ext_resource type="Script" path="res://Scripts/Units/Skills/Base Resource/passive_skill_data.gd" id="3_d8qmv"]
+[ext_resource type="Texture2D" path="res://Resources/Icons/Screenshot 2026-11-23 180945.png" id="4_71nf4"]
+[ext_resource type="Script" path="res://Scripts/base resources/item_data.gd" id="5_0yr8q"]
+[ext_resource type="Resource" path="res://Resources/Weapons/weapon_horn_tip.tres" id="6_pebom"]
+[ext_resource type="PackedScene" path="res://Scenes/Imported 3D Models/k-buto.tscn" id="7_hr7kj"]
+[ext_resource type="Resource" path="res://Resources/Units/Skills/Passives/passive_hardened_shell.tres" id="8_3lexr"]
+[ext_resource type="Script" path="res://Scripts/base resources/unit_data.gd" id="9_b8efs"]
+
+[resource]
+script = ExtResource("9_b8efs")
+display_name = "Rusty K-buto"
+icon = ExtResource("4_71nf4")
+model_scene = ExtResource("7_hr7kj")
+base_stats = ExtResource("2_lpleq")
+role = 0
+movement = 0
+active_skill = ExtResource("1_gsnjp")
+passive_skill = ExtResource("8_3lexr")
+melee_item = ExtResource("6_pebom")
+item_choices = Array[ExtResource("5_0yr8q")]([])
+enhancer_passives = Dictionary[int, ExtResource("3_d8qmv")]({})
+preferred_weapon = 0
+weapon_targeting = Dictionary[int, int]({})
+metadata/_custom_type_script = "uid://ua6b30uhdqnw"

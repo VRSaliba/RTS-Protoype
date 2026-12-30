@@ -5,12 +5,13 @@ extends RefCounted
 ## stay when the player goes back to the title screen. The Save button in Squad Setup writes it to
 ## FILE_PATH, which is loaded when the game starts.
 ##
-## A loadout is the unit's own UnitData copied, with the skills and items the player chose, and
-## the unit's level and experience.
+## A loadout is the unit's own UnitData copied, with the skills and items the player chose, the role
+## that comes from them (see RoleRules), and the unit's level and experience.
 ## Battles read it like any other UnitData. A roster unit keeps its loadout while it is out
 ## of the squad, so putting it back brings back what it carried.
 
 const FILE_PATH: String = "user://squad.cfg"
+const ROLE_RULES: RoleRules = preload("res://Resources/role_rules.tres")
 
 ## What a unit got for a victory, for the end screen.
 class ExperienceGain:
@@ -68,7 +69,7 @@ func fit_to(max_size: int, roster: Array[UnitData]) -> void:
 		for roster_unit in roster:
 			add_member(roster_unit, max_size)
 
-## Gives every unit of `roster` its experience for winning a battle worth `reward`, and returns
+## Gives every unit of `roster` its experience for winning a battle whose kills were worth `reward`, and returns
 ## what each one got. Units that fought get all of it, even if they died.
 func give_experience(reward: int, optional_completed: bool, roster: Array[UnitData],
 		rules: LevelingRules) -> Array[ExperienceGain]:
@@ -159,18 +160,26 @@ func load_from_file(catalog: SquadCatalog) -> void:
 		var targeting: Dictionary = config.get_value(section, "weapon_targeting", {})
 		for slot: ItemData.Slot in targeting:
 			loadout.weapon_targeting[slot] = targeting[slot]
-		_remove_locked_skills(roster_unit, loadout)
+		# Skills count for the role, so without one of them it can be another one.
+		loadout.role = ROLE_RULES.get_role(roster_unit, loadout)
+		while _remove_locked_skills(roster_unit, loadout):
+			loadout.role = ROLE_RULES.get_role(roster_unit, loadout)
 
 # Who can equip a skill may have changed since the save. Runs after the items are loaded, because
-# a skill can need a weapon.
-func _remove_locked_skills(roster_unit: UnitData, loadout: UnitData) -> void:
+# a skill can need a weapon or a role. Returns whether it removed any.
+func _remove_locked_skills(roster_unit: UnitData, loadout: UnitData) -> bool:
+	var removed := false
 	if _is_locked(loadout.active_skill, roster_unit, loadout):
 		loadout.active_skill = roster_unit.active_skill
+		removed = true
 	if _is_locked(loadout.passive_skill, roster_unit, loadout):
 		loadout.passive_skill = roster_unit.passive_skill
+		removed = true
 	for slot: ItemData.Slot in loadout.enhancer_passives.keys():
 		if _is_locked(loadout.enhancer_passives[slot], roster_unit, loadout):
 			loadout.enhancer_passives.erase(slot)
+			removed = true
+	return removed
 
 # The skills a unit starts with are always fine.
 func _is_locked(skill: SkillData, roster_unit: UnitData, loadout: UnitData) -> bool:

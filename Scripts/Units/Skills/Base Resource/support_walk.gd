@@ -6,6 +6,7 @@ extends RefCounted
 ## - A few steps away from an enemy that attacks it up close. Only with a gun or artillery as its main
 ##   weapon, and not again for a while, so that it does not only run.
 ## - To the closest teammate, when there is nobody to attack.
+## Units with the RANGED job (gunners and bombardiers) only do the second one.
 ## BaseUnit creates one for itself.
 
 ## How close to its closest teammate it stays, in meters.
@@ -48,7 +49,7 @@ func update() -> bool:
 		return false
 	if _reason != Reason.NONE and _keep_walking():
 		return true
-	return _try_heal() or _try_retreat()
+	return (_unit.job == BaseUnit.Job.SUPPORT and _try_heal()) or _try_retreat()
 
 ## Walks to the closest teammate when it is too far away.
 func follow_team() -> void:
@@ -123,7 +124,9 @@ func _get_heal_reach() -> float:
 	return SkillTargeting.range_radius(_unit.skills.active_skill, _unit)
 
 func _is_in_heal_range(target: BaseUnit) -> bool:
-	return _unit.ground_distance_to(target) <= _get_heal_reach() - RANGE_MARGIN
+	return _unit.edge_distance_to(target) \
+			<= _get_heal_reach() - RANGE_MARGIN - _unit.get_body_radius() - target.get_body_radius() \
+			and (_unit.skills.active_skill.is_area() or _unit.can_see(target))
 
 func _is_hurt(unit: BaseUnit) -> bool:
 	return unit.get_health_ratio() < Settings.auto_heal_threshold

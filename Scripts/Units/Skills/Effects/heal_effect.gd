@@ -23,11 +23,12 @@ func get_amount(caster: BaseUnit, unit: BaseUnit, event_damage: float) -> float:
 	var bonus_share := clampf((1.0 - health) / (1.0 - max_bonus_health), 0.0, 1.0)
 	return amount * (1.0 + max_missing_health_bonus * bonus_share)
 
-func apply_once(_caster: BaseUnit, unit: BaseUnit, amount: float, _from_passive: bool) -> void:
-	unit.heal(amount)
+func apply_once(_caster: BaseUnit, unit: BaseUnit, amount: float, _from_passive: bool,
+		credit: UnitBattleStats.Source) -> void:
+	unit.heal(amount, credit)
 
-func tick(unit: BaseUnit, amount: float) -> void:
-	unit.heal(amount)
+func tick(unit: BaseUnit, amount: float, credit: UnitBattleStats.Source) -> void:
+	unit.heal(amount, credit)
 
 # Only worth using on somebody who is hurt.
 func is_useful_for(unit: BaseUnit) -> bool:

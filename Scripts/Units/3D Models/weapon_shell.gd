@@ -22,6 +22,8 @@ func _ready() -> void:
 	add_to_group(SkillVisual.GROUP)
 	# Moved every rendered frame, so it is drawn where it is, not between physics steps.
 	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
+	for particles: CPUParticles3D in find_children("*", "CPUParticles3D", true, false):
+		particles.amount = Settings.get_particle_amount(particles.amount)
 
 
 ## Starts the flight from `start` to the ground at `end`. `amount` is the attack value the shot

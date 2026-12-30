@@ -25,4 +25,7 @@ name = "Snare Field"
 icon = ExtResource("8_icon")
 description = "Aim a circle of {area_radius} m radius up to {cast_range} m away. Everyone inside who is not on the unit's side is rooted for {1.duration} seconds: they cannot walk, but can still turn, attack and use their skills."
 allowed_roles = 24
+role_points = Dictionary[int, float]({
+3: 2.0
+})
 metadata/_custom_type_script = "uid://c36qxocnjc4dj"

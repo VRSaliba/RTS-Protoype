@@ -1,0 +1,28 @@
+[gd_resource type="Resource" script_class="UnitData" format=3]
+
+[ext_resource type="Resource" path="res://Resources/Units/Skills/Actives/active_skill_web_burst.tres" id="1_3wqtd"]
+[ext_resource type="Resource" path="res://Resources/Units/Level Units/Soldiers/soldier_spider_stats.tres" id="2_j7sal"]
+[ext_resource type="Script" path="res://Scripts/Units/Skills/Base Resource/passive_skill_data.gd" id="3_v4ntd"]
+[ext_resource type="Resource" path="res://Resources/Weapons/weapon_laser_gun.tres" id="4_b83rd"]
+[ext_resource type="Script" path="res://Scripts/base resources/item_data.gd" id="5_8kkrs"]
+[ext_resource type="Resource" path="res://Resources/Weapons/weapon_fangs.tres" id="6_13tvf"]
+[ext_resource type="PackedScene" path="res://Scenes/Imported 3D Models/spider.tscn" id="7_lf1i1"]
+[ext_resource type="Resource" path="res://Resources/Units/Skills/Passives/passive_venom.tres" id="8_6r27s"]
+[ext_resource type="Script" path="res://Scripts/base resources/unit_data.gd" id="9_35271"]
+
+[resource]
+script = ExtResource("9_35271")
+display_name = "Soldier Spider"
+model_scene = ExtResource("7_lf1i1")
+base_stats = ExtResource("2_j7sal")
+role = 3
+movement = 0
+active_skill = ExtResource("1_3wqtd")
+passive_skill = ExtResource("8_6r27s")
+melee_item = ExtResource("6_13tvf")
+gun_item = ExtResource("4_b83rd")
+item_choices = Array[ExtResource("5_8kkrs")]([])
+enhancer_passives = Dictionary[int, ExtResource("3_v4ntd")]({})
+preferred_weapon = 0
+weapon_targeting = Dictionary[int, int]({})
+metadata/_custom_type_script = "uid://ua6b30uhdqnw"

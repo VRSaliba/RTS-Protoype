@@ -101,6 +101,9 @@ horizontal_alignment = 1
 layout_mode = 2
 theme_override_constants/separation = 6
 
+[node name="Job" type="Label" parent="Panel/Margin/Content/Numbers"]
+layout_mode = 2
+
 [node name="Health Bar" type="ProgressBar" parent="Panel/Margin/Content/Numbers"]
 custom_minimum_size = Vector2(320, 24)
 layout_mode = 2

@@ -13,6 +13,8 @@ extends Node
 @export var pulse_speed: float = 0.8
 ## How much weaker the glow gets in every pulse (0.35 = 35%).
 @export_range(0.0, 1.0, 0.01) var pulse_depth: float = 0.35
+## How fast the wisps and flames in the glow rise, in meters per second.
+@export var rise_speed: float = 1.2
 
 var _buff_color: Color
 var _debuff_color: Color
@@ -20,6 +22,7 @@ var _debuff_color: Color
 var _buff_strength: float = 0.0
 var _debuff_strength: float = 0.0
 var _pulse: float = 0.0
+var _rise: float = 0.0
 # The model that wears the glow right now.
 var _model: UnitModel
 
@@ -42,6 +45,7 @@ func _physics_process(delta: float) -> void:
 	_buff_strength = move_toward(_buff_strength, 1.0 if buff.a > 0.0 else 0.0, delta / fade_time)
 	_debuff_strength = move_toward(_debuff_strength, 1.0 if debuff.a > 0.0 else 0.0, delta / fade_time)
 	_pulse = fposmod(_pulse + pulse_speed * delta, 1.0)
+	_rise += rise_speed * delta
 	var is_glowing := _buff_strength > 0.0 or _debuff_strength > 0.0
 	_put_on(_unit.current_model if is_glowing else null)
 	if not is_glowing:
@@ -49,10 +53,12 @@ func _physics_process(delta: float) -> void:
 	var pulse := 1.0 - pulse_depth * (0.5 - 0.5 * cos(TAU * _pulse))
 	buff = Color(_buff_color, _buff_color.a * _buff_strength * pulse)
 	debuff = Color(_debuff_color, _debuff_color.a * _debuff_strength * pulse)
+	var halo: ShaderMaterial = glow_material.next_pass
+	glow_material.set_shader_parameter("rise", _rise)
+	halo.set_shader_parameter("rise", _rise)
 	# Each layer shows its own kind, or the other one while there is none.
 	glow_material.set_shader_parameter("glow_color", buff.lerp(debuff, _debuff_strength))
-	(glow_material.next_pass as ShaderMaterial).set_shader_parameter("glow_color",
-			debuff.lerp(buff, _buff_strength))
+	halo.set_shader_parameter("glow_color", debuff.lerp(buff, _buff_strength))
 
 # The color of the last buff or debuff on the unit that glows. Transparent without one.
 func _get_color(harmful: bool) -> Color:

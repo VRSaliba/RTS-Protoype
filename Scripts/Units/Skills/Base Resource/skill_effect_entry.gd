@@ -15,13 +15,13 @@ extends Resource
 
 ## Applies `entries` in order to the units each effect is for, waiting each entry's
 ## Wait After before the ones that follow. Stops if the caster dies while waiting, and
-## leaves out targets that died meanwhile.
+## leaves out targets that died meanwhile. `credit` is the skill, for the statistics.
 static func apply_all(entries: Array[SkillEffectEntry], caster: BaseUnit, targets: Array[BaseUnit],
-		event_damage: float = 0.0, from_passive: bool = false) -> void:
+		credit: UnitBattleStats.Source, event_damage: float = 0.0, from_passive: bool = false) -> void:
 	var living: Array[BaseUnit] = targets.duplicate()
 	for i in entries.size():
 		var entry := entries[i]
-		entry.effect.apply(caster, living, entry.chance, event_damage, from_passive)
+		entry.effect.apply(caster, living, entry.chance, credit, event_damage, from_passive)
 		if entry.wait_after <= 0.0 or i == entries.size() - 1:
 			continue
 		await caster.wait_battle_time(entry.wait_after)

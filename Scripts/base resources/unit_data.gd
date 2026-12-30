@@ -8,8 +8,11 @@ extends Resource
 
 @export_group("Types")
 ## What the unit does in a fight. Role and movement decide, together with the weapons the unit
-## carries, which skills the player can equip on it (see Who Can Equip It in each skill). They
-## change nothing else in battle.
+## carries, which skills the player can equip on it (see Who Can Equip It in each skill). The
+## role also decides what the unit does while it acts by itself (see ObjectiveTactics), and what earns it
+## points for the MVP (see MvpRules).
+## This is the natural role: the items, main weapon and skills the player gives the unit can change the
+## role of its loadout (see RoleRules).
 @export var role: UnitTypes.Role = UnitTypes.Role.FIGHTER
 @export var movement: UnitTypes.Movement = UnitTypes.Movement.GROUND
 
@@ -60,8 +63,8 @@ func get_missing_requirements(required_level: int, required_stats: Dictionary[St
 			missing.append("%s%s %s" % [needed, "%" if StatEffect.is_percentage(stat) else "", StatEffect.get_stat_label(stat)])
 	return ", ".join(missing)
 
-## Whether the player can equip `skill` on this unit: the skill must allow its role, its
-## movement and one of the weapons `loadout` carries. An exclusive skill only allows its own
+## Whether the player can equip `skill` on this unit: the skill must allow the role of
+## `loadout`, the unit's movement and one of the weapons `loadout` carries. An exclusive skill only allows its own
 ## unit instead. The skill's level and stats are checked apart (get_missing_requirements()).
 ## Ask the unit's own file and pass its loadout: the loadout is a copy, so it
 ## has no file to compare.
@@ -69,7 +72,7 @@ func can_equip_skill(skill: SkillData, loadout: UnitData) -> bool:
 	if skill.exclusive:
 		return not skill.exclusive_unit.is_empty() \
 				and ResourceUID.ensure_path(skill.exclusive_unit) == resource_path
-	return skill.allowed_roles & (1 << role) != 0 \
+	return skill.allowed_roles & (1 << loadout.role) != 0 \
 			and skill.allowed_movements & (1 << movement) != 0 \
 			and (skill.allowed_weapons == SkillData.ANY_WEAPON
 			or loadout.get_weapon_slots().any(func(slot: ItemData.Slot) -> bool:
@@ -132,6 +135,14 @@ func get_item_passive(slot: ItemData.Slot) -> PassiveSkillData:
 	if item == null or item.is_weapon():
 		return null
 	return enhancer_passives.get(slot) if item.opens_passive_slot() else item.passive
+
+## Every skill the unit has: the active one, the natural passive and those of its enhancers.
+func get_skills() -> Array[SkillData]:
+	var result: Array[SkillData] = []
+	for skill: SkillData in [active_skill, passive_skill] + get_item_passives():
+		if skill != null:
+			result.append(skill)
+	return result
 
 ## Every passive skill the unit's enhancers give. Each one counts only once, so it is left out
 ## when it is also the natural passive or another enhancer gives it.

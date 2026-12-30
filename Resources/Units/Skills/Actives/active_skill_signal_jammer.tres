@@ -25,4 +25,7 @@ name = "Signal Jammer"
 icon = ExtResource("8_icon")
 description = "Aim a circle of {area_radius} m radius up to {cast_range} m away. Everyone inside who is not on the unit's side is silenced for {1.duration} seconds: they cannot use their skill, and lose the one they were about to use."
 allowed_roles = 24
+role_points = Dictionary[int, float]({
+3: 2.0
+})
 metadata/_custom_type_script = "uid://c36qxocnjc4dj"

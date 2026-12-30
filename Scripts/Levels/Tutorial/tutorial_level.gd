@@ -250,6 +250,8 @@ While it is paused, all time stops: movement, attacks, cooldowns and effects. Yo
 
 Pause often. It is how you control several units at once.
 
+The [b]Speed[/b] button, next to Auto, makes the battle run twice as fast. Press it again for the normal speed.
+
 In the settings, [b]Auto start battle[/b] makes battles start running and with Auto on. The tutorial ignores it.""")
 			.with_task("Press Space to let time run", func() -> bool: return not game_paused)
 			.with_task("Press Space again to pause", func() -> bool: return game_paused),
@@ -304,6 +306,8 @@ A unit without any weapon does not attack.""", DUMMIES),
 
 Enemies in the empty middle of a gun or artillery area are too close to hit. At the outer edge, touching it with the body is enough. The areas move and turn with the unit, so you can see which enemies its guns will cover.
 
+Height counts too: an enemy far above or below the unit is further away than it looks on the ground.
+
 While you use a skill, or hold the mouse over it, they hide and the [color=#4d9fff]blue[/color] range of the skill shows instead. Enemies and neutral units do not show their ranges.""", DUMMIES)
 			.with_task("Select A-Geeto, who carries all three weapons", func() -> bool:
 				return BaseUnit.is_alive(selected_player_unit) and selected_player_unit.weapons.any(
@@ -320,6 +324,8 @@ As a [b]second weapon[/b], it hits enemies that come close while the unit is in 
 
 As the [b]main weapon[/b], the gun points forward. The unit turns to its target and keeps its distance: it comes closer when the target is too far, and backs away when it is too close.
 
+A gun needs to [b]see[/b] its target. Terrain and obstacles block the shot, but other units do not. Melee attacks and skills that pick a single unit need it too. When something is in the way, the unit walks to where it can see the target.
+
 As a [b]second weapon[/b], there is a gun on each side of the unit. Each turns, picks its own target and fires by itself, even while the unit walks, but with half of the damage. Each only covers an arc on its own side, so where the unit faces matters.
 
 A-Geeto carries side guns. Walk it past the dummies to see them fire.""", DUMMIES)
@@ -330,9 +336,9 @@ A-Geeto carries side guns. Walk it past the dummies to see them fire.""", DUMMIE
 
 A-Geeto carries a [b]Mortar Cannon[/b] as a second weapon, so it fires by itself at whoever is in range.
 
-Mortar shells fly in an arc and land where the target [b]stood[/b]. Units that keep moving can avoid them. The explosion hurts everybody there who is not on your side, neutral units included.
+Mortar shells fly in an arc and land where the target [b]stood[/b]. Units that keep moving can avoid them. The explosion hurts everybody there who is not on your side, neutral units included. They also fly over obstacles, so the cannon does not need to see its target. Neither do skills with an area.
 
-Other artillery, like the Long Rifle, hits a single target at once.""", DUMMIES)
+Other artillery, like the Long Rifle, hits a single target at once, and needs to see it like a gun.""", DUMMIES)
 			.with_task("Keep A-Geeto far from the dummies, until its cannon fires",
 				_is_firing_by_itself.bind(ItemData.Slot.ARTILLERY)),
 		TutorialStep.new("Who the other weapons attack", """In Squad Setup you choose who each weapon that is not the main one attacks: the [b]closest[/b] or [b]furthest[/b] enemy, the one with the [b]highest[/b] or [b]lowest health[/b], or the [b]same as the main weapon[/b].
@@ -408,6 +414,8 @@ While Auto is on you cannot give orders. Turn it off at any moment to take contr
 
 Without Auto, your units do not go after enemies until you order it, not even when they are attacked. Only their second guns and artillery fire by themselves.
 
+Every unit has a [b]role[/b], shown in Squad Setup, which decides how it fights on Auto. In most battles the panel shows its [b]job[/b]: what it does on Auto in that battle, like guarding a teammate. It is dimmed while Auto is off.
+
 These enemies fight back. Defeat them with Auto, with your own orders, or with both. If you lose every unit, you get a new squad.""",
 				TutorialStep.Stage.ENEMIES, battle_ui.auto_button)
 			.with_task("Turn Auto on", func() -> bool: return PlayerUnit.auto_mode)
@@ -428,10 +436,12 @@ Items change how the unit looks, so you can see what an enemy carries."""),
 [b]Skills:[/b] choose the active and the passive skill of each unit.
 [b]Items:[/b] choose what goes in each slot, the main weapon, and who the others attack. The stats show what your items and passives change for the whole battle, in green or red. Changes that need something to happen first, like being hit, are not counted. Each weapon shows its [b]attacks per second[/b], with the attack speed of the unit.
 
-Not everything fits every unit. A unit can only carry some of the items. Skills can depend on its role (Tank, Fighter, Assassin, Disrupter or Support), on whether it walks or flies, and on the weapons it carries. Some only belong to one unit. Items and skills can also need a level or a stat.
+Not everything fits every unit. A unit can only carry some of the items. Skills can depend on its role (Tank, Fighter, Assassin, Disrupter, Support, Gunner or Bombardier), on whether it walks or flies, and on the weapons it carries. Some only belong to one unit. Items and skills can also need a level or a stat.
+
+The role follows how you set the unit up: other enhancers, skills or another kind of main weapon can change it. You are asked first when that would unequip a skill.
 
 [b]Save[/b] keeps your squad for the next time you open the game."""),
-		TutorialStep.new("Levels and experience", """Winning a battle gives your units experience, also the ones you left out, who get less. Losing gives nothing.
+		TutorialStep.new("Levels and experience", """Every enemy and neutral unit that dies is worth experience, more the higher its level. Your units get it when you win, also the ones you left out, who get less. Losing gives nothing.
 
 Units go up to level %d. Each level raises their stats, by different amounts for each unit, and unlocks some items and skills.
 
@@ -445,6 +455,8 @@ Save in Squad Setup to keep the levels too.""" % LevelingRules.MAX_LEVEL),
 Some levels can also be lost in other ways: when the time runs out, when your leader dies, or when enemies reach or hold a zone. Losing all your units is always a defeat.
 
 An [b]optional objective[/b] gives more experience.
+
+[b]Enemies wait[/b] in groups until you come close or hit one of them. Then the other groups come for you too, one after the other, the closest ones first. In some battles they come for you by themselves. Press Alt to see how close you can get.
 
 [b]Reinforcements[/b] can join either side. A countdown shows when and where. Press it to look at the place.""",
 				TutorialStep.Stage.EMPTY, battle_ui.objectives_list),

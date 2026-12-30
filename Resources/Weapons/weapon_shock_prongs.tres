@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" uid="uid://db1candpfydib" path="res://Scripts/base resources/item_data.gd" id="1_data"]
+[ext_resource type="PackedScene" path="res://Scenes/Imported 3D Models/Weapons/shock_prongs.tscn" id="2_scene"]
+[ext_resource type="Script" uid="uid://cihy1wotmmw2j" path="res://Scripts/Units/Skills/Effects/stat_effect.gd" id="3_effect_script"]
+[ext_resource type="Resource" path="res://Resources/Weapons/Effects/effect_weapon_shock_prongs.tres" id="4_effect"]
+
+[resource]
+script = ExtResource("1_data")
+name = "Shock Prongs"
+description = "Charged prongs that fit any unit. All of their damage is magic, so they ignore physical defense."
+scene = ExtResource("2_scene")
+damage_multiplier = 0.9
+physical_percent = 0.0
+cooldown = 1.6
+stat_effects = Array[ExtResource("3_effect_script")]([ExtResource("4_effect")])

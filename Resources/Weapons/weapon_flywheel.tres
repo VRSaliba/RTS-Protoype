@@ -11,4 +11,7 @@ name = "Flywheel"
 description = "A heavy wheel that keeps the unit's weapons moving. Attacks come faster, but it shakes the aim of artillery."
 type = 1
 scene = ExtResource("2_scene")
+role_points = Dictionary[int, float]({
+5: 6.0
+})
 stat_effects = Array[ExtResource("3_effect_script")]([ExtResource("4_effect")])

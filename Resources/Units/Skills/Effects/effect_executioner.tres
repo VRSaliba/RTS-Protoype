@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="MissingHealthDamageEffect" format=3]
+
+[ext_resource type="Script" path="res://Scripts/Units/Skills/Effects/missing_health_damage_effect.gd" id="1_effect"]
+[ext_resource type="PackedScene" path="res://Scenes/Skill Visuals/executioner_visual.tscn" id="9_visual"]
+
+[resource]
+script = ExtResource("1_effect")
+missing_health_multiplier = 0.1
+affects_neutrals = true
+affects_enemies = true
+visual = ExtResource("9_visual")

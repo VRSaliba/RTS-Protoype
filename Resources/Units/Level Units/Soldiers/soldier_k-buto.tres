@@ -1,0 +1,30 @@
+[gd_resource type="Resource" script_class="UnitData" format=3]
+
+[ext_resource type="Resource" path="res://Resources/Units/Skills/Actives/active_skill_horn_sweep.tres" id="1_0yhsn"]
+[ext_resource type="Resource" path="res://Resources/Units/Level Units/Soldiers/soldier_k-buto_stats.tres" id="2_wdsv0"]
+[ext_resource type="Script" path="res://Scripts/Units/Skills/Base Resource/passive_skill_data.gd" id="3_j75df"]
+[ext_resource type="Resource" path="res://Resources/Weapons/weapon_repeater.tres" id="4_1hxda"]
+[ext_resource type="Texture2D" path="res://Resources/Icons/Screenshot 2026-11-23 180945.png" id="5_hxr5k"]
+[ext_resource type="Script" path="res://Scripts/base resources/item_data.gd" id="6_vn0pt"]
+[ext_resource type="Resource" path="res://Resources/Weapons/weapon_horn_tip.tres" id="7_wil14"]
+[ext_resource type="PackedScene" path="res://Scenes/Imported 3D Models/k-buto.tscn" id="8_yqlln"]
+[ext_resource type="Resource" path="res://Resources/Units/Skills/Passives/passive_hardened_shell.tres" id="9_7y48t"]
+[ext_resource type="Script" path="res://Scripts/base resources/unit_data.gd" id="10_mis6i"]
+
+[resource]
+script = ExtResource("10_mis6i")
+display_name = "Soldier K-buto"
+icon = ExtResource("5_hxr5k")
+model_scene = ExtResource("8_yqlln")
+base_stats = ExtResource("2_wdsv0")
+role = 0
+movement = 0
+active_skill = ExtResource("1_0yhsn")
+passive_skill = ExtResource("9_7y48t")
+melee_item = ExtResource("7_wil14")
+gun_item = ExtResource("4_1hxda")
+item_choices = Array[ExtResource("6_vn0pt")]([])
+enhancer_passives = Dictionary[int, ExtResource("3_j75df")]({})
+preferred_weapon = 0
+weapon_targeting = Dictionary[int, int]({})
+metadata/_custom_type_script = "uid://ua6b30uhdqnw"

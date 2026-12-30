@@ -59,10 +59,182 @@ size_flags_vertical = 3
 theme_override_font_sizes/font_size = 24
 current_tab = 0
 
-[node name="Sound" type="ScrollContainer" parent="Root/Panel/MarginContainer/VBoxContainer/Tabs"]
+[node name="Graphics" type="ScrollContainer" parent="Root/Panel/MarginContainer/VBoxContainer/Tabs"]
 layout_mode = 2
 horizontal_scroll_mode = 0
 metadata/_tab_index = 0
+
+[node name="Margin" type="MarginContainer" parent="Root/Panel/MarginContainer/VBoxContainer/Tabs/Graphics"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/margin_left = 24
+theme_override_constants/margin_top = 24
+theme_override_constants/margin_right = 24
+theme_override_constants/margin_bottom = 24
+
+[node name="VBoxContainer" type="VBoxContainer" parent="Root/Panel/MarginContainer/VBoxContainer/Tabs/Graphics/Margin"]
+layout_mode = 2
+theme_override_constants/separation = 24
+
+[node name="Preset" type="VBoxContainer" parent="Root/Panel/MarginContainer/VBoxContainer/Tabs/Graphics/Margin/VBoxContainer"]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="Row" type="HBoxContainer" parent="Root/Panel/MarginContainer/VBoxContainer/Tabs/Graphics/Margin/VBoxContainer/Preset"]
+layout_mode = 2
+theme_override_constants/separation = 32
+
+[node name="PresetLabel" type="Label" parent="Root/Panel/MarginContainer/VBoxContainer/Tabs/Graphics/Margin/VBoxContainer/Preset/Row"]
+custom_minimum_size = Vector2(240, 0)
+layout_mode = 2
+theme_override_font_sizes/font_size = 24
+text = "Preset"
+
+[node name="PresetOption" type="OptionButton" parent="Root/Panel/MarginContainer/VBoxContainer/Tabs/Graphics/Margin/VBoxContainer/Preset/Row"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(240, 48)
+layout_mode = 2
+theme_override_font_sizes/font_size = 24
+selected = 2
+item_count = 4
+popup/item_0/text = "Low"
+popup/item_0/id = 0
+popup/item_1/text = "Medium"
+popup/item_1/id = 1
+popup/item_2/text = "High"
+popup/item_2/id = 2
+popup/item_3/text = "Custom"
+popup/item_3/id = 3
+
+[node name="PresetHint" type="Label" parent="Root/Panel/MarginContainer/VBoxContainer/Tabs/Graphics/Margin/VBoxContainer/Preset"]
+custom_minimum_size = Vector2(560, 0)
+layout_mode = 2
+theme_override_colors/font_color = Color(0.7, 0.72, 0.78, 1)
+theme_override_font_sizes/font_size = 18
+text = "Sets all the options below at once. Low is the fastest."
+autowrap_mode = 3
+
+[node name="RenderScale" type="VBoxContainer" parent="Root/Panel/MarginContainer/VBoxContainer/Tabs/Graphics/Margin/VBoxContainer"]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="Row" type="HBoxContainer" parent="Root/Panel/MarginContainer/VBoxContainer/Tabs/Graphics/Margin/VBoxContainer/RenderScale"]
+layout_mode = 2
+theme_override_constants/separation = 32
+
+[node name="RenderScaleLabel" type="Label" parent="Root/Panel/MarginContainer/VBoxContainer/Tabs/Graphics/Margin/VBoxContainer/RenderScale/Row"]
+custom_minimum_size = Vector2(240, 0)
+layout_mode = 2
+theme_override_font_sizes/font_size = 24
+text = "3D resolution"
+
+[node name="RenderScaleSlider" type="HSlider" parent="Root/Panel/MarginContainer/VBoxContainer/Tabs/Graphics/Margin/VBoxContainer/RenderScale/Row"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(400, 32)
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+min_value = 0.5
+max_value = 1.0
+step = 0.05
+value = 1.0
+
+[node name="RenderScalePercent" type="Label" parent="Root/Panel/MarginContainer/VBoxContainer/Tabs/Graphics/Margin/VBoxContainer/RenderScale/Row"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(80, 0)
+layout_mode = 2
+theme_override_font_sizes/font_size = 24
+text = "100%"
+horizontal_alignment = 2
+
+
+[node name="RenderScaleHint" type="Label" parent="Root/Panel/MarginContainer/VBoxContainer/Tabs/Graphics/Margin/VBoxContainer/RenderScale"]
+custom_minimum_size = Vector2(560, 0)
+layout_mode = 2
+theme_override_colors/font_color = Color(0.7, 0.72, 0.78, 1)
+theme_override_font_sizes/font_size = 18
+text = "Lower is faster but blurrier. This helps the most on a weak graphics card. Menus and text stay sharp."
+autowrap_mode = 3
+
+[node name="Shadows" type="VBoxContainer" parent="Root/Panel/MarginContainer/VBoxContainer/Tabs/Graphics/Margin/VBoxContainer"]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="Row" type="HBoxContainer" parent="Root/Panel/MarginContainer/VBoxContainer/Tabs/Graphics/Margin/VBoxContainer/Shadows"]
+layout_mode = 2
+theme_override_constants/separation = 32
+
+[node name="ShadowsLabel" type="Label" parent="Root/Panel/MarginContainer/VBoxContainer/Tabs/Graphics/Margin/VBoxContainer/Shadows/Row"]
+custom_minimum_size = Vector2(240, 0)
+layout_mode = 2
+theme_override_font_sizes/font_size = 24
+text = "Shadows"
+
+[node name="ShadowsOption" type="OptionButton" parent="Root/Panel/MarginContainer/VBoxContainer/Tabs/Graphics/Margin/VBoxContainer/Shadows/Row"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(240, 48)
+layout_mode = 2
+theme_override_font_sizes/font_size = 24
+selected = 2
+item_count = 3
+popup/item_0/text = "Off"
+popup/item_0/id = 0
+popup/item_1/text = "Low"
+popup/item_1/id = 1
+popup/item_2/text = "High"
+popup/item_2/id = 2
+
+
+[node name="ShadowsHint" type="Label" parent="Root/Panel/MarginContainer/VBoxContainer/Tabs/Graphics/Margin/VBoxContainer/Shadows"]
+custom_minimum_size = Vector2(560, 0)
+layout_mode = 2
+theme_override_colors/font_color = Color(0.7, 0.72, 0.78, 1)
+theme_override_font_sizes/font_size = 18
+text = "Low shadows have harder, rougher edges."
+autowrap_mode = 3
+
+[node name="Effects" type="VBoxContainer" parent="Root/Panel/MarginContainer/VBoxContainer/Tabs/Graphics/Margin/VBoxContainer"]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="Row" type="HBoxContainer" parent="Root/Panel/MarginContainer/VBoxContainer/Tabs/Graphics/Margin/VBoxContainer/Effects"]
+layout_mode = 2
+theme_override_constants/separation = 32
+
+[node name="EffectsLabel" type="Label" parent="Root/Panel/MarginContainer/VBoxContainer/Tabs/Graphics/Margin/VBoxContainer/Effects/Row"]
+custom_minimum_size = Vector2(240, 0)
+layout_mode = 2
+theme_override_font_sizes/font_size = 24
+text = "Effects quality"
+
+[node name="EffectsOption" type="OptionButton" parent="Root/Panel/MarginContainer/VBoxContainer/Tabs/Graphics/Margin/VBoxContainer/Effects/Row"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(240, 48)
+layout_mode = 2
+theme_override_font_sizes/font_size = 24
+selected = 2
+item_count = 3
+popup/item_0/text = "Low"
+popup/item_0/id = 0
+popup/item_1/text = "Medium"
+popup/item_1/id = 1
+popup/item_2/text = "High"
+popup/item_2/id = 2
+
+
+[node name="EffectsHint" type="Label" parent="Root/Panel/MarginContainer/VBoxContainer/Tabs/Graphics/Margin/VBoxContainer/Effects"]
+custom_minimum_size = Vector2(560, 0)
+layout_mode = 2
+theme_override_colors/font_color = Color(0.7, 0.72, 0.78, 1)
+theme_override_font_sizes/font_size = 18
+text = "Lower shows fewer sparks, dust and debris in skills and explosions. The areas they hit look the same."
+autowrap_mode = 3
+
+[node name="Sound" type="ScrollContainer" parent="Root/Panel/MarginContainer/VBoxContainer/Tabs"]
+visible = false
+layout_mode = 2
+horizontal_scroll_mode = 0
+metadata/_tab_index = 1
 
 [node name="Margin" type="MarginContainer" parent="Root/Panel/MarginContainer/VBoxContainer/Tabs/Sound"]
 layout_mode = 2
@@ -151,7 +323,7 @@ horizontal_alignment = 2
 visible = false
 layout_mode = 2
 horizontal_scroll_mode = 0
-metadata/_tab_index = 1
+metadata/_tab_index = 2
 
 [node name="Margin" type="MarginContainer" parent="Root/Panel/MarginContainer/VBoxContainer/Tabs/Unit Auto AI"]
 layout_mode = 2

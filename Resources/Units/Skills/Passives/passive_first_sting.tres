@@ -1,0 +1,27 @@
+[gd_resource type="Resource" script_class="PassiveSkillData" format=3]
+
+[ext_resource type="Script" uid="uid://dmu845bi3fbg4" path="res://Scripts/Units/Skills/Base Resource/passive_skill_data.gd" id="0_skill"]
+[ext_resource type="Script" uid="uid://cr78jjmfm21m1" path="res://Scripts/Units/Skills/Base Resource/skill_effect_entry.gd" id="1_entry"]
+[ext_resource type="Resource" path="res://Resources/Units/Skills/Effects/effect_first_sting.tres" id="2_effect"]
+[ext_resource type="Texture2D" path="res://Resources/Icons/Skills/icon_first_sting.svg" id="8_icon"]
+
+[sub_resource type="Resource" id="Resource_entry1"]
+script = ExtResource("1_entry")
+effect = ExtResource("2_effect")
+metadata/_custom_type_script = "uid://cr78jjmfm21m1"
+
+[resource]
+script = ExtResource("0_skill")
+trigger = 1
+cooldown = 10.0
+cooldown_per_target = true
+melee_only = true
+effects = Array[ExtResource("1_entry")]([SubResource("Resource_entry1")])
+name = "First Sting"
+icon = ExtResource("8_icon")
+description = "Hitting an enemy with the melee weapon deals {1.attack_multiplier} times the unit's melee attack in extra physical damage{1.result}. Skills that hit chosen enemies with the melee attack do it too, but not skills that hit an area. Each enemy can only take it once every {cooldown} seconds."
+exclusive = true
+exclusive_unit = "res://Resources/Units/H-achi/h-achi_unit_data.tres"
+allowed_roles = 6
+allowed_weapons = 1
+metadata/_custom_type_script = "uid://dmu845bi3fbg4"

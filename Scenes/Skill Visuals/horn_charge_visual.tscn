@@ -1,0 +1,193 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://Scripts/Units/Skills/Base Resource/skill_visual.gd" id="1_visual"]
+[ext_resource type="Shader" path="res://Resources/shaders/skills/air_blast.gdshader" id="shader_air_blast"]
+[ext_resource type="Shader" path="res://Resources/shaders/skills/beam.gdshader" id="shader_beam"]
+[ext_resource type="Shader" path="res://Resources/shaders/skills/dust_puff.gdshader" id="shader_dust_puff"]
+[ext_resource type="Shader" path="res://Resources/shaders/skills/impact_flash.gdshader" id="shader_impact_flash"]
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_1"]
+render_priority = 1
+shader = ExtResource("shader_beam")
+shader_parameter/core_color = Color(1, 0.92, 0.7, 1)
+shader_parameter/duration = 0.55
+shader_parameter/glow_color = Color(1, 0.4, 0.1, 1)
+shader_parameter/run_time = 0.3
+shader_parameter/width = 2.6
+
+[sub_resource type="QuadMesh" id="Mesh_2"]
+material = SubResource("ShaderMaterial_1")
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_3"]
+render_priority = 1
+shader = ExtResource("shader_air_blast")
+shader_parameter/duration = 0.45
+
+[sub_resource type="SphereMesh" id="Mesh_4"]
+material = SubResource("ShaderMaterial_3")
+radius = 1.0
+height = 1.0
+is_hemisphere = true
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_5"]
+render_priority = 2
+shader = ExtResource("shader_impact_flash")
+shader_parameter/core_color = Color(1, 0.92, 0.7, 1)
+shader_parameter/glow_color = Color(1, 0.4, 0.1, 1)
+shader_parameter/push = 0
+shader_parameter/ray_count = 8
+shader_parameter/ring = 0
+shader_parameter/size = 0.38
+
+[sub_resource type="QuadMesh" id="Mesh_6"]
+material = SubResource("ShaderMaterial_5")
+size = Vector2(2, 2)
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_7"]
+shader = ExtResource("shader_dust_puff")
+
+[sub_resource type="QuadMesh" id="Mesh_8"]
+material = SubResource("ShaderMaterial_7")
+size = Vector2(1.1, 1.1)
+
+[sub_resource type="Curve" id="Curve_grow"]
+_data = [Vector2(0, 0.35), 0.0, 2.5, 0, 0, Vector2(1, 1), 0.2, 0.0, 0, 0]
+point_count = 2
+
+[sub_resource type="Gradient" id="Gradient_9"]
+offsets = PackedFloat32Array(0, 0.1, 0.6, 1)
+colors = PackedColorArray(0.8, 0.68, 0.5, 0, 0.8, 0.68, 0.5, 0.7, 0.8, 0.68, 0.5, 0.56, 0.8, 0.68, 0.5, 0)
+
+[sub_resource type="StandardMaterial3D" id="Std_10"]
+transparency = 1
+blend_mode = 1
+shading_mode = 0
+vertex_color_use_as_albedo = true
+
+[sub_resource type="CapsuleMesh" id="Mesh_10"]
+material = SubResource("Std_10")
+radius = 0.014
+height = 0.24
+radial_segments = 5
+rings = 1
+
+[sub_resource type="Curve" id="Curve_shrink"]
+_data = [Vector2(0, 1), 0.0, 0.0, 0, 0, Vector2(1, 0), -1.5, 0.0, 0, 0]
+point_count = 2
+
+[sub_resource type="Gradient" id="Gradient_11"]
+offsets = PackedFloat32Array(0, 0.35, 1)
+colors = PackedColorArray(0.875, 0.8, 0.71, 1, 0.75, 0.6, 0.42, 1, 0.4875, 0.39, 0.273, 0)
+
+[sub_resource type="StandardMaterial3D" id="Std_12"]
+transparency = 1
+blend_mode = 1
+shading_mode = 0
+vertex_color_use_as_albedo = true
+
+[sub_resource type="CapsuleMesh" id="Mesh_12"]
+material = SubResource("Std_12")
+radius = 0.014
+height = 0.3
+radial_segments = 5
+rings = 1
+
+[sub_resource type="Gradient" id="Gradient_13"]
+offsets = PackedFloat32Array(0, 0.35, 1)
+colors = PackedColorArray(1, 0.8, 0.6, 1, 1, 0.6, 0.2, 1, 0.65, 0.39, 0.13, 0)
+
+[node name="Horn Charge" type="Node3D"]
+script = ExtResource("1_visual")
+lifetime = 1.3
+fit_to_area = false
+
+[node name="Rush" type="MeshInstance3D" parent="." groups=["vfx_detail"]]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.45, 0)
+cast_shadow = 0
+extra_cull_margin = 10.0
+mesh = SubResource("Mesh_2")
+
+[node name="Air Blast" type="MeshInstance3D" parent="." groups=["vfx_detail"]]
+transform = Transform3D(0.24, 0, 0, 0, 0.24, 0, 0, 0, 0.24, 0, 0, 3.6)
+cast_shadow = 0
+extra_cull_margin = 10.0
+mesh = SubResource("Mesh_4")
+
+[node name="Impact" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.7, 3.6)
+cast_shadow = 0
+extra_cull_margin = 10.0
+mesh = SubResource("Mesh_6")
+
+[node name="Dust" type="CPUParticles3D" parent="."]
+physics_interpolation_mode = 2
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.2, 2.4)
+cast_shadow = 0
+emitting = false
+amount = 40
+lifetime = 1
+one_shot = true
+explosiveness = 0.75
+randomness = 0.3
+mesh = SubResource("Mesh_8")
+emission_shape = 3
+emission_box_extents = Vector3(0.7, 0.05, 2.4)
+direction = Vector3(0, 1, 0)
+spread = 60
+gravity = Vector3(0, 0.2, 0)
+initial_velocity_min = 0.6
+initial_velocity_max = 2
+scale_amount_min = 0.6
+scale_amount_max = 1.3
+scale_amount_curve = SubResource("Curve_grow")
+color_ramp = SubResource("Gradient_9")
+
+[node name="Rocks" type="CPUParticles3D" parent="."]
+physics_interpolation_mode = 2
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.2, 2.6)
+cast_shadow = 0
+emitting = false
+amount = 44
+lifetime = 0.8
+one_shot = true
+explosiveness = 0.7
+randomness = 0.3
+mesh = SubResource("Mesh_10")
+emission_shape = 3
+emission_box_extents = Vector3(0.7, 0.05, 2.2)
+particle_flag_align_y = true
+direction = Vector3(0, 1, 0)
+spread = 45
+gravity = Vector3(0, -12, 0)
+initial_velocity_min = 3
+initial_velocity_max = 6.5
+scale_amount_min = 0.6
+scale_amount_max = 1.3
+scale_amount_curve = SubResource("Curve_shrink")
+color_ramp = SubResource("Gradient_11")
+
+[node name="Sparks" type="CPUParticles3D" parent="."]
+physics_interpolation_mode = 2
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.6, 1)
+cast_shadow = 0
+emitting = false
+amount = 46
+lifetime = 0.5
+one_shot = true
+explosiveness = 0.7
+randomness = 0.3
+mesh = SubResource("Mesh_12")
+emission_shape = 3
+emission_box_extents = Vector3(0.5, 0.3, 0.6)
+particle_flag_align_y = true
+direction = Vector3(0, 0.1, 1)
+spread = 18
+gravity = Vector3(0, -2, 0)
+initial_velocity_min = 7
+initial_velocity_max = 13
+damping_min = 8.0
+damping_max = 12.0
+scale_amount_min = 0.6
+scale_amount_max = 1.3
+scale_amount_curve = SubResource("Curve_shrink")
+color_ramp = SubResource("Gradient_13")

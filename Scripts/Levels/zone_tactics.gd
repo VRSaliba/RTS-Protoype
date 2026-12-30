@@ -9,7 +9,9 @@ extends Node
 ## Size):
 ## - Few: the ranged units hold it and shoot from inside. The melee units go a little way out
 ##   (see the zone's Melee Chase Distance) to fight whoever comes close, as long as a holder is
-##   inside, and go back in while there is nobody to fight.
+##   inside, and go back in while there is nobody to fight. They go further for enemies that hit a teammate
+##   in the zone from there, so that nobody can shoot at it for free.
+##   The last unit of a side does that too, although nobody holds the zone meanwhile.
 ## - Many: the ranged units retreat out of the zone and shoot from a distance. The melee units hold it, tanks
 ##   first, and fight for it. A side without melee units does not retreat, and when the melee units
 ##   alone could only tie, ranged units go in to break the tie.
@@ -189,10 +191,11 @@ func _command_unit(unit: BaseUnit) -> void:
 	var is_inside := _zone.has_unit(unit)
 	if is_inside or unit.current_state != BaseUnit.UnitState.ATTACKING:
 		_fighting_outside.erase(id)
-	if _is_holder(unit) and not is_inside:
+	var target := find_target(unit)
+	if _is_holder(unit) and not is_inside \
+			and not (target and _may_fight_back(unit) and _is_hitting(target, unit)):
 		_send_inside(unit)
 		return
-	var target := find_target(unit)
 	if target:
 		_spots.erase(id)
 		if target != unit.attack_target or unit.current_state != BaseUnit.UnitState.ATTACKING:
@@ -286,14 +289,16 @@ func find_target(unit: BaseUnit) -> BaseUnit:
 		chase_distance = 0.0
 	var has_retreated := _retreating.has(unit.get_instance_id())
 	var must_stay := not has_retreated and _must_stay_inside(unit)
+	var may_fight_back := not must_stay or _may_fight_back(unit)
 	var may_step_out := not (must_stay and _is_contesting(unit.team))
 	for target in unit.get_hostile_units():
 		var is_inside := _zone.has_unit(target)
 		# A unit that retreated also fights who is too close for its weapon: it backs away from those.
 		var is_too_close := has_retreated and unit.main_weapon \
 				and unit.edge_distance_to(target) < unit.main_weapon.item.min_range
-		if not is_inside and not is_too_close and not (unit.main_weapon and unit.main_weapon.is_in_range(target)) \
+		if not is_inside and not is_too_close and not (unit.main_weapon and unit.main_weapon.can_reach(target)) \
 				and not (may_step_out and _is_reachable_from_zone(unit, target)) \
+				and not (may_fight_back and _is_hitting(target, unit)) \
 				and (must_stay or _distance_to_zone(target) > chase_distance):
 			continue
 		var cost := unit.get_target_score(target)
@@ -347,6 +352,21 @@ func _counts_for_zone(unit: BaseUnit) -> bool:
 func _is_attacking_zone(unit: BaseUnit, team: Teams.Id) -> bool:
 	return unit.current_state == BaseUnit.UnitState.ATTACKING \
 			and _zone.has_unit(unit.attack_target) and unit.attack_target.team == team
+
+# Whether `enemy` attacks `unit`, or a teammate of it in the zone, and is close enough to hit them.
+# Using a skill in between does not change that, and neither does being too close for its weapon.
+func _is_hitting(enemy: BaseUnit, unit: BaseUnit) -> bool:
+	var target := enemy.attack_target
+	if not BaseUnit.is_alive(target) or (enemy.current_state != BaseUnit.UnitState.ATTACKING \
+			and enemy.current_state != BaseUnit.UnitState.USING_SKILL):
+		return false
+	return (target == unit or (target.team == unit.team and _zone.has_unit(target))) \
+			and enemy.edge_distance_to(target) <= enemy.main_weapon.item.max_range
+
+# Whether a unit that has to stay in the zone may leave it for enemies that hit it: only the last of
+# its side, and not while the other side is about to win.
+func _may_fight_back(unit: BaseUnit) -> bool:
+	return unit.get_teammates().is_empty() and not _is_about_to_lose(unit.team)
 
 # Holders stay, and so does everybody else while no holder is inside yet.
 func _must_stay_inside(unit: BaseUnit) -> bool:

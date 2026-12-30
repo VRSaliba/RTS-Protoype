@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="PassiveSkillData" format=3 uid="uid://cs5w2oro6jvwo"]
+
+[ext_resource type="Script" uid="uid://dmu845bi3fbg4" path="res://Scripts/Units/Skills/Base Resource/passive_skill_data.gd" id="0_skill"]
+[ext_resource type="Script" uid="uid://cr78jjmfm21m1" path="res://Scripts/Units/Skills/Base Resource/skill_effect_entry.gd" id="1_entry"]
+[ext_resource type="Resource" path="res://Resources/Units/Skills/Effects/effect_strafing_flight.tres" id="2_effect"]
+[ext_resource type="Texture2D" uid="uid://c0st2hlgw00o7" path="res://Resources/Icons/Skills/icon_strafing_flight.svg" id="8_icon"]
+
+[sub_resource type="Resource" id="Resource_entry1"]
+script = ExtResource("1_entry")
+effect = ExtResource("2_effect")
+metadata/_custom_type_script = "uid://cr78jjmfm21m1"
+
+[resource]
+script = ExtResource("0_skill")
+effects = Array[ExtResource("1_entry")]([SubResource("Resource_entry1")])
+name = "Strafing Flight"
+icon = ExtResource("8_icon")
+description = "With a gun or artillery as its main weapon, the unit can shoot, move and turn at the same time, and moves at {1.speed_multiplier%} of its speed while it shoots. It moves in any direction while it faces its target. Without an order to attack, it shoots at an enemy in range by itself."
+exclusive = true
+exclusive_unit = "res://Resources/Units/T-ombo/t-ombo_unit_data.tres"
+allowed_roles = 96
+allowed_movements = 2
+allowed_weapons = 6
+metadata/_custom_type_script = "uid://dmu845bi3fbg4"

@@ -28,6 +28,12 @@ enum Trigger { BATTLE_START, DAMAGE_DEALT, DAMAGE_TAKEN, INTERVAL }
 ## again. Hits during that time do nothing. 0 = every hit counts.
 ## The unit's skill_cooldown_reduction stat makes it shorter.
 @export_range(0.0, 60.0, 0.1, "or_greater", "suffix:s") var cooldown: float = 0.0
+## DAMAGE_DEALT and DAMAGE_TAKEN only. On: every target has its own cooldown, so the passive can
+## happen to another unit right away. Off: one cooldown for all of them.
+@export var cooldown_per_target: bool = false
+## DAMAGE_DEALT only. On: only the melee weapon triggers the passive, and active skills whose damage
+## comes from the melee attack. Skills that hit an area never do.
+@export var melee_only: bool = false
 
 @export_group("")
 ## What the skill does, in this order. Every entry is an effect file, its chance to work and
@@ -41,7 +47,15 @@ func apply_effects(unit: BaseUnit, target: BaseUnit = null, event_damage: float 
 	var targets: Array[BaseUnit] = []
 	if BaseUnit.is_alive(target):
 		targets.append(target)
-	SkillEffectEntry.apply_all(effects, unit, targets, event_damage, true)
+	SkillEffectEntry.apply_all(effects, unit, targets, unit.battle_stats.get_source(self), event_damage, true)
+
+## Whether damage dealt with `source` (the ItemData of a weapon or an ActiveSkillData) triggers the passive.
+func reacts_to(source: Resource) -> bool:
+	if not melee_only:
+		return true
+	if source is ActiveSkillData:
+		return source.deals_melee_damage() and not source.is_area()
+	return source is ItemData and source.slot == ItemData.Slot.MELEE
 
 ## The stat changes the unit has from the start of the battle to its end because of this passive.
 ## The ones that need a hit, end or can fail are left out.
@@ -61,7 +75,9 @@ func _validate_property(property: Dictionary) -> void:
 	match String(property.name):
 		"interval":
 			hide = trigger != Trigger.INTERVAL
-		"cooldown":
+		"cooldown", "cooldown_per_target":
 			hide = trigger != Trigger.DAMAGE_DEALT and trigger != Trigger.DAMAGE_TAKEN
+		"melee_only":
+			hide = trigger != Trigger.DAMAGE_DEALT
 	if hide:
 		property.usage = PROPERTY_USAGE_NO_EDITOR

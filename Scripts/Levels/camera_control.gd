@@ -77,6 +77,8 @@ func _ready() -> void:
 	_zoom_target = camera.position.z
 
 func _unhandled_input(event: InputEvent) -> void:
+	if not takes_input:
+		return
 	if event is InputEventMouseMotion and Input.is_action_pressed("rotate mouse"):
 		_yaw_target -= event.relative.x * mouse_sensitivity
 		camera_rotation.rotation_degrees.x = clampf(
@@ -98,7 +100,7 @@ func stop_following() -> void:
 	_followed_unit = null
 
 func _process(delta: float) -> void:
-	# The camera keeps its normal speed while the end of the battle is in slow motion.
+	# The camera keeps its normal speed whatever the game speed is.
 	delta /= Engine.time_scale
 	if takes_input and Input.is_action_just_pressed("rotate mouse"):
 		Input.set_mouse_mode(Input.MOUSE_MODE_CAPTURED)

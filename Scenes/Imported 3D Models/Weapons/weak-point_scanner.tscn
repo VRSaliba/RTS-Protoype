@@ -1,0 +1,5 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://Resources/3d models/Weapons/Gun/Weak-Point Scanner/weak-point_scanner.glb" id="1_model"]
+
+[node name="Weak-Point Scanner" instance=ExtResource("1_model")]

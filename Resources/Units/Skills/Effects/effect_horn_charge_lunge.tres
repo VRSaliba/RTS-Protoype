@@ -1,0 +1,9 @@
+[gd_resource type="Resource" script_class="LungeEffect" format=3]
+
+[ext_resource type="Script" uid="uid://c0qmw7ax1kl76" path="res://Scripts/Units/Skills/Effects/lunge_effect.gd" id="1_effect"]
+
+[resource]
+script = ExtResource("1_effect")
+distance = 4.0
+move_time = 0.45
+affects_caster = true

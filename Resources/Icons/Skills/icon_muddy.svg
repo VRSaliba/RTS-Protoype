@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128">
+<defs><radialGradient id="bg" cx="50%" cy="40%" r="70%"><stop offset="0" stop-color="#5a3a1c"/><stop offset="1" stop-color="#121016"/></radialGradient></defs>
+<rect x="4" y="4" width="120" height="120" rx="16" fill="url(#bg)" stroke="#f0c040" stroke-width="6"/>
+<g fill="none" stroke="#26262c" stroke-width="18" stroke-linecap="round" stroke-linejoin="round"><path d="M42,26 l22,16 l22,-16"/><path d="M42,48 l22,16 l22,-16"/></g><g fill="none" stroke="#c8ccd4" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"><path d="M42,26 l22,16 l22,-16"/><path d="M42,48 l22,16 l22,-16"/></g><path d="M18,92 C18,80 34,82 42,78 C54,72 72,72 84,78 C94,82 110,80 110,92 C110,106 88,112 64,112 C40,112 18,106 18,92 Z" fill="#8a5a2c" stroke="#26262c" stroke-width="4" stroke-linejoin="round"/><g fill="#b98148"><ellipse cx="46" cy="90" rx="12" ry="4"/><ellipse cx="80" cy="96" rx="15" ry="5"/><circle cx="66" cy="84" r="4"/></g><g fill="#8a5a2c" stroke="#26262c" stroke-width="4"><circle cx="24" cy="66" r="7"/><circle cx="104" cy="66" r="7"/></g>
+</svg>

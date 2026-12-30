@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="DamageTakenEffect" format=3]
+
+[ext_resource type="Script" path="res://Scripts/Units/Skills/Effects/damage_taken_effect.gd" id="1_effect"]
+[ext_resource type="Texture2D" path="res://Resources/Icons/Skills/icon_guardian_field.svg" id="2_icon"]
+
+[resource]
+script = ExtResource("1_effect")
+percent = -20.0
+affects_caster = true
+affects_allies = true
+has_duration = true
+duration = 5.0
+status_name = "Guardian Field"
+status_icon = ExtResource("2_icon")
+glow_color = Color(0.25, 0.6, 1, 0.9)

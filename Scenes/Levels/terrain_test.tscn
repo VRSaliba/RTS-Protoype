@@ -1,0 +1,124 @@
+[gd_scene format=3 uid="uid://48pn5witbkpf"]
+
+[ext_resource type="Script" uid="uid://dm3hxsw5ugdtd" path="res://Scripts/Levels/level_1.gd" id="1_level"]
+[ext_resource type="PackedScene" uid="uid://bwx4np8cy5ppf" path="res://Scenes/Units/ai_unit.tscn" id="2_ai"]
+[ext_resource type="Script" uid="uid://dfvcwk7uwpixm" path="res://Scripts/Levels/Conditions/extra_condition.gd" id="2_mriuj"]
+[ext_resource type="PackedScene" uid="uid://b6x25b48736qc" path="res://Scenes/Levels/camera.tscn" id="3_camera"]
+[ext_resource type="Script" uid="uid://d2jhigecaxld7" path="res://Scripts/Levels/Conditions/destroy_all_enemies_condition.gd" id="4_all"]
+[ext_resource type="Script" uid="uid://ua6b30uhdqnw" path="res://Scripts/base resources/unit_data.gd" id="5_data"]
+[ext_resource type="Resource" uid="uid://bcn2n8jyisaeh" path="res://Resources/Units/K-buto/k-buto_unit_data.tres" id="6_kbuto"]
+[ext_resource type="Resource" uid="uid://347e5kdxvf1a" path="res://Resources/Units/Y-ite/y-ite_unit_data.tres" id="7_yite"]
+[ext_resource type="Resource" uid="uid://b55onyxa535cg" path="res://Resources/Units/A-Geeto/a-geeto_unit_data.tres" id="8_ageeto"]
+[ext_resource type="Resource" uid="uid://dacs12i37ygyy" path="res://Resources/Units/Test unit/test_unit_data.tres" id="9_test"]
+[ext_resource type="Terrain3DMaterial" uid="uid://d0qe0t1ehmiqv" path="res://Resources/Terrain/terrain_material.tres" id="10_material"]
+[ext_resource type="Terrain3DAssets" uid="uid://cufko8x5v08vg" path="res://Resources/Terrain/terrain_assets.tres" id="11_assets"]
+[ext_resource type="NavigationMesh" path="res://Resources/Terrain/Terrain Test/terrain_test_navigation.res" id="12_nav"]
+[ext_resource type="Environment" uid="uid://dqfp016x6oxuc" path="res://Resources/Environments/day_environment.tres" id="13_environment"]
+[ext_resource type="PackedScene" path="res://Scenes/Levels/water_area.tscn" id="14_water"]
+[ext_resource type="PackedScene" path="res://Scenes/Levels/mud_area.tscn" id="15_mud"]
+
+[sub_resource type="Resource" id="Resource_main"]
+script = ExtResource("4_all")
+
+[sub_resource type="Curve3D" id="Curve3D_lake"]
+resource_local_to_scene = true
+closed = true
+_data = {
+"points": PackedVector3Array(-0.17, 0, 1.53, 0.17, 0, -1.53, -7, 0, -2, -1.36, 0, 0.595, 1.36, 0, -0.595, -4, 0, -5, -1.7, 0, -0.085, 1.7, 0, 0.085, 1, 0, -5.5, -1.275, 0, -0.765, 1.275, 0, 0.765, 6, 0, -4.5, -0.17, 0, -1.445, 0.17, 0, 1.445, 8.5, 0, -1, 1.19, 0, -1.02, -1.19, 0, 1.02, 7, 0, 4, 2.04, 0, 0, -2.04, 0, 0, 1.5, 0, 5, 1.445, 0, 1.19, -1.445, 0, -1.19, -5, 0, 4),
+"tilts": PackedFloat32Array(0, 0, 0, 0, 0, 0, 0, 0)
+}
+point_count = 8
+
+[sub_resource type="Curve3D" id="Curve3D_mud"]
+resource_local_to_scene = true
+closed = true
+_data = {
+"points": PackedVector3Array(0, 0, 1.122, 0, 0, -1.122, -5, 0, -1, -1.105, 0, 0.34, 1.105, 0, -0.34, -2.5, 0, -3.6, -1.275, 0, -0.17, 1.275, 0, 0.17, 1.5, 0, -3, -0.69699997, 0, -0.68, 0.69699997, 0, 0.68, 5, 0, -2.6, 0.51, 0, -0.884, -0.51, 0, 0.884, 5.6, 0, 1, 1.3770001, 0, -0.34, -1.3770001, 0, 0.34, 1.0795603, 0.07333565, 2.6, 1.19, 0, 0.612, -1.19, 0, -0.612, -2.5, 0.16258907, 5.7192583),
+"tilts": PackedFloat32Array(0, 0, 0, 0, 0, 0, 0)
+}
+point_count = 7
+
+[node name="Terrain Test" type="Node3D" unique_id=1806189684]
+script = ExtResource("1_level")
+main_condition = SubResource("Resource_main")
+test_squad = Array[ExtResource("5_data")]([ExtResource("6_kbuto"), ExtResource("7_yite"), ExtResource("8_ageeto")])
+
+[node name="DirectionalLight3D" type="DirectionalLight3D" parent="." unique_id=1611347960]
+transform = Transform3D(0.84794235, 0.37632433, -0.373328, 0, 0.70427495, 0.7099274, 0.5300885, -0.60197747, 0.5971845, 0, 12.760269, 0)
+shadow_enabled = true
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="." unique_id=2089977166]
+environment = ExtResource("13_environment")
+
+[node name="NavigationRegion3D" type="NavigationRegion3D" parent="." unique_id=1507568669]
+navigation_mesh = ExtResource("12_nav")
+
+[node name="Terrain3D" type="Terrain3D" parent="NavigationRegion3D" unique_id=1479357279]
+data_directory = "res://Resources/Terrain/Terrain Test"
+material = ExtResource("10_material")
+assets = ExtResource("11_assets")
+collision_mode = 3
+vertex_spacing = 0.5
+displacement_sharpness = 0.5
+top_level = true
+metadata/_edit_lock_ = true
+
+[node name="Water Area" parent="." unique_id=1330524289 instance=ExtResource("14_water")]
+physics_interpolation_mode = 2
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3, -0.25, 12.5)
+curve = SubResource("Curve3D_lake")
+
+[node name="Mud Area" parent="." unique_id=1040705080 instance=ExtResource("15_mud")]
+physics_interpolation_mode = 2
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -9, 0, 2)
+curve = SubResource("Curve3D_mud")
+
+[node name="Camera Position" parent="." unique_id=731525373 instance=ExtResource("3_camera")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -20, 0.8, 5)
+
+[node name="Player Spawns" type="Node3D" parent="." unique_id=1806651784]
+
+[node name="Spawn 1" type="Marker3D" parent="Player Spawns" unique_id=372071958]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -21, 0.8, 3)
+
+[node name="Spawn 2" type="Marker3D" parent="Player Spawns" unique_id=1427594284]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -19, 0.8, 7)
+
+[node name="Spawn 3" type="Marker3D" parent="Player Spawns" unique_id=600753318]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -22, 0.8, 7)
+
+[node name="Ai Enemy1" parent="." unique_id=329951108 instance=ExtResource("2_ai")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 18, 0.8, 2)
+escapes_at_goal = false
+fight_back_range = 4.0
+fight_back_time = 4.0
+fight_back_pause = 5.0
+warning_time = 5.0
+unit_data = ExtResource("9_test")
+
+[node name="Ai Enemy2" parent="." unique_id=1605511106 instance=ExtResource("2_ai")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 21, 0.8, -3)
+escapes_at_goal = false
+fight_back_range = 4.0
+fight_back_time = 4.0
+fight_back_pause = 5.0
+warning_time = 5.0
+unit_data = ExtResource("9_test")
+
+[node name="Ai Enemy3" parent="." unique_id=626398662 instance=ExtResource("2_ai")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 20, 0.8, 7)
+escapes_at_goal = false
+fight_back_range = 4.0
+fight_back_time = 4.0
+fight_back_pause = 5.0
+warning_time = 5.0
+unit_data = ExtResource("6_kbuto")
+
+[node name="Ai Enemy4" parent="." unique_id=1214081006 instance=ExtResource("2_ai")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3, 3.03, -8)
+escapes_at_goal = false
+fight_back_range = 4.0
+fight_back_time = 4.0
+fight_back_pause = 5.0
+warning_time = 5.0
+unit_data = ExtResource("7_yite")

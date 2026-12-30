@@ -93,7 +93,7 @@ func update(target: BaseUnit, delta: float) -> void:
 	if target != _target:
 		release()
 		_target = target
-	var in_range := _unit.edge_distance_to(target) <= _unit.main_weapon.item.max_range
+	var in_range := _can_hit_from(_unit.global_position)
 	if reached and in_range:
 		return
 	if reached:
@@ -169,7 +169,9 @@ func _stay_here() -> void:
 # spot it already has for one that is clearly closer.
 func _find_spot() -> Vector3:
 	_look_around()
-	var ground := _unit.get_ground_below(_target.global_position)
+	# Around the target itself, also when it is over water and the closest ground is beside it.
+	var ground := _target.global_position
+	ground.y = _unit.get_ground_below(ground).y
 	var distance := _unit.get_body_radius() + _target.get_body_radius() \
 			+ _unit.main_weapon.item.max_range * RANGE_PART
 	var best := Vector3.INF
@@ -177,12 +179,14 @@ func _find_spot() -> Vector3:
 	_has_room = false
 	if taken:
 		var own_length := _walk_length(get_position())
-		if own_length < INF and _is_walkable(get_position()) and _is_free(get_position()):
+		if own_length < INF and _is_walkable(get_position()) and _is_free(get_position()) \
+				and _can_hit_from(_unit.get_center_at(_ground_at(get_position()))):
 			best = get_position()
 			shortest = own_length - CHANGE_GAIN
 	for i in DIRECTIONS:
 		var spot := ground + Vector3.FORWARD.rotated(Vector3.UP, TAU * i / DIRECTIONS) * distance
-		if not _is_walkable(spot) or not _is_free(spot):
+		if not _is_walkable(spot) or not _is_free(spot) \
+				or not _can_hit_from(_unit.get_center_at(_ground_at(spot))):
 			continue
 		_has_room = true
 		var length := _walk_length(spot)
@@ -190,6 +194,11 @@ func _find_spot() -> Vector3:
 			shortest = length
 			best = _ground_at(spot)
 	return best
+
+# Whether the target is in range and in sight with the middle of the unit's body at `center`.
+func _can_hit_from(center: Vector3) -> bool:
+	return _unit.edge_distance_to(_target, center) <= _unit.main_weapon.item.max_range \
+			and _unit.main_weapon.has_sight(_target, center)
 
 # How far the unit has to walk along the circle to get to `spot`, or INF if it cannot.
 func _walk_length(spot: Vector3) -> float:

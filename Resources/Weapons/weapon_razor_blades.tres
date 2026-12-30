@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" uid="uid://db1candpfydib" path="res://Scripts/base resources/item_data.gd" id="1_data"]
+[ext_resource type="PackedScene" path="res://Scenes/Imported 3D Models/Weapons/razor_blades.tscn" id="2_scene"]
+[ext_resource type="Script" uid="uid://cihy1wotmmw2j" path="res://Scripts/Units/Skills/Effects/stat_effect.gd" id="3_effect_script"]
+[ext_resource type="Resource" path="res://Resources/Weapons/Effects/effect_weapon_razor_blades.tres" id="4_effect"]
+
+[resource]
+script = ExtResource("1_data")
+name = "Razor Blades"
+description = "Thin blades that cut twice in quick attacks. Each cut is light, but finds weak spots often."
+scene = ExtResource("2_scene")
+role_points = Dictionary[int, float]({
+2: 3.0
+})
+damage_multiplier = 0.8
+cooldown = 1.2
+attack_speed_ratio = 110.0
+hits = 2
+hit_interval = 0.15
+stat_effects = Array[ExtResource("3_effect_script")]([ExtResource("4_effect")])

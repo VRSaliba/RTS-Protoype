@@ -1,0 +1,5 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://Resources/3d models/Weapons/Gun/Hydraulic Pistons/hydraulic_pistons.glb" id="1_model"]
+
+[node name="Hydraulic Pistons" instance=ExtResource("1_model")]

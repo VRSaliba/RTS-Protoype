@@ -60,7 +60,7 @@ cast_shadow = 0
 extra_cull_margin = 10.0
 mesh = SubResource("Mesh_crack")
 
-[node name="Air Blast" type="MeshInstance3D" parent="."]
+[node name="Air Blast" type="MeshInstance3D" parent="." groups=["vfx_detail"]]
 cast_shadow = 0
 extra_cull_margin = 10.0
 mesh = SubResource("Mesh_air")

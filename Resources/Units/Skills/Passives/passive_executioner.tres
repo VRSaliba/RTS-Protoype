@@ -1,0 +1,25 @@
+[gd_resource type="Resource" script_class="PassiveSkillData" format=3]
+
+[ext_resource type="Script" uid="uid://dmu845bi3fbg4" path="res://Scripts/Units/Skills/Base Resource/passive_skill_data.gd" id="0_skill"]
+[ext_resource type="Script" uid="uid://cr78jjmfm21m1" path="res://Scripts/Units/Skills/Base Resource/skill_effect_entry.gd" id="1_entry"]
+[ext_resource type="Resource" path="res://Resources/Units/Skills/Effects/effect_executioner.tres" id="1_effect"]
+[ext_resource type="Texture2D" path="res://Resources/Icons/Skills/icon_executioner.svg" id="8_icon"]
+
+[sub_resource type="Resource" id="Resource_entry1"]
+script = ExtResource("1_entry")
+effect = ExtResource("1_effect")
+metadata/_custom_type_script = "uid://cr78jjmfm21m1"
+
+[resource]
+script = ExtResource("0_skill")
+trigger = 1
+cooldown = 5.0
+effects = Array[ExtResource("1_entry")]([SubResource("Resource_entry1")])
+name = "Executioner"
+icon = ExtResource("8_icon")
+description = "When the unit damages someone, it deals extra physical damage equal to {1.missing_health_multiplier%} of the health the target is missing. It can happen once every {cooldown} seconds."
+allowed_roles = 6
+role_points = Dictionary[int, float]({
+2: 2.0
+})
+metadata/_custom_type_script = "uid://dmu845bi3fbg4"

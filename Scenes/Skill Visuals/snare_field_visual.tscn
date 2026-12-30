@@ -1,62 +1,149 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://Scripts/Units/Skills/Base Resource/skill_visual.gd" id="1_visual"]
+[ext_resource type="Shader" path="res://Resources/shaders/skills/vine_ground.gdshader" id="shader_vine_ground"]
+[ext_resource type="Shader" path="res://Resources/shaders/skills/dust_puff.gdshader" id="shader_dust_puff"]
+[ext_resource type="Shader" path="res://Resources/shaders/skills/glow_mote.gdshader" id="shader_glow_mote"]
 
-[sub_resource type="Gradient" id="Gradient_dot"]
-colors = PackedColorArray(1, 1, 1, 1, 1, 1, 1, 0)
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_Vines"]
+render_priority = -1
+shader = ExtResource("shader_vine_ground")
 
-[sub_resource type="GradientTexture2D" id="Texture_dot"]
-gradient = SubResource("Gradient_dot")
-width = 32
-height = 32
-fill = 1
-fill_from = Vector2(0.5, 0.5)
-fill_to = Vector2(0.5, 0)
+[sub_resource type="PlaneMesh" id="PlaneMesh_Vines"]
+material = SubResource("ShaderMaterial_Vines")
 
-[sub_resource type="StandardMaterial3D" id="Material_dot"]
-transparency = 1
-shading_mode = 0
-vertex_color_use_as_albedo = true
-albedo_texture = SubResource("Texture_dot")
-billboard_mode = 3
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_thorn"]
+albedo_color = Color(0.3, 0.5, 0.16, 1)
+roughness = 0.6
+rim_enabled = true
+rim = 0.6
 
-[sub_resource type="QuadMesh" id="Mesh_dot"]
-material = SubResource("Material_dot")
-size = Vector2(0.26, 0.26)
+[sub_resource type="CylinderMesh" id="CylinderMesh_thorn"]
+material = SubResource("StandardMaterial3D_thorn")
+top_radius = 0.0
+bottom_radius = 0.075
+height = 0.75
+radial_segments = 6
+rings = 1
 
-[sub_resource type="Gradient" id="Gradient_fade"]
-offsets = PackedFloat32Array(0, 0.15, 0.6, 1)
-colors = PackedColorArray(0.45, 0.9, 0.35, 0, 0.45, 0.9, 0.35, 1, 0.45, 0.9, 0.35, 0.8, 0.45, 0.9, 0.35, 0)
+[sub_resource type="Curve" id="Curve_thorn"]
+_data = [Vector2(0, 0), 0.0, 0.0, 0, 0, Vector2(0.1, 1.15), 0.0, 0.0, 0, 0, Vector2(0.16, 1), 0.0, 0.0, 0, 0, Vector2(0.8, 1), 0.0, 0.0, 0, 0, Vector2(1, 0), 0.0, 0.0, 0, 0]
+point_count = 5
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_dust_Dirt"]
+shader = ExtResource("shader_dust_puff")
+
+[sub_resource type="QuadMesh" id="QuadMesh_dust_Dirt"]
+material = SubResource("ShaderMaterial_dust_Dirt")
+size = Vector2(0.7, 0.7)
+
+[sub_resource type="Curve" id="Curve_grow"]
+_data = [Vector2(0, 0.35), 0.0, 2.5, 0, 0, Vector2(1, 1), 0.2, 0.0, 0, 0]
+point_count = 2
+
+[sub_resource type="Gradient" id="Gradient_dust_Dirt"]
+offsets = PackedFloat32Array(0, 0.08, 0.5, 1)
+colors = PackedColorArray(0.55, 0.45, 0.32, 0, 0.55, 0.45, 0.32, 0.65, 0.45, 0.37, 0.26, 0.45, 0.45, 0.37, 0.26, 0)
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_mote_dot"]
+shader = ExtResource("shader_glow_mote")
+shader_parameter/shape = 0
+shader_parameter/core_white = 0.75
+
+[sub_resource type="QuadMesh" id="QuadMesh_mote_dot"]
+material = SubResource("ShaderMaterial_mote_dot")
+size = Vector2(0.16, 0.16)
+
+[sub_resource type="Gradient" id="Gradient_mote"]
+offsets = PackedFloat32Array(0, 0.12, 0.6, 1)
+colors = PackedColorArray(0.5, 1, 0.3, 0, 0.5, 1, 0.3, 1, 0.5, 1, 0.3, 0.85, 0.5, 1, 0.3, 0)
 
 [node name="Snare Field" type="Node3D"]
 script = ExtResource("1_visual")
-lifetime = 1.4
+lifetime = 2.4
 fit_to_area = true
 
-[node name="Snares" type="CPUParticles3D" parent="."]
-physics_interpolation_mode = 2
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.2, 0)
+[node name="Vines" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.05, 0)
 cast_shadow = 0
+extra_cull_margin = 10.0
+mesh = SubResource("PlaneMesh_Vines")
+
+[node name="Thorns" type="CPUParticles3D" parent="."]
+physics_interpolation_mode = 2
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.05, 0)
 emitting = false
-amount = 120
-lifetime = 1.0
+amount = 46
+lifetime = 2
 one_shot = true
-randomness = 0.3
-mesh = SubResource("Mesh_dot")
+explosiveness = 0.9
+randomness = 0.1
+mesh = SubResource("CylinderMesh_thorn")
 emission_shape = 6
 emission_ring_axis = Vector3(0, 1, 0)
-emission_ring_height = 0.2
+emission_ring_height = 0.02
+emission_ring_radius = 3
+emission_ring_inner_radius = 0
 emission_ring_cone_angle = 90.0
-gravity = Vector3(0, 0, 0)
-explosiveness = 0.9
-emission_ring_radius = 0.7
-emission_ring_inner_radius = 0.55
+particle_flag_align_y = true
 direction = Vector3(0, 1, 0)
-spread = 8.0
-initial_velocity_min = 0.3
-initial_velocity_max = 0.9
-damping_min = 0.5
-damping_max = 1.0
-scale_amount_min = 0.7
-scale_amount_max = 1.4
-color_ramp = SubResource("Gradient_fade")
+spread = 42
+gravity = Vector3(0, 0, 0)
+initial_velocity_min = 0.02
+initial_velocity_max = 0.03
+scale_amount_min = 0.5
+scale_amount_max = 1.25
+scale_amount_curve = SubResource("Curve_thorn")
+
+[node name="Dirt" type="CPUParticles3D" parent="."]
+physics_interpolation_mode = 2
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.12, 0)
+cast_shadow = 0
+emitting = false
+amount = 26
+lifetime = 0.8
+one_shot = true
+explosiveness = 0.85
+randomness = 0.3
+mesh = SubResource("QuadMesh_dust_Dirt")
+emission_shape = 6
+emission_ring_axis = Vector3(0, 1, 0)
+emission_ring_height = 0.1
+emission_ring_radius = 3
+emission_ring_inner_radius = 0
+emission_ring_cone_angle = 90.0
+direction = Vector3(0, 1, 0)
+spread = 60
+gravity = Vector3(0, 0, 0)
+initial_velocity_min = 0.5
+initial_velocity_max = 1.2
+scale_amount_min = 0.6
+scale_amount_max = 1.3
+scale_amount_curve = SubResource("Curve_grow")
+color_ramp = SubResource("Gradient_dust_Dirt")
+
+[node name="Sap" type="CPUParticles3D" parent="."]
+physics_interpolation_mode = 2
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.1, 0)
+cast_shadow = 0
+emitting = false
+amount = 30
+lifetime = 1
+one_shot = true
+explosiveness = 0.5
+randomness = 0.3
+mesh = SubResource("QuadMesh_mote_dot")
+emission_shape = 6
+emission_ring_axis = Vector3(0, 1, 0)
+emission_ring_height = 0.1
+emission_ring_radius = 3
+emission_ring_inner_radius = 0
+emission_ring_cone_angle = 90.0
+direction = Vector3(0, 1, 0)
+spread = 20
+gravity = Vector3(0, 0, 0)
+initial_velocity_min = 0.6
+initial_velocity_max = 1.6
+scale_amount_min = 0.6
+scale_amount_max = 1.3
+color_ramp = SubResource("Gradient_mote")

@@ -4,4 +4,4 @@
 
 [resource]
 script = ExtResource("1_rules")
-stay_together_range = 8.0
+stay_together_range = 16.0

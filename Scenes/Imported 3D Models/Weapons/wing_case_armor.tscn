@@ -1,0 +1,5 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://Resources/3d models/Weapons/Artillery/Wing Case Armor/wing_case_armor.glb" id="1_model"]
+
+[node name="Wing Case Armor" instance=ExtResource("1_model")]

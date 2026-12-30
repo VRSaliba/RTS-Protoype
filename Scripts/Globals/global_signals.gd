@@ -6,6 +6,8 @@ extends Node
 signal attack_button_pressed
 signal skill_button_pressed
 signal auto_button_toggled(is_on: bool)
+## The player pressed the speed button. 1 is the normal speed, 2 is twice as fast.
+signal game_speed_changed(speed: float)
 signal confirm_target_pressed
 signal cancel_action_pressed
 signal unit_died(dead_unit: BaseUnit)

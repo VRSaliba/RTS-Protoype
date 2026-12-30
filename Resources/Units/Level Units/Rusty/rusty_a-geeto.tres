@@ -1,0 +1,26 @@
+[gd_resource type="Resource" script_class="UnitData" format=3]
+
+[ext_resource type="Resource" path="res://Resources/Units/Skills/Actives/active_skill_pincer_crush.tres" id="1_4xmht"]
+[ext_resource type="Resource" path="res://Resources/Units/Level Units/Rusty/rusty_a-geeto_stats.tres" id="2_gvp13"]
+[ext_resource type="Script" path="res://Scripts/Units/Skills/Base Resource/passive_skill_data.gd" id="3_cqilm"]
+[ext_resource type="Script" path="res://Scripts/base resources/item_data.gd" id="4_pnm4u"]
+[ext_resource type="Resource" path="res://Resources/Weapons/weapon_pincers.tres" id="5_tg6ww"]
+[ext_resource type="PackedScene" path="res://Scenes/Imported 3D Models/a-geeto.tscn" id="6_ke43c"]
+[ext_resource type="Resource" path="res://Resources/Units/Skills/Passives/passive_revving_up.tres" id="7_25ssy"]
+[ext_resource type="Script" path="res://Scripts/base resources/unit_data.gd" id="8_elha0"]
+
+[resource]
+script = ExtResource("8_elha0")
+display_name = "Rusty A-Geeto"
+model_scene = ExtResource("6_ke43c")
+base_stats = ExtResource("2_gvp13")
+role = 1
+movement = 0
+active_skill = ExtResource("1_4xmht")
+passive_skill = ExtResource("7_25ssy")
+melee_item = ExtResource("5_tg6ww")
+item_choices = Array[ExtResource("4_pnm4u")]([])
+enhancer_passives = Dictionary[int, ExtResource("3_cqilm")]({})
+preferred_weapon = 0
+weapon_targeting = Dictionary[int, int]({})
+metadata/_custom_type_script = "uid://ua6b30uhdqnw"

@@ -1,0 +1,30 @@
+[gd_resource type="Resource" script_class="UnitData" format=3]
+
+[ext_resource type="Resource" path="res://Resources/Units/Skills/Actives/active_skill_pollen_cloud.tres" id="1_ugs7m"]
+[ext_resource type="Resource" path="res://Resources/Weapons/weapon_mortar_cannon.tres" id="2_x16e4"]
+[ext_resource type="Resource" path="res://Resources/Units/Level Units/Soldiers/soldier_y-ite_stats.tres" id="3_c83wu"]
+[ext_resource type="Script" path="res://Scripts/Units/Skills/Base Resource/passive_skill_data.gd" id="4_f8h8k"]
+[ext_resource type="Resource" path="res://Resources/Weapons/weapon_y-ite_machine_gun.tres" id="5_asu0h"]
+[ext_resource type="Script" path="res://Scripts/base resources/item_data.gd" id="6_ilvyo"]
+[ext_resource type="Resource" path="res://Resources/Weapons/weapon_proboscis.tres" id="7_37jiy"]
+[ext_resource type="PackedScene" path="res://Scenes/Imported 3D Models/y-ite.tscn" id="8_r0iec"]
+[ext_resource type="Resource" path="res://Resources/Units/Skills/Passives/passive_scale_dust.tres" id="9_3hp6m"]
+[ext_resource type="Script" path="res://Scripts/base resources/unit_data.gd" id="10_e8whs"]
+
+[resource]
+script = ExtResource("10_e8whs")
+display_name = "Soldier Y-ite"
+model_scene = ExtResource("8_r0iec")
+base_stats = ExtResource("3_c83wu")
+role = 4
+movement = 1
+active_skill = ExtResource("1_ugs7m")
+passive_skill = ExtResource("9_3hp6m")
+melee_item = ExtResource("7_37jiy")
+gun_item = ExtResource("5_asu0h")
+artillery_item = ExtResource("2_x16e4")
+item_choices = Array[ExtResource("6_ilvyo")]([])
+enhancer_passives = Dictionary[int, ExtResource("4_f8h8k")]({})
+preferred_weapon = 1
+weapon_targeting = Dictionary[int, int]({})
+metadata/_custom_type_script = "uid://ua6b30uhdqnw"

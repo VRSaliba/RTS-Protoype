@@ -1,0 +1,55 @@
+[gd_resource type="Terrain3DAssets" format=3 uid="uid://cufko8x5v08vg"]
+
+[ext_resource type="Texture2D" path="res://Resources/Terrain/Textures/grass_albedo.res" id="1_fc2py"]
+[ext_resource type="Texture2D" path="res://Resources/Terrain/Textures/grass_normal.res" id="2_u2ehj"]
+[ext_resource type="Texture2D" path="res://Resources/Terrain/Textures/dirt_albedo.res" id="3_stiqs"]
+[ext_resource type="Texture2D" path="res://Resources/Terrain/Textures/dirt_normal.res" id="4_j4jva"]
+[ext_resource type="Texture2D" path="res://Resources/Terrain/Textures/rock_albedo.res" id="5_d26e4"]
+[ext_resource type="Texture2D" path="res://Resources/Terrain/Textures/rock_normal.res" id="6_6qn4u"]
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_fc2py"]
+transparency = 4
+cull_mode = 2
+vertex_color_use_as_albedo = true
+backlight_enabled = true
+backlight = Color(0.5, 0.5, 0.5, 1)
+distance_fade_mode = 1
+distance_fade_min_distance = 128.0
+distance_fade_max_distance = 96.0
+metadata/terrain3d_generated_material = true
+
+[sub_resource type="Terrain3DMeshAsset" id="Terrain3DMeshAsset_u2ehj"]
+generated_type = 1
+height_offset = 0.5
+density = 10.0
+material_override = SubResource("StandardMaterial3D_fc2py")
+last_lod = 0
+last_shadow_lod = 0
+lod0_range = 128.0
+
+[sub_resource type="Terrain3DTextureAsset" id="Terrain3DTextureAsset_ogu6s"]
+name = "Grass"
+albedo_texture = ExtResource("1_fc2py")
+normal_texture = ExtResource("2_u2ehj")
+uv_scale = 0.16
+detiling_rotation = 0.1
+
+[sub_resource type="Terrain3DTextureAsset" id="Terrain3DTextureAsset_8puad"]
+name = "Dirt"
+id = 1
+albedo_texture = ExtResource("3_stiqs")
+normal_texture = ExtResource("4_j4jva")
+uv_scale = 0.14
+detiling_rotation = 0.1
+
+[sub_resource type="Terrain3DTextureAsset" id="Terrain3DTextureAsset_ekrws"]
+name = "Rock"
+id = 2
+albedo_texture = ExtResource("5_d26e4")
+normal_texture = ExtResource("6_6qn4u")
+uv_scale = 0.12
+detiling_rotation = 0.1
+
+[resource]
+mesh_list = Array[Terrain3DMeshAsset]([SubResource("Terrain3DMeshAsset_u2ehj")])
+texture_list = Array[Terrain3DTextureAsset]([SubResource("Terrain3DTextureAsset_ogu6s"), SubResource("Terrain3DTextureAsset_8puad"), SubResource("Terrain3DTextureAsset_ekrws")])

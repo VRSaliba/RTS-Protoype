@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="PassiveSkillData" format=3]
+
+[ext_resource type="Script" uid="uid://dmu845bi3fbg4" path="res://Scripts/Units/Skills/Base Resource/passive_skill_data.gd" id="0_skill"]
+[ext_resource type="Script" uid="uid://cr78jjmfm21m1" path="res://Scripts/Units/Skills/Base Resource/skill_effect_entry.gd" id="1_entry"]
+[ext_resource type="Resource" path="res://Resources/Units/Skills/Effects/effect_explosive_rounds.tres" id="1_effect"]
+[ext_resource type="Texture2D" path="res://Resources/Icons/Skills/icon_explosive_rounds.svg" id="8_icon"]
+
+[sub_resource type="Resource" id="Resource_entry1"]
+script = ExtResource("1_entry")
+effect = ExtResource("1_effect")
+metadata/_custom_type_script = "uid://cr78jjmfm21m1"
+
+[resource]
+script = ExtResource("0_skill")
+trigger = 1
+cooldown = 3.0
+effects = Array[ExtResource("1_entry")]([SubResource("Resource_entry1")])
+name = "Explosive Rounds"
+icon = ExtResource("8_icon")
+description = "When T-ombo damages someone, the round explodes: the target and every enemy within {1.radius} m of it take {1.attack_multiplier} times its gun attack in physical damage{1.result}. It can happen once every {cooldown} seconds."
+exclusive = true
+exclusive_unit = "res://Resources/Units/T-ombo/t-ombo_unit_data.tres"
+allowed_roles = 96
+metadata/_custom_type_script = "uid://dmu845bi3fbg4"

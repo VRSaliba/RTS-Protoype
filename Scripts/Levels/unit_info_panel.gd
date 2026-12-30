@@ -3,11 +3,16 @@ extends VBoxContainer
 ## Everything about the selected unit, in the bottom left corner: portrait, health, mana,
 ## stats and skills, with its buffs and debuffs above them. It reads the unit every frame,
 ## so nothing has to tell it about changes.
+## The player's units also show their job (see ObjectiveTactics), dimmed while Auto is off because they
+## do not act on it then. The jobs of the other teams are not shown, to not give away their plans.
 
 const ICON_SLOT: PackedScene = preload("uid://ctl1wopoqjkek")
 
 @export var buff_color: Color = Color(0.2, 0.75, 0.35)
 @export var debuff_color: Color = Color(0.85, 0.2, 0.2)
+## Color of the unit's job while Auto is on, and while it is off.
+@export var job_color: Color = Color(0.45, 0.9, 0.45)
+@export var inactive_job_color: Color = Color(1.0, 1.0, 1.0, 0.5)
 
 var _unit: BaseUnit
 
@@ -15,6 +20,7 @@ var _unit: BaseUnit
 @onready var _debuffs: Container = $Effects/Debuffs
 @onready var _portrait: IconSlot = $Panel/Margin/Content/Identity/Portrait
 @onready var _name_label: Label = $"Panel/Margin/Content/Identity/Name"
+@onready var _job_label: Label = $"Panel/Margin/Content/Numbers/Job"
 @onready var _health_bar: ProgressBar = $"Panel/Margin/Content/Numbers/Health Bar"
 @onready var _health_label: Label = $"Panel/Margin/Content/Numbers/Health Bar/Label"
 @onready var _mana_bar: ProgressBar = $"Panel/Margin/Content/Numbers/Mana Bar"
@@ -93,7 +99,15 @@ func _refresh() -> void:
 	for i in skills.item_passives.size():
 		var slot: IconSlot = _item_passives.get_child(i)
 		slot.show_cooldown(skills.get_passive_cooldown_ratio(skills.item_passives[i]))
+	_refresh_job()
 	_refresh_statuses()
+
+# An objective unit of the player is always the squad's leader, which has no job.
+func _refresh_job() -> void:
+	var job := _unit.describe_job()
+	_job_label.visible = _unit is PlayerUnit and (_unit.is_objective or not job.is_empty())
+	_job_label.text = "Leader" if _unit.is_objective else "On Auto: " + job
+	_job_label.modulate = job_color if _unit.is_objective or PlayerUnit.auto_mode else inactive_job_color
 
 # With a plus when it is good for the unit.
 func _signed_percent(value: float) -> String:

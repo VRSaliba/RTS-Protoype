@@ -31,7 +31,8 @@ const SIDES: Dictionary[String, ItemData.MountSide] = {
 @export_group("Items")
 ## How far up the melee mount points, in degrees (0 = straight ahead). Every melee item is
 ## modeled pointing straight ahead, and this lines it up with the body part it is mounted on.
-@export_range(-90.0, 90.0, 1.0, "degrees") var melee_mount_tilt: float = 0.0
+## Below -90 it points down and back, like H-achi's stinger.
+@export_range(-180.0, 180.0, 1.0, "degrees") var melee_mount_tilt: float = 0.0
 
 @export_group("Animation")
 ## Leave empty to auto-find a ModelAnimator inside this model scene.
@@ -111,12 +112,13 @@ static func _key(slot: ItemData.Slot, side: ItemData.MountSide) -> Vector2i:
 	return Vector2i(slot, side)
 
 ## Dresses the model in the colors of `team` (see Team Materials). The player's team, and any
-## material without a replacement, keeps the model's own material.
+## material without a replacement, keeps the model's own material. Every material also marks where
+## the unit is drawn, so that shapes on the ground are not painted on it (see GroundShape).
 func apply_team(team: Teams.Id) -> void:
 	_team = team
-	if team_materials == null:
-		return
-	var replacements := team_materials.get_replacements(team)
+	var replacements: Dictionary[String, Material] = {}
+	if team_materials:
+		replacements = team_materials.get_replacements(team)
 	for mesh: MeshInstance3D in find_children("*", "MeshInstance3D", true, false):
 		for surface in mesh.mesh.get_surface_count():
 			var original := mesh.mesh.surface_get_material(surface)
@@ -125,3 +127,9 @@ func apply_team(team: Teams.Id) -> void:
 				replacement = replacements.get(original.resource_name)
 			# Null puts the model's own material back.
 			mesh.set_surface_override_material(surface, replacement)
+			var worn := (replacement if replacement else original) as BaseMaterial3D
+			if worn:
+				worn.stencil_mode = BaseMaterial3D.STENCIL_MODE_CUSTOM
+				worn.stencil_flags = BaseMaterial3D.STENCIL_FLAG_WRITE
+				worn.stencil_compare = BaseMaterial3D.STENCIL_COMPARE_ALWAYS
+				worn.stencil_reference = 1

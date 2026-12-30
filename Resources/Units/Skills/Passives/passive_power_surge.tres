@@ -19,4 +19,9 @@ name = "Power Surge"
 icon = ExtResource("8_icon")
 description = "When the unit damages someone, a discharge deals {1.flat_amount} plus {1.event_damage_multiplier%} of that damage again as magic damage. It can happen once every {cooldown} seconds."
 required_level = 3
+role_points = Dictionary[int, float]({
+1: 2.0,
+5: 2.0,
+6: 2.0
+})
 metadata/_custom_type_script = "uid://dmu845bi3fbg4"

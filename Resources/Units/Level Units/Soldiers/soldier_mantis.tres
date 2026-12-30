@@ -1,0 +1,28 @@
+[gd_resource type="Resource" script_class="UnitData" format=3]
+
+[ext_resource type="Resource" path="res://Resources/Units/Skills/Actives/active_skill_raptorial_strike.tres" id="1_31hq0"]
+[ext_resource type="Resource" path="res://Resources/Units/Level Units/Soldiers/soldier_mantis_stats.tres" id="2_37e6y"]
+[ext_resource type="Script" path="res://Scripts/Units/Skills/Base Resource/passive_skill_data.gd" id="3_yyems"]
+[ext_resource type="Resource" path="res://Resources/Weapons/weapon_side_plates.tres" id="4_k8uu4"]
+[ext_resource type="Script" path="res://Scripts/base resources/item_data.gd" id="5_hkgwi"]
+[ext_resource type="Resource" path="res://Resources/Weapons/weapon_raptorial_arms.tres" id="6_t26qj"]
+[ext_resource type="PackedScene" path="res://Scenes/Imported 3D Models/mantis.tscn" id="7_qo4yv"]
+[ext_resource type="Resource" path="res://Resources/Units/Skills/Passives/passive_devour.tres" id="8_rugir"]
+[ext_resource type="Script" path="res://Scripts/base resources/unit_data.gd" id="9_x3rua"]
+
+[resource]
+script = ExtResource("9_x3rua")
+display_name = "Soldier Mantis"
+model_scene = ExtResource("7_qo4yv")
+base_stats = ExtResource("2_37e6y")
+role = 2
+movement = 0
+active_skill = ExtResource("1_31hq0")
+passive_skill = ExtResource("8_rugir")
+melee_item = ExtResource("6_t26qj")
+gun_item = ExtResource("4_k8uu4")
+item_choices = Array[ExtResource("5_hkgwi")]([])
+enhancer_passives = Dictionary[int, ExtResource("3_yyems")]({})
+preferred_weapon = 0
+weapon_targeting = Dictionary[int, int]({})
+metadata/_custom_type_script = "uid://ua6b30uhdqnw"

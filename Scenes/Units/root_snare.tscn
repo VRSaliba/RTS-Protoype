@@ -2,29 +2,31 @@
 
 [ext_resource type="Script" uid="uid://bdp1f4d6myltc" path="res://Scripts/Ui/control_visual.gd" id="1_visual"]
 [ext_resource type="Script" path="res://Scripts/Units/Skills/Effects/root_effect.gd" id="2_kind"]
+[ext_resource type="Shader" path="res://Resources/shaders/status/vine_body.gdshader" id="3_vine"]
 
-[sub_resource type="StandardMaterial3D" id="Material_thorn"]
-albedo_color = Color(0.42, 0.85, 0.3, 1)
-emission_enabled = true
-emission = Color(0.12, 0.4, 0.08, 1)
+[sub_resource type="ShaderMaterial" id="Material_thorn"]
+shader = ExtResource("3_vine")
+shader_parameter/bend = -0.3
+shader_parameter/tip = 0.8
 
-[sub_resource type="StandardMaterial3D" id="Material_vine"]
-albedo_color = Color(0.2, 0.42, 0.16, 1)
+[sub_resource type="ShaderMaterial" id="Material_vine"]
+shader = ExtResource("3_vine")
+shader_parameter/braid = 0.08
 
 [sub_resource type="CylinderMesh" id="Mesh_thorn"]
 material = SubResource("Material_thorn")
 top_radius = 0.0
 bottom_radius = 0.1
 height = 1.0
-radial_segments = 6
-rings = 1
+radial_segments = 8
+rings = 6
 
 [sub_resource type="TorusMesh" id="Mesh_vine"]
 material = SubResource("Material_vine")
-inner_radius = 0.92
-outer_radius = 1.08
-rings = 18
-ring_segments = 6
+inner_radius = 0.93
+outer_radius = 1.07
+rings = 72
+ring_segments = 10
 
 [node name="Root Snare" type="Node3D"]
 script = ExtResource("1_visual")
@@ -33,6 +35,10 @@ width = 1.25
 on_ground = true
 
 [node name="Vine" type="MeshInstance3D" parent="."]
+mesh = SubResource("Mesh_vine")
+
+[node name="Vine 2" type="MeshInstance3D" parent="."]
+instance_shader_parameters/phase = 3.14159
 mesh = SubResource("Mesh_vine")
 
 [node name="Thorn 1" type="MeshInstance3D" parent="."]

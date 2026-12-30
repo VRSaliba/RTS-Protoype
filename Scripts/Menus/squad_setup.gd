@@ -57,13 +57,13 @@ const SAVE_MESSAGE_TIME: float = 1.5
 @onready var experience_bar: ProgressBar = %ExperienceBar
 @onready var experience_label: Label = %ExperienceLabel
 @onready var stats_grid: GridContainer = %StatsGrid
-@onready var active_skill_option: OptionButton = %ActiveSkillOption
+@onready var active_skill_option: ChoiceButton = %ActiveSkillOption
 @onready var active_skill_description: Label = %ActiveSkillDescription
-@onready var passive_skill_option: OptionButton = %PassiveSkillOption
+@onready var passive_skill_option: ChoiceButton = %PassiveSkillOption
 @onready var passive_skill_description: Label = %PassiveSkillDescription
-@onready var main_weapon_option: OptionButton = %MainWeaponOption
+@onready var main_weapon_option: ChoiceButton = %MainWeaponOption
 @onready var items_list: VBoxContainer = %ItemsList
-@onready var notice_dialog: AcceptDialog = %NoticeDialog
+@onready var unequip_dialog: ConfirmationDialog = %UnequipDialog
 @onready var back_button: Button = %BackButton
 @onready var start_button: Button = %StartButton
 @onready var save_button: Button = %SaveButton
@@ -77,17 +77,19 @@ var _squad_size: int = 0
 var _needs_leader: bool = false
 # The roster unit whose details are shown.
 var _shown: UnitData
+# The change to the shown unit's setup that waits for the player's answer (see _change_setup()).
+var _waiting_change: Callable
 # One button and one "in squad" box per roster unit, in the roster's order.
 var _roster_buttons: Array[Button] = []
 var _squad_boxes: Array[CheckBox] = []
 # The controls of one item slot.
 class ItemRow:
-	var item: OptionButton
+	var item: ChoiceButton
 	var description: Label
 	# Who the weapon attacks. Only shown for weapons that are not the main one.
 	var targeting: OptionButton
 	# The passive skill in an enhancer that opens a slot. Only shown for those.
-	var passive: OptionButton
+	var passive: ChoiceButton
 	var passive_description: Label
 
 var _item_rows: Dictionary[ItemData.Slot, ItemRow] = {}
@@ -112,6 +114,9 @@ func _ready() -> void:
 	reset_dialog.confirmed.connect(reset_confirmed.emit)
 	active_skill_option.item_selected.connect(_on_active_skill_selected)
 	passive_skill_option.item_selected.connect(_on_passive_skill_selected)
+	unequip_dialog.confirmed.connect(func() -> void: _apply_change(_waiting_change))
+	# The lists still show what was picked.
+	unequip_dialog.canceled.connect(_update_details)
 	leader_row.visible = _needs_leader
 	leader_option.item_selected.connect(_on_leader_selected)
 	_build_roster()
@@ -130,7 +135,7 @@ func _build_roster() -> void:
 		var row := HBoxContainer.new()
 		row.add_theme_constant_override("separation", 12)
 		var button := Button.new()
-		button.text = "%s  Lv %d" % [roster_unit.display_name, _squad.get_loadout(roster_unit).level]
+		_update_roster_button(button, _squad.get_loadout(roster_unit))
 		button.toggle_mode = true
 		button.button_group = group
 		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -145,32 +150,36 @@ func _build_roster() -> void:
 		_squad_boxes.append(box)
 
 
+func _update_roster_button(button: Button, loadout: UnitData) -> void:
+	button.text = "%s  Lv %d  %s" % [loadout.display_name, loadout.level, UnitTypes.get_role_name(loadout.role)]
+	button.tooltip_text = UnitTypes.get_role_tooltip(loadout.role)
+
+
 func _build_item_rows() -> void:
 	for slot: ItemData.Slot in ItemData.Slot.values():
 		var row := ItemRow.new()
-		row.item = _add_option_row(ItemData.get_slot_name(slot))
+		row.item = _add_option_row(ItemData.get_slot_name(slot), ChoiceButton.new())
 		row.item.item_selected.connect(_on_item_selected.bind(slot))
 		row.description = _new_description_label()
 		items_list.add_child(row.description)
-		row.targeting = _add_option_row("    Attacks")
+		row.targeting = _add_option_row("    Attacks", OptionButton.new())
 		for order in TARGETING_NAMES:
 			row.targeting.add_item(TARGETING_NAMES[order], order)
 		row.targeting.item_selected.connect(_on_targeting_selected.bind(slot))
-		row.passive = _add_option_row("    Extra passive")
+		row.passive = _add_option_row("    Extra passive", ChoiceButton.new())
 		row.passive.item_selected.connect(_on_item_passive_selected.bind(slot))
 		row.passive_description = _new_description_label()
 		items_list.add_child(row.passive_description)
 		_item_rows[slot] = row
 
 
-# Adds a name with a list of options next to it to the items.
-func _add_option_row(title: String) -> OptionButton:
+# Adds a name with `option`, its list of options, next to it to the items.
+func _add_option_row(title: String, option: Button) -> Button:
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 12)
 	var label := Label.new()
 	label.text = title
 	label.custom_minimum_size.x = 160
-	var option := OptionButton.new()
 	option.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	row.add_child(label)
 	row.add_child(option)
@@ -184,7 +193,6 @@ func _show_unit(roster_unit: UnitData) -> void:
 	_roster_buttons[_catalog.roster.find(roster_unit)].button_pressed = true
 	var loadout := _squad.get_loadout(roster_unit)
 	unit_name_label.text = loadout.display_name
-	types_label.text = _describe_types(loadout)
 	_show_level(loadout)
 	preview.show_unit(loadout)
 	_update_details()
@@ -204,6 +212,9 @@ func _show_level(loadout: UnitData) -> void:
 # them are filled again after every change.
 func _update_details() -> void:
 	var loadout := _squad.get_loadout(_shown)
+	types_label.text = _describe_types(loadout)
+	types_label.tooltip_text = UnitTypes.get_role_tooltip(loadout.role)
+	_update_roster_button(_roster_buttons[_catalog.roster.find(_shown)], loadout)
 	var can_equip := _shown.can_equip_skill.bind(loadout)
 	var passives := _catalog.passive_skills.filter(can_equip)
 	var item_passives := loadout.get_item_passives()
@@ -211,8 +222,10 @@ func _update_details() -> void:
 	_fill_options(passive_skill_option, passives.filter(func(skill: PassiveSkillData) -> bool:
 		return not item_passives.has(skill)), loadout.passive_skill, false)
 	var stats := _get_full_stats(loadout)
-	active_skill_description.text = loadout.active_skill.get_full_description(stats) if loadout.active_skill else ""
-	passive_skill_description.text = loadout.passive_skill.get_description(stats) if loadout.passive_skill else ""
+	active_skill_description.text = loadout.active_skill.get_full_description(stats) \
+			+ _describe_suits(loadout.active_skill.role_points) if loadout.active_skill else ""
+	passive_skill_description.text = loadout.passive_skill.get_description(stats) \
+			+ _describe_suits(loadout.passive_skill.role_points) if loadout.passive_skill else ""
 	_update_main_weapon()
 	for slot in _item_rows:
 		var row := _item_rows[slot]
@@ -232,7 +245,7 @@ func _update_details() -> void:
 			_fill_options(row.passive, passives.filter(func(skill: PassiveSkillData) -> bool:
 				return skill != loadout.passive_skill and (skill == picked or not item_passives.has(skill))),
 				picked, true)
-			row.passive_description.text = picked.get_description(stats) if picked else ""
+			row.passive_description.text = picked.get_description(stats) + _describe_suits(picked.role_points) if picked else ""
 	_update_stats()
 
 
@@ -242,33 +255,34 @@ func _update_main_weapon() -> void:
 	var slots := loadout.get_weapon_slots()
 	main_weapon_option.clear()
 	for slot in slots:
-		main_weapon_option.add_item(loadout.get_item(slot).name, slot)
+		main_weapon_option.add_item(loadout.get_item(slot).name, slot, _catalog.is_exclusive(loadout.get_item(slot)))
 	if slots.is_empty():
-		main_weapon_option.add_item("None: this unit does not attack")
-	else:
-		main_weapon_option.select(slots.find(loadout.get_main_weapon_slot()))
+		main_weapon_option.add_item("None: this unit does not attack", null)
+	main_weapon_option.select(maxi(slots.find(loadout.get_main_weapon_slot()), 0))
 	main_weapon_option.disabled = slots.size() < 2
 
 
 # Lists `choices` in `option` and selects `current`. The ones the unit does not meet the
 # requirements of cannot be picked, and say what it needs. A unit can carry something the
 # catalog does not offer (a test skill, for example): it is listed too, so it shows as it is.
-func _fill_options(option: OptionButton, choices: Array, current: Resource, can_be_empty: bool) -> void:
+# What only this unit can equip comes first, with its name highlighted.
+func _fill_options(option: ChoiceButton, choices: Array, current: Resource, can_be_empty: bool) -> void:
 	option.clear()
 	# Untyped: skills and items both have a `name`, but Resource itself does not.
 	var listed: Array = []
 	if can_be_empty:
 		listed.append(null)
-	listed.append_array(choices)
+	listed.append_array(choices.filter(_catalog.is_exclusive))
+	listed.append_array(choices.filter(func(choice: Resource) -> bool: return not _catalog.is_exclusive(choice)))
 	if current != null and not listed.has(current):
 		listed.append(current)
 	for choice in listed:
-		option.add_item(choice.name if choice else "None")
-		option.set_item_metadata(option.item_count - 1, choice)
-		var missing := _get_missing_requirements(choice) if choice else ""
-		if missing != "":
-			option.set_item_text(option.item_count - 1, "%s (needs %s)" % [choice.name, missing])
-			option.set_item_disabled(option.item_count - 1, true)
+		if choice == null:
+			option.add_item("None", null)
+			continue
+		var missing := _get_missing_requirements(choice)
+		option.add_item(choice.name if missing == "" else "%s (needs %s)" % [choice.name, missing], choice,
+				_catalog.is_exclusive(choice), missing != "")
 	option.select(listed.find(current))
 
 
@@ -281,44 +295,88 @@ func _get_missing_requirements(choice: Resource) -> String:
 	return _squad.get_loadout(_shown).get_missing_requirements(choice.required_level, choice.required_stats)
 
 
-# Takes away the skills the unit can no longer use after its items changed: the unit's own
-# skill comes back in place of them. Tells the player about each one.
-func _remove_invalid_skills() -> void:
+# Changes the items, the main weapon or the skills of the shown unit with `change`, which gets the loadout to change.
+# When the unit would lose skills because of it, it asks the player first.
+func _change_setup(change: Callable) -> void:
 	var loadout := _squad.get_loadout(_shown)
+	# Tried on a copy, to know what would happen.
+	var trial := loadout.duplicate() as UnitData
+	trial.enhancer_passives = loadout.enhancer_passives.duplicate()
+	change.call(trial)
+	var notices := _update_role_and_skills(trial)
+	if notices.is_empty():
+		_apply_change(change)
+		return
+	if trial.role != loadout.role:
+		notices.insert(0, "%s changes from %s to %s with this setup." % [_shown.display_name,
+				UnitTypes.get_role_name(loadout.role), UnitTypes.get_role_name(trial.role)])
+	_waiting_change = change
+	unequip_dialog.dialog_text = "\n".join(notices)
+	unequip_dialog.popup_centered()
+
+
+func _apply_change(change: Callable) -> void:
+	var loadout := _squad.get_loadout(_shown)
+	change.call(loadout)
+	_update_role_and_skills(loadout)
+	# Guns point somewhere else when they are not the main weapon.
+	preview.show_items(loadout)
+	_update_details()
+
+
+# Works out the role of `loadout` after its setup changed, and takes away the skills it can no longer use.
+# Skills count for the role, so without one of them it can be another one: it goes on until all of them fit.
+# Returns a text about each skill it took away, for the player.
+func _update_role_and_skills(loadout: UnitData) -> PackedStringArray:
 	var notices: PackedStringArray = []
-	if _is_invalid(loadout.active_skill, _shown.active_skill):
+	while true:
+		loadout.role = Squad.ROLE_RULES.get_role(_shown, loadout)
+		var removed := _remove_invalid_skills(loadout)
+		if removed.is_empty():
+			break
+		notices.append_array(removed)
+	return notices
+
+
+# The unit's own skill comes back in place of each one. Returns a text about each.
+func _remove_invalid_skills(loadout: UnitData) -> PackedStringArray:
+	var notices: PackedStringArray = []
+	if _is_invalid(loadout.active_skill, _shown.active_skill, loadout):
 		notices.append(_describe_reset(loadout.active_skill, _shown.active_skill))
 		loadout.active_skill = _shown.active_skill
-	if _is_invalid(loadout.passive_skill, _shown.passive_skill):
+	if _is_invalid(loadout.passive_skill, _shown.passive_skill, loadout):
 		notices.append(_describe_reset(loadout.passive_skill, _shown.passive_skill))
 		loadout.passive_skill = _shown.passive_skill
 	for slot: ItemData.Slot in loadout.enhancer_passives.keys():
 		var passive := loadout.enhancer_passives[slot]
 		var in_use := loadout.get_item_passive(slot) == passive
 		# The unit's own passive may have just come back, and it only counts once.
-		if passive == loadout.passive_skill or _is_invalid(passive, null):
+		if passive == loadout.passive_skill or _is_invalid(passive, null, loadout):
 			loadout.enhancer_passives.erase(slot)
 			if in_use:
-				notices.append("%s was taken out of %s." % [passive.name, loadout.get_item(slot).name])
-	if not notices.is_empty():
-		notice_dialog.dialog_text = "\n".join(notices)
-		notice_dialog.popup_centered()
+				notices.append("%s will be taken out of %s." % [passive.name, loadout.get_item(slot).name])
+	return notices
 
 
-# Whether the unit carries `skill` but cannot equip it. Its own skill is always fine.
-func _is_invalid(skill: SkillData, own_skill: SkillData) -> bool:
-	return skill != null and skill != own_skill \
-			and not _shown.can_equip_skill(skill, _squad.get_loadout(_shown))
+# Whether `loadout` carries `skill` but cannot equip it. The unit's own skill is always fine.
+func _is_invalid(skill: SkillData, own_skill: SkillData, loadout: UnitData) -> bool:
+	return skill != null and skill != own_skill and not _shown.can_equip_skill(skill, loadout)
 
 
 func _describe_reset(skill: SkillData, own_skill: SkillData) -> String:
-	var text := "%s can no longer use %s with these items." % [_shown.display_name, skill.name]
-	return text + (" It is back to %s." % own_skill.name if own_skill else "")
+	return "%s will be unequipped." % skill.name + (" %s takes its place." % own_skill.name if own_skill else "")
+
+
+# The roles an item or skill makes a unit more of, on a line of its own. Empty when there are none.
+func _describe_suits(role_points: Dictionary[UnitTypes.Role, float]) -> String:
+	if role_points.is_empty():
+		return ""
+	return "\nSuits: " + ", ".join(role_points.keys().map(UnitTypes.get_role_name))
 
 
 # The unit's role and movement, like "Tank, Ground".
 func _describe_types(unit: UnitData) -> String:
-	return "%s, %s" % [UnitTypes.Role.find_key(unit.role).capitalize(),
+	return "%s, %s" % [UnitTypes.get_role_name(unit.role),
 			UnitTypes.Movement.find_key(unit.movement).capitalize()]
 
 
@@ -347,7 +405,7 @@ func _describe_item(item: ItemData, loadout: UnitData) -> String:
 					"%" if StatEffect.is_percentage(stat) else "", StatEffect.get_stat_label(stat)])
 		for stat: StatEffect.Stat in effect.percent_changes:
 			lines.append("%s%% %s" % [_signed(effect.percent_changes[stat]), StatEffect.get_stat_label(stat)])
-	return "\n".join(lines)
+	return "\n".join(lines) + _describe_suits(item.role_points)
 
 
 # How many hits one attack lands and the damage of each, before the target's defense, with the attack
@@ -496,29 +554,23 @@ func _on_squad_box_toggled(pressed: bool, roster_unit: UnitData) -> void:
 
 
 func _on_active_skill_selected(index: int) -> void:
-	_squad.get_loadout(_shown).active_skill = active_skill_option.get_item_metadata(index)
-	_update_details()
+	var skill: ActiveSkillData = active_skill_option.get_item_metadata(index)
+	_change_setup(func(loadout: UnitData) -> void: loadout.active_skill = skill)
 
 
 func _on_passive_skill_selected(index: int) -> void:
-	_squad.get_loadout(_shown).passive_skill = passive_skill_option.get_item_metadata(index)
-	_update_details()
+	var skill: PassiveSkillData = passive_skill_option.get_item_metadata(index)
+	_change_setup(func(loadout: UnitData) -> void: loadout.passive_skill = skill)
 
 
 func _on_item_selected(index: int, slot: ItemData.Slot) -> void:
-	var loadout := _squad.get_loadout(_shown)
-	loadout.set_item(slot, _item_rows[slot].item.get_item_metadata(index))
-	_remove_invalid_skills()
-	preview.show_items(loadout)
-	_update_details()
+	var item: ItemData = _item_rows[slot].item.get_item_metadata(index)
+	_change_setup(func(loadout: UnitData) -> void: loadout.set_item(slot, item))
 
 
 func _on_main_weapon_selected(index: int) -> void:
-	var loadout := _squad.get_loadout(_shown)
-	loadout.preferred_weapon = main_weapon_option.get_item_id(index) as ItemData.Slot
-	# Guns point somewhere else when they are not the main weapon.
-	preview.show_items(loadout)
-	_update_details()
+	var weapon_slot := main_weapon_option.get_item_metadata(index) as ItemData.Slot
+	_change_setup(func(loadout: UnitData) -> void: loadout.preferred_weapon = weapon_slot)
 
 
 func _on_targeting_selected(index: int, slot: ItemData.Slot) -> void:
@@ -527,13 +579,12 @@ func _on_targeting_selected(index: int, slot: ItemData.Slot) -> void:
 
 
 func _on_item_passive_selected(index: int, slot: ItemData.Slot) -> void:
-	var loadout := _squad.get_loadout(_shown)
 	var passive: PassiveSkillData = _item_rows[slot].passive.get_item_metadata(index)
-	if passive:
-		loadout.enhancer_passives[slot] = passive
-	else:
-		loadout.enhancer_passives.erase(slot)
-	_update_details()
+	_change_setup(func(loadout: UnitData) -> void:
+		if passive:
+			loadout.enhancer_passives[slot] = passive
+		else:
+			loadout.enhancer_passives.erase(slot))
 
 
 func _new_description_label() -> Label:

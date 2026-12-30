@@ -1,0 +1,26 @@
+[gd_resource type="Resource" script_class="UnitData" format=3]
+
+[ext_resource type="Resource" path="res://Resources/Units/Skills/Actives/active_skill_hit_and_run.tres" id="1_yy8re"]
+[ext_resource type="Resource" path="res://Resources/Units/Level Units/Soldiers/soldier_h-achi_stats.tres" id="2_7mtvw"]
+[ext_resource type="Script" path="res://Scripts/Units/Skills/Base Resource/passive_skill_data.gd" id="3_k5x64"]
+[ext_resource type="Script" path="res://Scripts/base resources/item_data.gd" id="4_n6bqk"]
+[ext_resource type="Resource" path="res://Resources/Weapons/weapon_stinger.tres" id="5_5myoq"]
+[ext_resource type="PackedScene" path="res://Scenes/Imported 3D Models/h-achi.tscn" id="6_sl8fj"]
+[ext_resource type="Resource" path="res://Resources/Units/Skills/Passives/passive_first_sting.tres" id="7_4a88g"]
+[ext_resource type="Script" path="res://Scripts/base resources/unit_data.gd" id="8_7tjb5"]
+
+[resource]
+script = ExtResource("8_7tjb5")
+display_name = "Soldier H-achi"
+model_scene = ExtResource("6_sl8fj")
+base_stats = ExtResource("2_7mtvw")
+role = 2
+movement = 1
+active_skill = ExtResource("1_yy8re")
+passive_skill = ExtResource("7_4a88g")
+melee_item = ExtResource("5_5myoq")
+item_choices = Array[ExtResource("4_n6bqk")]([])
+enhancer_passives = Dictionary[int, ExtResource("3_k5x64")]({})
+preferred_weapon = 0
+weapon_targeting = Dictionary[int, int]({})
+metadata/_custom_type_script = "uid://ua6b30uhdqnw"

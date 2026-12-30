@@ -44,6 +44,12 @@ enum Shot { INSTANT, SHELL }
 ## A gun's tip is a Marker3D named "Muzzle" in this scene: bullets come out of it.
 @export var scene: PackedScene
 
+@export_group("Role")
+## How much this item makes a unit more of each role, in points, when it is not one of its starting items
+## (see RoleRules). Fighter and Assassin only count with a melee main weapon, Gunner with a gun and
+## Bombardier with artillery.
+@export var role_points: Dictionary[UnitTypes.Role, float] = {}
+
 @export_group("Requirements")
 ## The level a unit needs to equip this item in Squad Setup.
 @export_range(1, LevelingRules.MAX_LEVEL) var required_level: int = 1
@@ -59,7 +65,8 @@ enum Shot { INSTANT, SHELL }
 ## is magic, and reduced by its magic defense.
 @export_range(0.0, 100.0, 1.0, "suffix:%") var physical_percent: float = 100.0
 ## The weapon only attacks targets between these two distances, measured between the edges of
-## both bodies. A melee weapon has no use for a minimum.
+## both bodies. Height counts too. All weapons but the ones that fire shells also need to see the
+## target: no terrain or obstacle in between. A melee weapon has no use for a minimum.
 @export_range(0.0, 50.0, 0.1, "or_greater", "suffix:m") var min_range: float = 0.0
 @export_range(0.0, 50.0, 0.1, "or_greater", "suffix:m") var max_range: float = 0.6
 ## Seconds from the start of an attack to the start of the next one. The swing before the first hit

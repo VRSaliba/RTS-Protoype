@@ -30,7 +30,6 @@ neutral_zone_ring_color = Color(0.3, 0.85, 1, 1)
 enemy_zone_ring_color = Color(1, 0.25, 0.2, 1)
 zone_fill_alpha = 0.15
 zone_ring_width = 0.15
-zone_height_offset = -0.65
 
 [node name="Health Bar" parent="." index="3" unique_id=1307685597]
 offset = Vector2(0, 0)

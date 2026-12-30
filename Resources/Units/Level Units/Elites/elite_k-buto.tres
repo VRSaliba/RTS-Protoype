@@ -1,0 +1,32 @@
+[gd_resource type="Resource" script_class="UnitData" format=3]
+
+[ext_resource type="Resource" path="res://Resources/Units/Skills/Actives/active_skill_horn_sweep.tres" id="1_u4ek4"]
+[ext_resource type="Resource" path="res://Resources/Weapons/weapon_mortar_cannon.tres" id="2_qvlkr"]
+[ext_resource type="Resource" path="res://Resources/Units/Level Units/Elites/elite_k-buto_stats.tres" id="3_b6wqb"]
+[ext_resource type="Script" path="res://Scripts/Units/Skills/Base Resource/passive_skill_data.gd" id="4_eqh0j"]
+[ext_resource type="Resource" path="res://Resources/Weapons/weapon_laser_gun.tres" id="5_l7i55"]
+[ext_resource type="Texture2D" path="res://Resources/Icons/Screenshot 2026-11-23 180945.png" id="6_xxdq8"]
+[ext_resource type="Script" path="res://Scripts/base resources/item_data.gd" id="7_1fkkb"]
+[ext_resource type="Resource" path="res://Resources/Weapons/weapon_horn_tip.tres" id="8_tgowu"]
+[ext_resource type="PackedScene" path="res://Scenes/Imported 3D Models/k-buto.tscn" id="9_pa7ga"]
+[ext_resource type="Resource" path="res://Resources/Units/Skills/Passives/passive_hardened_shell.tres" id="10_tdgwb"]
+[ext_resource type="Script" path="res://Scripts/base resources/unit_data.gd" id="11_hcoxv"]
+
+[resource]
+script = ExtResource("11_hcoxv")
+display_name = "Elite K-buto"
+icon = ExtResource("6_xxdq8")
+model_scene = ExtResource("9_pa7ga")
+base_stats = ExtResource("3_b6wqb")
+role = 0
+movement = 0
+active_skill = ExtResource("1_u4ek4")
+passive_skill = ExtResource("10_tdgwb")
+melee_item = ExtResource("8_tgowu")
+gun_item = ExtResource("5_l7i55")
+artillery_item = ExtResource("2_qvlkr")
+item_choices = Array[ExtResource("7_1fkkb")]([])
+enhancer_passives = Dictionary[int, ExtResource("4_eqh0j")]({})
+preferred_weapon = 0
+weapon_targeting = Dictionary[int, int]({})
+metadata/_custom_type_script = "uid://ua6b30uhdqnw"

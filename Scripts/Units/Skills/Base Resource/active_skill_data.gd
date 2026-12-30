@@ -66,9 +66,10 @@ enum AreaShape { CIRCLE, CONE, RECTANGLE }
 @export_group("Range")
 ## Off: the skill reaches any distance.
 @export_custom(PROPERTY_HINT_GROUP_ENABLE, "") var has_range: bool = true
-## How far the skill reaches, in meters.
-## CHOOSE_UNIT: measured between the edges of both bodies. Farther away, the unit walks
-## toward its target first.
+## How far the skill reaches, in meters. Height counts too.
+## A skill that picks single units also needs to see them: no terrain or obstacle in between.
+## CHOOSE_UNIT: measured between the edges of both bodies. Farther away or out of sight, the unit
+## walks toward its target first.
 ## CHOOSE_AREA with a CIRCLE: the farthest the player can aim from the caster.
 ## Automatic modes: only units this close are picked (edge to edge).
 @export_range(0.0, 50.0, 0.1, "or_greater", "suffix:m") var cast_range: float = 3.0
@@ -129,6 +130,20 @@ enum AreaShape { CIRCLE, CONE, RECTANGLE }
 func is_area() -> bool:
 	return target_mode == TargetMode.CHOOSE_AREA or (target_mode == TargetMode.AUTO_CAST and area_of_effect)
 
+## Whether the skill deals damage that comes from the caster's melee attack.
+func deals_melee_damage() -> bool:
+	return effects.any(func(entry: SkillEffectEntry) -> bool:
+		var damage := entry.effect as DamageEffect
+		return damage != null and damage.attack_multiplier > 0.0 \
+				and damage.attack_stat == UnitBaseStats.AttackStat.MELEE)
+
+## Whether the area starts at the caster, so that the skill has no separate range: automatic areas on
+## itself, and aimed cones and rectangles.
+func is_area_on_caster() -> bool:
+	if target_mode == TargetMode.AUTO_CAST:
+		return area_of_effect and auto_target_side == AutoTargetSide.SELF
+	return needs_area_aim() and area_shape != AreaShape.CIRCLE
+
 ## The player must pick a unit first.
 func needs_unit_choice() -> bool:
 	return target_mode == TargetMode.CHOOSE_UNIT
@@ -186,7 +201,7 @@ func is_useful(caster: BaseUnit, targets: Array[BaseUnit]) -> bool:
 
 ## Applies every effect to the units it is for, in order (see Wait After in each entry).
 func execute(caster: BaseUnit, targets: Array[BaseUnit]) -> void:
-	SkillEffectEntry.apply_all(effects, caster, targets)
+	SkillEffectEntry.apply_all(effects, caster, targets, caster.battle_stats.get_source(self))
 
 ## Hides the settings that do not apply to the chosen target mode.
 func _validate_property(property: Dictionary) -> void:

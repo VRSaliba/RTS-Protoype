@@ -1,0 +1,8 @@
+[gd_resource type="Resource" script_class="CleanseEffect" format=3]
+
+[ext_resource type="Script" path="res://Scripts/Units/Skills/Effects/cleanse_effect.gd" id="1_effect"]
+
+[resource]
+script = ExtResource("1_effect")
+affects_caster = true
+affects_allies = true

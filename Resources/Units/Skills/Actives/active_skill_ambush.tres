@@ -1,0 +1,34 @@
+[gd_resource type="Resource" script_class="ActiveSkillData" format=3]
+
+[ext_resource type="Script" uid="uid://c36qxocnjc4dj" path="res://Scripts/Units/Skills/Base Resource/active_skill_data.gd" id="0_skill"]
+[ext_resource type="Script" uid="uid://cr78jjmfm21m1" path="res://Scripts/Units/Skills/Base Resource/skill_effect_entry.gd" id="1_entry"]
+[ext_resource type="Resource" path="res://Resources/Units/Skills/Effects/effect_ambush_guard.tres" id="1_effect"]
+[ext_resource type="Resource" path="res://Resources/Units/Skills/Effects/effect_ambush_strength.tres" id="2_effect"]
+[ext_resource type="Texture2D" path="res://Resources/Icons/Skills/icon_ambush.svg" id="8_icon"]
+[ext_resource type="PackedScene" path="res://Scenes/Skill Visuals/ambush_visual.tscn" id="9_visual"]
+
+[sub_resource type="Resource" id="Resource_entry1"]
+script = ExtResource("1_entry")
+effect = ExtResource("1_effect")
+metadata/_custom_type_script = "uid://cr78jjmfm21m1"
+
+[sub_resource type="Resource" id="Resource_entry2"]
+script = ExtResource("1_entry")
+effect = ExtResource("2_effect")
+metadata/_custom_type_script = "uid://cr78jjmfm21m1"
+
+[resource]
+script = ExtResource("0_skill")
+cooldown = 12.0
+has_cost = true
+mana_cost = 35.0
+visual = ExtResource("9_visual")
+effects = Array[ExtResource("1_entry")]([SubResource("Resource_entry1"), SubResource("Resource_entry2")])
+name = "Ambush"
+icon = ExtResource("8_icon")
+description = "The mantis blends in and waits for weak spots. For {1.duration} seconds it takes {1.percent}% less damage, moves {2.movement_speed}% faster and has {2.crit_chance}% more critical hit chance."
+exclusive = true
+exclusive_unit = "res://Resources/Units/Mantis/mantis_unit_data.tres"
+allowed_roles = 6
+allowed_movements = 1
+metadata/_custom_type_script = "uid://c36qxocnjc4dj"

@@ -71,9 +71,9 @@ var tick_count: int:
 ## Applies the effect to everyone it affects among `targets`, with a separate roll of
 ## `chance` (in percent) for each of them. `event_damage` is the damage that triggered a
 ## passive. `from_passive` damage does not trigger more passives, so two passives can never
-## set each other off forever.
-func apply(caster: BaseUnit, targets: Array[BaseUnit], chance: float, event_damage: float = 0.0,
-		from_passive: bool = false) -> void:
+## set each other off forever. `credit` is the skill, for the statistics.
+func apply(caster: BaseUnit, targets: Array[BaseUnit], chance: float,
+		credit: UnitBattleStats.Source, event_damage: float = 0.0, from_passive: bool = false) -> void:
 	for unit in get_affected_units(caster, targets):
 		if not BaseUnit.is_alive(unit):
 			continue
@@ -81,11 +81,11 @@ func apply(caster: BaseUnit, targets: Array[BaseUnit], chance: float, event_dama
 			continue
 		_show_visual(unit)
 		if stays_on_unit():
-			unit.statuses.add(self, get_amount(caster, unit, event_damage), caster)
+			unit.statuses.add(self, get_amount(caster, unit, event_damage), caster, credit)
 			if is_harmful():
 				Diplomacy.report_attack(caster.team, unit.team)
 		else:
-			apply_once(caster, unit, get_amount(caster, unit, event_damage), from_passive)
+			apply_once(caster, unit, get_amount(caster, unit, event_damage), from_passive, credit)
 
 # A passive that triggers at the start of the battle does it before the unit is ready: there is
 # nothing to show yet.
@@ -120,8 +120,10 @@ func get_description_value(value_name: String) -> Variant:
 
 # --- Override these in your effect -------------------------------------------
 
-## OVERRIDE: what happens to `unit` when the effect has no duration.
-func apply_once(_caster: BaseUnit, _unit: BaseUnit, _amount: float, _from_passive: bool) -> void:
+## OVERRIDE: what happens to `unit` when the effect has no duration. Pass `credit` on to whatever
+## damages, heals or controls the unit.
+func apply_once(_caster: BaseUnit, _unit: BaseUnit, _amount: float, _from_passive: bool,
+		_credit: UnitBattleStats.Source) -> void:
 	pass
 
 ## OVERRIDE: the strength of the effect when `caster` uses it on `unit`.
@@ -150,5 +152,5 @@ func get_tick_interval() -> float:
 	return tick_interval
 
 ## OVERRIDE: what happens to `unit` at every tick. `amount` is only this tick's share.
-func tick(_unit: BaseUnit, _amount: float) -> void:
+func tick(_unit: BaseUnit, _amount: float, _credit: UnitBattleStats.Source) -> void:
 	pass

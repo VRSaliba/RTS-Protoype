@@ -17,4 +17,8 @@ name = "Capacitor"
 icon = ExtResource("8_icon")
 description = "Built around its skill: +{1.skill_power} skill power, +{1.mana_regen} mana per second and {1.skill_cooldown_reduction%} skill cooldown reduction for the whole battle, but {1.melee_attack}% less melee, gun and artillery attack."
 allowed_roles = 24
+role_points = Dictionary[int, float]({
+3: 2.0,
+4: 2.0
+})
 metadata/_custom_type_script = "uid://dmu845bi3fbg4"

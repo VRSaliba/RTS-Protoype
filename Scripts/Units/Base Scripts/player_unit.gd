@@ -4,7 +4,7 @@ class_name PlayerUnit
 ## What the player is currently ordering this unit to do.
 enum ActionSelected {NONE, ATTACK, SKILL}
 
-## Color of the circle on the ground where the unit was sent. It shows while the unit is
+## Color of the circle on the ground where the unit is going. It shows while the unit is
 ## selected, until it gets there or does something else.
 @export var move_marker_color: Color = Color(0.2, 0.9, 0.3, 0.95)
 ## Radius of that circle, in meters.
@@ -33,6 +33,9 @@ func _ready() -> void:
 
 func _process(_delta: float) -> void:
 	_move_marker.visible = selected and current_state == UnitState.MOVING and move_target != Vector3.ZERO
+	# Also on Auto, when the unit decides by itself where it goes.
+	if _move_marker.visible:
+		_move_marker.update_circle(get_ground_below(move_target), move_marker_radius)
 
 # Also fit the confirmed ring to the model's size.
 func _fit_to_model(model: UnitModel) -> void:
@@ -41,8 +44,9 @@ func _fit_to_model(model: UnitModel) -> void:
 
 func set_manual_move_target(ray: Dictionary) -> void:
 	if ray:
-		walk_to(ray["position"])
-		_move_marker.update_circle(self, move_target, move_marker_radius)
+		var route := get_route_to(ray["position"])
+		# As close as the unit can get, for example on the shore when the player clicked on water.
+		walk_to(route[-1] if route else ray["position"])
 
 func _acts_by_itself() -> bool:
 	return auto_mode

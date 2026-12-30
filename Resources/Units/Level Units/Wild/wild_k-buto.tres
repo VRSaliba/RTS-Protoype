@@ -1,0 +1,28 @@
+[gd_resource type="Resource" script_class="UnitData" format=3]
+
+[ext_resource type="Resource" path="res://Resources/Units/Skills/Actives/active_skill_horn_sweep.tres" id="1_dwlbp"]
+[ext_resource type="Resource" path="res://Resources/Units/Level Units/Wild/wild_k-buto_stats.tres" id="2_r73q6"]
+[ext_resource type="Script" path="res://Scripts/Units/Skills/Base Resource/passive_skill_data.gd" id="3_f2qq4"]
+[ext_resource type="Texture2D" path="res://Resources/Icons/Screenshot 2026-11-23 180945.png" id="4_eix0i"]
+[ext_resource type="Script" path="res://Scripts/base resources/item_data.gd" id="5_wtaec"]
+[ext_resource type="Resource" path="res://Resources/Weapons/weapon_horn_tip.tres" id="6_u84sm"]
+[ext_resource type="PackedScene" path="res://Scenes/Imported 3D Models/k-buto.tscn" id="7_ffvb3"]
+[ext_resource type="Resource" path="res://Resources/Units/Skills/Passives/passive_hardened_shell.tres" id="8_hkwj8"]
+[ext_resource type="Script" path="res://Scripts/base resources/unit_data.gd" id="9_lm6ah"]
+
+[resource]
+script = ExtResource("9_lm6ah")
+display_name = "Wild K-buto"
+icon = ExtResource("4_eix0i")
+model_scene = ExtResource("7_ffvb3")
+base_stats = ExtResource("2_r73q6")
+role = 0
+movement = 0
+active_skill = ExtResource("1_dwlbp")
+passive_skill = ExtResource("8_hkwj8")
+melee_item = ExtResource("6_u84sm")
+item_choices = Array[ExtResource("5_wtaec")]([])
+enhancer_passives = Dictionary[int, ExtResource("3_f2qq4")]({})
+preferred_weapon = 0
+weapon_targeting = Dictionary[int, int]({})
+metadata/_custom_type_script = "uid://ua6b30uhdqnw"

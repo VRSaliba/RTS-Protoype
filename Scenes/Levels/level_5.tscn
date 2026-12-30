@@ -1,265 +1,341 @@
 [gd_scene format=3]
 
-[ext_resource type="Script" uid="uid://dm3hxsw5ugdtd" path="res://Scripts/Levels/level_1.gd" id="1_6761a"]
-[ext_resource type="PackedScene" uid="uid://bwx4np8cy5ppf" path="res://Scenes/Units/ai_unit.tscn" id="2_sk5k4"]
-[ext_resource type="Script" uid="uid://dfvcwk7uwpixm" path="res://Scripts/Levels/Conditions/extra_condition.gd" id="2_u5ghp"]
-[ext_resource type="Resource" uid="uid://bcn2n8jyisaeh" path="res://Resources/Units/K-buto/k-buto_unit_data.tres" id="3_5f3p6"]
-[ext_resource type="PackedScene" uid="uid://b6x25b48736qc" path="res://Scenes/Levels/camera.tscn" id="5_dga24"]
-[ext_resource type="Resource" uid="uid://dacs12i37ygyy" path="res://Resources/Units/Test unit/test_unit_data.tres" id="5_xgxfi"]
-[ext_resource type="Resource" uid="uid://347e5kdxvf1a" path="res://Resources/Units/Y-ite/y-ite_unit_data.tres" id="7_5f3p6"]
-[ext_resource type="Resource" uid="uid://b55onyxa535cg" path="res://Resources/Units/A-Geeto/a-geeto_unit_data.tres" id="8_ageeto"]
-[ext_resource type="Script" uid="uid://ua6b30uhdqnw" path="res://Scripts/base resources/unit_data.gd" id="9_unit_script"]
-[ext_resource type="Script" uid="uid://d2jhigecaxld7" path="res://Scripts/Levels/Conditions/destroy_all_enemies_condition.gd" id="10_all"]
-[ext_resource type="Script" path="res://Scripts/Levels/Conditions/protect_leader_condition.gd" id="11_leader"]
-[ext_resource type="Script" path="res://Scripts/Levels/Conditions/limit_losses_objective.gd" id="30_optional"]
+[ext_resource type="Script" uid="uid://bo4xob6x76djv" path="res://Scripts/Levels/base_battle_level.gd" id="level"]
+[ext_resource type="Script" uid="uid://ua6b30uhdqnw" path="res://Scripts/base resources/unit_data.gd" id="data"]
+[ext_resource type="Resource" uid="uid://bcn2n8jyisaeh" path="res://Resources/Units/K-buto/k-buto_unit_data.tres" id="B_k-buto"]
+[ext_resource type="Resource" uid="uid://347e5kdxvf1a" path="res://Resources/Units/Y-ite/y-ite_unit_data.tres" id="B_y-ite"]
+[ext_resource type="Resource" uid="uid://b55onyxa535cg" path="res://Resources/Units/A-Geeto/a-geeto_unit_data.tres" id="B_a-geeto"]
+[ext_resource type="Environment" uid="uid://dqfp016x6oxuc" path="res://Resources/Environments/day_environment.tres" id="environment"]
+[ext_resource type="NavigationMesh" path="res://Resources/Terrain/Level 5/level_5_navigation.res" id="nav"]
+[ext_resource type="Terrain3DMaterial" uid="uid://d0qe0t1ehmiqv" path="res://Resources/Terrain/terrain_material.tres" id="material"]
+[ext_resource type="Terrain3DAssets" uid="uid://cufko8x5v08vg" path="res://Resources/Terrain/terrain_assets.tres" id="assets"]
+[ext_resource type="PackedScene" path="res://Scenes/Levels/Props/boulder.tscn" id="boulder"]
+[ext_resource type="PackedScene" path="res://Scenes/Levels/water_area.tscn" id="water_area"]
+[ext_resource type="PackedScene" path="res://Scenes/Levels/mud_area.tscn" id="mud_area"]
+[ext_resource type="PackedScene" uid="uid://b6x25b48736qc" path="res://Scenes/Levels/camera.tscn" id="camera"]
+[ext_resource type="Script" path="res://Scripts/Levels/unit_section.gd" id="section"]
+[ext_resource type="PackedScene" uid="uid://bwx4np8cy5ppf" path="res://Scenes/Units/ai_unit.tscn" id="ai"]
+[ext_resource type="Resource" path="res://Resources/Units/Mantis/mantis_unit_data.tres" id="B_mantis"]
+[ext_resource type="Resource" path="res://Resources/Units/Level Units/Soldiers/soldier_k-buto.tres" id="S_k-buto"]
+[ext_resource type="Resource" path="res://Resources/Units/Level Units/Soldiers/soldier_h-achi.tres" id="S_h-achi"]
+[ext_resource type="Resource" path="res://Resources/Units/Level Units/Soldiers/soldier_mantis.tres" id="S_mantis"]
+[ext_resource type="Resource" path="res://Resources/Units/Level Units/Soldiers/soldier_a-geeto.tres" id="S_a-geeto"]
+[ext_resource type="Resource" path="res://Resources/Units/Level Units/Soldiers/soldier_y-ite.tres" id="S_y-ite"]
+[ext_resource type="Resource" path="res://Resources/Units/Level Units/Soldiers/soldier_t-ombo.tres" id="S_t-ombo"]
+[ext_resource type="Resource" path="res://Resources/Units/Level Units/Wild/wild_k-buto.tres" id="W_k-buto"]
+[ext_resource type="Resource" path="res://Resources/Units/Level Units/Wild/wild_mantis.tres" id="W_mantis"]
+[ext_resource type="Resource" path="res://Resources/Units/Level Units/Wild/wild_spider.tres" id="W_spider"]
+[ext_resource type="Script" uid="uid://dfvcwk7uwpixm" path="res://Scripts/Levels/Conditions/extra_condition.gd" id="extra"]
+[ext_resource type="Script" uid="uid://d2jhigecaxld7" path="res://Scripts/Levels/Conditions/destroy_all_enemies_condition.gd" id="all"]
+[ext_resource type="Script" uid="uid://c4drntlqq5mrw" path="res://Scripts/Levels/Conditions/limit_losses_objective.gd" id="limit_losses"]
+[ext_resource type="Script" uid="uid://dplwvidlfogwj" path="res://Scripts/Levels/Conditions/protect_leader_condition.gd" id="leader"]
 
 [sub_resource type="Resource" id="Resource_optional"]
-script = ExtResource("30_optional")
+script = ExtResource("limit_losses")
 
 [sub_resource type="Resource" id="Resource_leader"]
-script = ExtResource("11_leader")
+script = ExtResource("leader")
 
 [sub_resource type="Resource" id="Resource_main"]
-script = ExtResource("10_all")
-extra_conditions = Array[ExtResource("2_u5ghp")]([SubResource("Resource_leader")])
+script = ExtResource("all")
+extra_conditions = Array[ExtResource("extra")]([SubResource("Resource_leader")])
 
-[sub_resource type="BoxShape3D" id="BoxShape3D_jyhfs"]
-size = Vector3(2, 1, 6)
+[sub_resource type="Curve3D" id="Curve3D_lake_west"]
+resource_local_to_scene = true
+closed = true
+_data = {
+"points": PackedVector3Array(-0.85, 0, 2.04, 0.85, 0, -2.04, -11, 0, -3, -2.38, 0, 0.85, 2.38, 0, -0.85, -6, 0, -8, -2.72, 0, -0.68, 2.72, 0, 0.68, 3, 0, -8, -1.36, 0, -1.87, 1.36, 0, 1.87, 10, 0, -4, 1.02, 0, -2.04, -1.02, 0, 2.04, 11, 0, 3, 2.72, 0, -1.02, -2.72, 0, 1.02, 4, 0, 8, 2.55, 0, 0.68, -2.55, 0, -0.68, -5, 0, 9, 1.02, 0, 2.04, -1.02, 0, -2.04, -11, 0, 4),
+"tilts": PackedFloat32Array(0, 0, 0, 0, 0, 0, 0, 0)
+}
+point_count = 8
 
-[sub_resource type="BoxMesh" id="BoxMesh_85g3d"]
-size = Vector3(2, 1, 6)
+[sub_resource type="Curve3D" id="Curve3D_lake_north"]
+resource_local_to_scene = true
+closed = true
+_data = {
+"points": PackedVector3Array(-0.51, 0, 2.21, 0.51, 0, -2.21, -11, 0, -2, -2.21, 0, 0.68, 2.21, 0, -0.68, -6, 0, -7, -2.55, 0, 0, 2.55, 0, 0, 2, 0, -6, -1.53, 0, -1.02, 1.53, 0, 1.02, 9, 0, -7, 0.68, 0, -2.21, -0.68, 0, 2.21, 11, 0, 0, 2.38, 0, -0.85, -2.38, 0, 0.85, 5, 0, 6, 2.38, 0, 0, -2.38, 0, 0, -3, 0, 5, 1.36, 0, 1.19, -1.36, 0, -1.19, -9, 0, 6),
+"tilts": PackedFloat32Array(0, 0, 0, 0, 0, 0, 0, 0)
+}
+point_count = 8
 
-[sub_resource type="BoxShape3D" id="BoxShape3D_choun"]
-size = Vector3(2.5, 1, 6)
+[sub_resource type="Curve3D" id="Curve3D_lake_south"]
+resource_local_to_scene = true
+closed = true
+_data = {
+"points": PackedVector3Array(-1.36, 0, 1.87, 1.36, 0, -1.87, -8, 0, -5, -2.72, 0, 0.17, 2.72, 0, -0.17, 0, 0, -8, -1.53, 0, -1.7, 1.53, 0, 1.7, 8, 0, -6, 0.51, 0, -2.55, -0.51, 0, 2.55, 9, 0, 2, 2.04, 0, -1.19, -2.04, 0, 1.19, 5, 0, 9, 2.21, 0, 1.02, -2.21, 0, -1.02, -3, 0, 9, 0.85, 0, 2.38, -0.85, 0, -2.38, -8, 0, 3),
+"tilts": PackedFloat32Array(0, 0, 0, 0, 0, 0, 0)
+}
+point_count = 7
 
-[sub_resource type="BoxMesh" id="BoxMesh_ya4ey"]
-size = Vector3(2.5, 1, 6)
+[sub_resource type="Curve3D" id="Curve3D_lake_east"]
+resource_local_to_scene = true
+closed = true
+_data = {
+"points": PackedVector3Array(-1.36, 0, 1.53, 1.36, 0, -1.53, -5, 0, -7, -1.7, 0, -0.85, 1.7, 0, 0.85, 2, 0, -8, -0.51, 0, -2.38, 0.51, 0, 2.38, 5, 0, -2, 0.68, 0, -2.55, -0.68, 0, 2.55, 5, 0, 6, 1.7, 0, -0.51, -1.7, 0, 0.51, 1, 0, 13, 1.19, 0, 2.04, -1.19, 0, -2.04, -5, 0, 9, 0, 0, 2.72, 0, 0, -2.72, -6, 0, 1),
+"tilts": PackedFloat32Array(0, 0, 0, 0, 0, 0, 0)
+}
+point_count = 7
 
-[sub_resource type="BoxShape3D" id="BoxShape3D_eb6dy"]
-size = Vector3(10, 5, 10)
+[sub_resource type="Curve3D" id="Curve3D_mud_area_1"]
+resource_local_to_scene = true
+closed = true
+_data = {
+"points": PackedVector3Array(-0.51, 0, 1.53, 0.51, 0, -1.53, -7, 0, -2, -2.04, 0, 0.34, 2.04, 0, -0.34, -2, 0, -5, -1.53, 0, -1.02, 1.53, 0, 1.02, 5, 0, -4, 0.51, 0, -1.53, -0.51, 0, 1.53, 7, 0, 1, 2.04, 0, -0.51, -2.04, 0, 0.51, 2, 0, 5, 1.53, 0, 1.19, -1.53, 0, -1.19, -5, 0, 4),
+"tilts": PackedFloat32Array(0, 0, 0, 0, 0, 0)
+}
+point_count = 6
 
-[sub_resource type="BoxMesh" id="BoxMesh_trceg"]
-size = Vector3(10, 5, 10)
+[sub_resource type="Curve3D" id="Curve3D_mud_area_2"]
+resource_local_to_scene = true
+closed = true
+_data = {
+"points": PackedVector3Array(-1.02, 0, 1.7, 1.02, 0, -1.7, -6, 0, -4, -2.04, 0, 0, 2.04, 0, 0, 0, 0, -7, -0.85, 0, -1.7, 0.85, 0, 1.7, 6, 0, -4, 1.02, 0, -1.7, -1.02, 0, 1.7, 5, 0, 3, 1.87, 0, 0, -1.87, 0, 0, 0, 0, 6, 1.02, 0, 1.7, -1.02, 0, -1.7, -6, 0, 3),
+"tilts": PackedFloat32Array(0, 0, 0, 0, 0, 0)
+}
+point_count = 6
 
-[sub_resource type="NavigationMesh" id="NavigationMesh_o5qli"]
-vertices = PackedVector3Array(6.5, 0.69500005, -4.1, 5.8, 0.69500005, -4.1, 5.8, 0.39499986, -3.4, 6.6000004, 0.39499986, -3.1999998, 4.5, 0.245, -3.1999998, 4.4000006, 0.245, -7.6, -9.3, 0.245, -9.3, 5.5, 0.245, -3, 7, 0.245, -2.9, 4.7, 0.245, -8, 5.1000004, 0.245, -8.1, 5.1000004, 0.245, -9.3, 9.4, 0.245, 4.8, 4.9000006, 0.245, -2.9, -9.3, 0.245, 9.300001, 9.300001, 0.245, 9.300001, 7.5, 0.245, -3, 6.800001, 0.245, -8, 7.200001, 0.245, -8.1, 7.200001, 0.245, -9.3, 5.5, 0.245, -8, 5.8, 0.39499986, -7.6, 6.5, 0.39499986, -7.6, 5.8, 0.69500005, -7.0166664, 6.5, 0.69500005, -7.0166664, 7.6000004, 0.245, -8, 7.8999996, 0.245, -7.6, 9.300001, 0.245, -9.3, 7.8999996, 0.245, -5.7, 9.300001, 0.245, -5.7, 35.2, 0.245, -5.6, 36.2, 0.245, -5.7, 36.2, 0.245, -9.3, 30.7, 0.245, -5, 34.8, 0.245, -4.9, 30.7, 0.245, -9.3, 45.100002, 0.245, -5.7, 45.100002, 0.245, -9.3, 46.5, 0.245, -5.1, 46.5, 0.245, -4.2999997, 49.3, 0.245, -4.2999997, 46.100002, 0.245, -5.6, 49.3, 0.245, -9.3, 9.300001, 0.245, -4.9, 7.8999996, 0.245, -3.4, 9.9, 0.245, -4.2999997, 9.9, 0.245, 4.3, 14.9, 0.245, 4.3, 14.9, 0.245, 1.9000006, 14.1, 0.245, 1.9000006, 13.5, 0.245, 1.3000002, 13.5, 0.245, -4.2999997, 24.2, 0.245, -4.2999997, 24.100002, 0.245, -1.8000002, 24.7, 0.245, -1.8000002, 25.3, 0.245, -1.1999998, 30.100002, 0.245, -4.2999997, 30.600002, 0.245, 4.7, 30.7, 0.245, 5.1000004, 34.8, 0.245, 5, 30.100002, 0.245, 4.3, 25.3, 0.245, 4.3, 21.800001, 0.245, -1.8000002, 22.400002, 0.245, -1.8000002, 22.3, 0.245, -4.2999997, 21.300001, 0.245, -1.3999996, 17, 0.245, -4.2999997, 17, 0.245, 0.5, 21.2, 0.245, 0.5, 46.5, 0.245, 4.5, 49.3, 0.245, 4.5, 16.6, 0.245, 1.8000002, 17, 0.245, 1.3000002, 21.2, 0.245, 4.3, 46.5, 0.245, 5.3, 46.100002, 0.245, 5.8, 45.100002, 0.245, 9.300001, 49.3, 0.245, 9.300001, 45.100002, 0.245, 5.9000006, 36.2, 0.245, 9.300001, 36.2, 0.245, 5.9000006, 35.2, 0.245, 5.8, 34.8, 0.245, 5.3, 30.7, 0.245, 9.300001)
-polygons = [PackedInt32Array(1, 0, 2), PackedInt32Array(2, 0, 3), PackedInt32Array(6, 5, 4), PackedInt32Array(2, 3, 7), PackedInt32Array(7, 3, 8), PackedInt32Array(11, 10, 9), PackedInt32Array(13, 12, 4), PackedInt32Array(4, 12, 15), PackedInt32Array(4, 15, 14), PackedInt32Array(4, 14, 6), PackedInt32Array(9, 5, 11), PackedInt32Array(11, 5, 6), PackedInt32Array(7, 8, 13), PackedInt32Array(13, 8, 12), PackedInt32Array(12, 8, 16), PackedInt32Array(19, 18, 17), PackedInt32Array(11, 20, 10), PackedInt32Array(21, 20, 22), PackedInt32Array(22, 20, 17), PackedInt32Array(17, 20, 11), PackedInt32Array(17, 11, 19), PackedInt32Array(22, 24, 21), PackedInt32Array(21, 24, 23), PackedInt32Array(23, 24, 0), PackedInt32Array(23, 0, 1), PackedInt32Array(19, 25, 18), PackedInt32Array(25, 19, 26), PackedInt32Array(26, 19, 27), PackedInt32Array(28, 26, 29), PackedInt32Array(29, 26, 27), PackedInt32Array(32, 31, 30), PackedInt32Array(30, 34, 32), PackedInt32Array(32, 34, 33), PackedInt32Array(32, 33, 35), PackedInt32Array(32, 37, 31), PackedInt32Array(31, 37, 36), PackedInt32Array(40, 39, 38), PackedInt32Array(38, 41, 40), PackedInt32Array(40, 41, 42), PackedInt32Array(42, 41, 37), PackedInt32Array(41, 36, 37), PackedInt32Array(28, 29, 43), PackedInt32Array(43, 45, 28), PackedInt32Array(28, 45, 44), PackedInt32Array(46, 12, 16), PackedInt32Array(49, 48, 47), PackedInt32Array(44, 45, 16), PackedInt32Array(16, 45, 51), PackedInt32Array(16, 51, 50), PackedInt32Array(16, 50, 46), PackedInt32Array(49, 47, 50), PackedInt32Array(50, 47, 46), PackedInt32Array(54, 53, 52), PackedInt32Array(54, 52, 55), PackedInt32Array(55, 52, 56), PackedInt32Array(59, 58, 57), PackedInt32Array(34, 56, 33), PackedInt32Array(57, 60, 59), PackedInt32Array(59, 60, 55), PackedInt32Array(59, 55, 56), PackedInt32Array(59, 56, 34), PackedInt32Array(60, 61, 55), PackedInt32Array(64, 63, 62), PackedInt32Array(62, 65, 64), PackedInt32Array(64, 65, 66), PackedInt32Array(66, 65, 67), PackedInt32Array(65, 68, 67), PackedInt32Array(53, 63, 52), PackedInt32Array(52, 63, 64), PackedInt32Array(39, 40, 69), PackedInt32Array(69, 40, 70), PackedInt32Array(71, 47, 48), PackedInt32Array(71, 72, 47), PackedInt32Array(47, 72, 73), PackedInt32Array(73, 72, 68), PackedInt32Array(72, 67, 68), PackedInt32Array(74, 69, 70), PackedInt32Array(74, 70, 75), PackedInt32Array(75, 70, 77), PackedInt32Array(75, 77, 76), PackedInt32Array(76, 78, 75), PackedInt32Array(81, 80, 79), PackedInt32Array(58, 59, 82), PackedInt32Array(81, 79, 82), PackedInt32Array(82, 79, 58), PackedInt32Array(58, 79, 83), PackedInt32Array(80, 78, 79), PackedInt32Array(79, 78, 76)]
-cell_size = 0.1
-cell_height = 0.15
-agent_radius = 0.7
-agent_max_climb = 0.15
+[sub_resource type="Curve3D" id="Curve3D_mud_area_3"]
+resource_local_to_scene = true
+closed = true
+_data = {
+"points": PackedVector3Array(-0.85, 0, 1.53, 0.85, 0, -1.53, -7, 0, -2, -2.21, 0, 0.17, 2.21, 0, -0.17, -1, 0, -5, -1.36, 0, -1.36, 1.36, 0, 1.36, 6, 0, -3, 0.85, 0, -1.36, -0.85, 0, 1.36, 7, 0, 3, 2.21, 0, -0.17, -2.21, 0, 0.17, 1, 0, 5, 1.36, 0, 1.19, -1.36, 0, -1.19, -6, 0, 4),
+"tilts": PackedFloat32Array(0, 0, 0, 0, 0, 0)
+}
+point_count = 6
 
-[sub_resource type="BoxShape3D" id="BoxShape3D_sgp6g"]
-size = Vector3(20, 2, 20)
+[sub_resource type="Curve3D" id="Curve3D_mud_area_4"]
+resource_local_to_scene = true
+closed = true
+_data = {
+"points": PackedVector3Array(-0.85, 0, 1.7, 0.85, 0, -1.7, -6, 0, -4, -2.04, 0, -0.17, 2.04, 0, 0.17, 0, 0, -6, -1.02, 0, -1.53, 1.02, 0, 1.53, 6, 0, -3, 1.02, 0, -1.53, -1.02, 0, 1.53, 6, 0, 3, 1.87, 0, -0.17, -1.87, 0, 0.17, 0, 0, 6, 1.02, 0, 1.7, -1.02, 0, -1.7, -5, 0, 4),
+"tilts": PackedFloat32Array(0, 0, 0, 0, 0, 0)
+}
+point_count = 6
 
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_5f3p6"]
-albedo_color = Color(0.5689727, 0.56897277, 0.5689727, 1)
-
-[sub_resource type="BoxMesh" id="BoxMesh_o5qli"]
-material = SubResource("StandardMaterial3D_5f3p6")
-size = Vector3(20, 2, 20)
-
-[sub_resource type="BoxShape3D" id="BoxShape3D_0wfyh"]
-size = Vector3(20, 2, 10)
-
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_jv26f"]
-albedo_color = Color(0.3704955, 0.22101265, 0, 1)
-
-[sub_resource type="BoxMesh" id="BoxMesh_jyhfs"]
-material = SubResource("StandardMaterial3D_jv26f")
-size = Vector3(20, 2, 10)
-
-[sub_resource type="BoxShape3D" id="BoxShape3D_tbgi4"]
-size = Vector3(20, 2, 20)
-
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_rb0md"]
-albedo_color = Color(0.5665583, 1, 0.5110026, 1)
-
-[sub_resource type="BoxMesh" id="BoxMesh_o6xl0"]
-material = SubResource("StandardMaterial3D_rb0md")
-size = Vector3(20, 2, 20)
-
-[sub_resource type="BoxShape3D" id="BoxShape3D_sugp2"]
-size = Vector3(2, 1, 1)
-
-[sub_resource type="BoxMesh" id="BoxMesh_tbgi4"]
-size = Vector3(2, 1, 1)
-
-[sub_resource type="BoxMesh" id="BoxMesh_tefeu"]
-size = Vector3(2, 1, 1)
-
-[sub_resource type="BoxShape3D" id="BoxShape3D_o6xl0"]
-size = Vector3(2, 1, 3)
-
-[sub_resource type="BoxMesh" id="BoxMesh_tipki"]
-size = Vector3(2, 1, 3)
+[sub_resource type="Curve3D" id="Curve3D_mud_area_5"]
+resource_local_to_scene = true
+closed = true
+_data = {
+"points": PackedVector3Array(-1.19, 0, 1.19, 1.19, 0, -1.19, -7, 0, -2, -2.21, 0, 0.17, 2.21, 0, -0.17, 0, 0, -4, -1.02, 0, -1.19, 1.02, 0, 1.19, 6, 0, -3, 1.02, 0, -1.19, -1.02, 0, 1.19, 6, 0, 3, 2.21, 0, 0, -2.21, 0, 0, 0, 0, 4, 1.19, 0, 1.02, -1.19, 0, -1.02, -7, 0, 3),
+"tilts": PackedFloat32Array(0, 0, 0, 0, 0, 0)
+}
+point_count = 6
 
 [node name="Level 5" type="Node3D"]
-script = ExtResource("1_6761a")
+script = ExtResource("level")
 main_condition = SubResource("Resource_main")
 optional_objective = SubResource("Resource_optional")
-test_squad = Array[ExtResource("9_unit_script")]([ExtResource("3_5f3p6"), ExtResource("7_5f3p6"), ExtResource("8_ageeto")])
+test_squad = Array[ExtResource("data")]([ExtResource("B_k-buto"), ExtResource("B_y-ite"), ExtResource("B_a-geeto")])
 
-[node name="Timer" type="Timer" parent="." unique_id=977633864]
-wait_time = 2.0
-
-[node name="DirectionalLight3D" type="DirectionalLight3D" parent="." unique_id=1709283227]
+[node name="DirectionalLight3D" type="DirectionalLight3D" parent="."]
 transform = Transform3D(0.84794235, 0.37632433, -0.373328, 0, 0.70427495, 0.7099274, 0.5300885, -0.60197747, 0.5971845, 0, 12.760269, 0)
 shadow_enabled = true
 
-[node name="Terrain" type="Node" parent="." unique_id=1167796338]
+[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
+environment = ExtResource("environment")
 
-[node name="Obstacle" type="StaticBody3D" parent="Terrain" unique_id=2119930894]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 15.255583, 0.5144434, -1.8530831)
+[node name="NavigationRegion3D" type="NavigationRegion3D" parent="."]
+navigation_mesh = ExtResource("nav")
 
-[node name="CollisionShape3D" type="CollisionShape3D" parent="Terrain/Obstacle" unique_id=1505094367]
-shape = SubResource("BoxShape3D_jyhfs")
+[node name="Terrain3D" type="Terrain3D" parent="NavigationRegion3D"]
+data_directory = "res://Resources/Terrain/Level 5"
+material = ExtResource("material")
+assets = ExtResource("assets")
+collision_mode = 3
+vertex_spacing = 0.5
+top_level = true
+metadata/_edit_lock_ = true
 
-[node name="MeshInstance3D" type="MeshInstance3D" parent="Terrain/Obstacle" unique_id=1827902903]
-mesh = SubResource("BoxMesh_85g3d")
+[node name="Props" type="Node3D" parent="NavigationRegion3D"]
 
-[node name="Obstacle2" type="StaticBody3D" parent="Terrain" unique_id=701930109]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 23.243362, 0.5144434, 1.9303279)
+[node name="Boulder 1" parent="NavigationRegion3D/Props" instance=ExtResource("boulder")]
+transform = Transform3D(0.6469, 0, -0.7626, 0, 1.0, 0, 0.7626, 0, 0.6469, -26.0, -0.14, -20.0)
 
-[node name="CollisionShape3D" type="CollisionShape3D" parent="Terrain/Obstacle2" unique_id=1642119082]
-shape = SubResource("BoxShape3D_choun")
+[node name="Boulder 2" parent="NavigationRegion3D/Props" instance=ExtResource("boulder")]
+transform = Transform3D(-0.6536, 0, 0.7568, 0, 1.0, 0, -0.7568, 0, -0.6536, -4.0, -0.15, 13.0)
 
-[node name="MeshInstance3D" type="MeshInstance3D" parent="Terrain/Obstacle2" unique_id=955252250]
-mesh = SubResource("BoxMesh_ya4ey")
+[node name="Boulder 3" parent="NavigationRegion3D/Props" instance=ExtResource("boulder")]
+transform = Transform3D(0.4081, 0, 0.9129, 0, 1.0, 0, -0.9129, 0, 0.4081, 20.0, -0.19, -16.0)
 
-[node name="Obstacle3" type="StaticBody3D" parent="Terrain" unique_id=507922117]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 40.694675, 2.5310514, 0.11003029)
+[node name="Boulder 4" parent="NavigationRegion3D/Props" instance=ExtResource("boulder")]
+transform = Transform3D(0.9998, 0, 0.0177, 0, 1.0, 0, -0.0177, 0, 0.9998, 44.0, 0.0, -18.0)
 
-[node name="CollisionShape3D" type="CollisionShape3D" parent="Terrain/Obstacle3" unique_id=303980556]
-shape = SubResource("BoxShape3D_eb6dy")
+[node name="Boulder 5" parent="NavigationRegion3D/Props" instance=ExtResource("boulder")]
+transform = Transform3D(-0.128, 0, 0.9918, 0, 1.0, 0, -0.9918, 0, -0.128, -36.0, -0.06, 34.0)
 
-[node name="MeshInstance3D" type="MeshInstance3D" parent="Terrain/Obstacle3" unique_id=1298923480]
-mesh = SubResource("BoxMesh_trceg")
+[node name="Boulder 6" parent="NavigationRegion3D/Props" instance=ExtResource("boulder")]
+transform = Transform3D(0.8342, 0, 0.5514, 0, 1.0, 0, -0.5514, 0, 0.8342, 32.0, -0.27, 34.0)
 
-[node name="NavigationRegion3D" type="NavigationRegion3D" parent="Terrain" unique_id=1771482519]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.004945755, 0.012255192, -0.02169466)
-navigation_mesh = SubResource("NavigationMesh_o5qli")
+[node name="Lake West" parent="." instance=ExtResource("water_area")]
+transform = Transform3D(1.0, 0, 0.0, 0, 1.0, 0, 0.0, 0, 1.0, -31.0, -0.25, 6.0)
+curve = SubResource("Curve3D_lake_west")
 
-[node name="Road" type="StaticBody3D" parent="Terrain/NavigationRegion3D" unique_id=1542861827]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -1, 0)
+[node name="Lake North" parent="." instance=ExtResource("water_area")]
+transform = Transform3D(1.0, 0, 0.0, 0, 1.0, 0, 0.0, 0, 1.0, 5.0, -0.25, -26.0)
+curve = SubResource("Curve3D_lake_north")
 
-[node name="CollisionShape3D" type="CollisionShape3D" parent="Terrain/NavigationRegion3D/Road" unique_id=21050841]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.005, 0)
-shape = SubResource("BoxShape3D_sgp6g")
+[node name="Lake South" parent="." instance=ExtResource("water_area")]
+transform = Transform3D(1.0, 0, 0.0, 0, 1.0, 0, 0.0, 0, 1.0, 4.0, -0.25, 21.0)
+curve = SubResource("Curve3D_lake_south")
 
-[node name="MeshInstance3D" type="MeshInstance3D" parent="Terrain/NavigationRegion3D/Road" unique_id=141523722]
-mesh = SubResource("BoxMesh_o5qli")
+[node name="Lake East" parent="." instance=ExtResource("water_area")]
+transform = Transform3D(1.0, 0, 0.0, 0, 1.0, 0, 0.0, 0, 1.0, 31.0, -0.25, -6.0)
+curve = SubResource("Curve3D_lake_east")
 
-[node name="Dirt" type="StaticBody3D" parent="Terrain/NavigationRegion3D" unique_id=829378326]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 20, -1, 0)
+[node name="Mud Area 1" parent="." instance=ExtResource("mud_area")]
+transform = Transform3D(1.0, 0, 0.0, 0, 1.0, 0, 0.0, 0, 1.0, -24.0, 0.06, 29.0)
+curve = SubResource("Curve3D_mud_area_1")
 
-[node name="CollisionShape3D" type="CollisionShape3D" parent="Terrain/NavigationRegion3D/Dirt" unique_id=987628946]
-shape = SubResource("BoxShape3D_0wfyh")
+[node name="Mud Area 2" parent="." instance=ExtResource("mud_area")]
+transform = Transform3D(1.0, 0, 0.0, 0, 1.0, 0, 0.0, 0, 1.0, -9.0, 0.12, 2.0)
+curve = SubResource("Curve3D_mud_area_2")
 
-[node name="MeshInstance3D" type="MeshInstance3D" parent="Terrain/NavigationRegion3D/Dirt" unique_id=976858505]
-mesh = SubResource("BoxMesh_jyhfs")
+[node name="Mud Area 3" parent="." instance=ExtResource("mud_area")]
+transform = Transform3D(1.0, 0, 0.0, 0, 1.0, 0, 0.0, 0, 1.0, 18.0, -0.1, 8.0)
+curve = SubResource("Curve3D_mud_area_3")
 
-[node name="Grass" type="StaticBody3D" parent="Terrain/NavigationRegion3D" unique_id=2053856085]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 40, -1, 0)
+[node name="Mud Area 4" parent="." instance=ExtResource("mud_area")]
+transform = Transform3D(1.0, 0, 0.0, 0, 1.0, 0, 0.0, 0, 1.0, 27.0, 0.09, -29.0)
+curve = SubResource("Curve3D_mud_area_4")
 
-[node name="CollisionShape3D" type="CollisionShape3D" parent="Terrain/NavigationRegion3D/Grass" unique_id=296055006]
-shape = SubResource("BoxShape3D_tbgi4")
+[node name="Mud Area 5" parent="." instance=ExtResource("mud_area")]
+transform = Transform3D(1.0, 0, 0.0, 0, 1.0, 0, 0.0, 0, 1.0, -34.0, -0.08, -14.0)
+curve = SubResource("Curve3D_mud_area_5")
 
-[node name="MeshInstance3D" type="MeshInstance3D" parent="Terrain/NavigationRegion3D/Grass" unique_id=724329171]
-mesh = SubResource("BoxMesh_o6xl0")
+[node name="Camera Position" parent="." instance=ExtResource("camera")]
+transform = Transform3D(1.0, 0, 0.0, 0, 1.0, 0, 0.0, 0, 1.0, -46.0, 0.8, 28.0)
 
-[node name="Elevated Terrain" type="StaticBody3D" parent="Terrain/NavigationRegion3D" unique_id=1972304909]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6.174823, -0.17518687, -3.7901134)
+[node name="Player Spawns" type="Node3D" parent="."]
 
-[node name="CollisionShape3D" type="CollisionShape3D" parent="Terrain/NavigationRegion3D/Elevated Terrain" unique_id=1061031505]
-transform = Transform3D(1, 0, 0, 0, 0.8660254, -0.5, 0, 0.5, 0.8660254, 0, 0, 0)
-shape = SubResource("BoxShape3D_sugp2")
+[node name="Spawn 1" type="Marker3D" parent="Player Spawns"]
+transform = Transform3D(-0.2873, 0, 0.9578, 0, 1.0, 0, -0.9578, 0, -0.2873, -46.0, 0.8, 28.0)
 
-[node name="MeshInstance3D" type="MeshInstance3D" parent="Terrain/NavigationRegion3D/Elevated Terrain/CollisionShape3D" unique_id=931935061]
-mesh = SubResource("BoxMesh_tbgi4")
+[node name="Spawn 2" type="Marker3D" parent="Player Spawns"]
+transform = Transform3D(-0.2873, 0, 0.9578, 0, 1.0, 0, -0.9578, 0, -0.2873, -42.0, 0.8, 31.0)
 
-[node name="CollisionShape3D3" type="CollisionShape3D" parent="Terrain/NavigationRegion3D/Elevated Terrain" unique_id=1127854517]
-transform = Transform3D(1, 0, 0, 0, 0.49999997, -0.86602545, 0, 0.86602545, 0.49999997, 0, 0, -3.3644428)
-shape = SubResource("BoxShape3D_sugp2")
+[node name="Spawn 3" type="Marker3D" parent="Player Spawns"]
+transform = Transform3D(-0.2873, 0, 0.9578, 0, 1.0, 0, -0.9578, 0, -0.2873, -47.0, 0.8, 33.0)
 
-[node name="MeshInstance3D" type="MeshInstance3D" parent="Terrain/NavigationRegion3D/Elevated Terrain/CollisionShape3D3" unique_id=805954872]
-mesh = SubResource("BoxMesh_tefeu")
+[node name="Allies" type="Node3D" parent="."]
+transform = Transform3D(1.0, 0, 0.0, 0, 1.0, 0, 0.0, 0, 1.0, -34.0, -0.07, 26.0)
+script = ExtResource("section")
+aggro_range = 0.0
 
-[node name="CollisionShape3D2" type="CollisionShape3D" parent="Terrain/NavigationRegion3D/Elevated Terrain" unique_id=130762584]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.18, -1.683)
-shape = SubResource("BoxShape3D_o6xl0")
-
-[node name="MeshInstance3D" type="MeshInstance3D" parent="Terrain/NavigationRegion3D/Elevated Terrain/CollisionShape3D2" unique_id=983205262]
-mesh = SubResource("BoxMesh_tipki")
-
-[node name="NavigationObstacle3D" type="NavigationObstacle3D" parent="Terrain/NavigationRegion3D" unique_id=574190552]
-height = 5.35
-vertices = PackedVector3Array(35.5, 0, -5, 35.5, 0, 5.25, 45.8, 0, 5.25, 45.8, 0, -5)
-affect_navigation_mesh = true
-
-[node name="NavigationObstacle3D2" type="NavigationObstacle3D" parent="Terrain/NavigationRegion3D" unique_id=670120960]
-height = 1.35
-vertices = PackedVector3Array(14.2, 0, -4.9, 14.2, 0, 1.2, 16.3, 0, 1.2, 16.3, 0, -4.9)
-affect_navigation_mesh = true
-
-[node name="NavigationObstacle3D3" type="NavigationObstacle3D" parent="Terrain/NavigationRegion3D" unique_id=1679572209]
-height = 1.35
-vertices = PackedVector3Array(21.9, 0, 5, 21.9, 0, -1.1, 24.6, 0, -1.1, 24.6, 0, 5)
-affect_navigation_mesh = true
-
-[node name="Camera Position" parent="." unique_id=1705403025 instance=ExtResource("5_dga24")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.8, 0)
-
-[node name="Player Spawns" type="Node3D" parent="." unique_id=1060479483]
-
-[node name="Spawn 1" type="Marker3D" parent="Player Spawns" unique_id=797096831]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.828409, 0.80426407, 5.345215)
-
-[node name="Spawn 2" type="Marker3D" parent="Player Spawns" unique_id=1588308179]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.4, 0.80426407, 6.5)
-
-[node name="Spawn 3" type="Marker3D" parent="Player Spawns" unique_id=370870980]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.2, 0.80426407, 6)
-
-[node name="Ai Ally" parent="." unique_id=562399450 instance=ExtResource("2_sk5k4")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6.670441, 0.8042636, 6.478735)
-warning_time = 5.0
-unit_data = ExtResource("5_xgxfi")
+[node name="K-buto" parent="Allies" instance=ExtResource("ai")]
+transform = Transform3D(-0.2873, 0, 0.9578, 0, 1.0, 0, -0.9578, 0, -0.2873, 0.8333, 0.78, 2.7777)
+unit_data = ExtResource("B_k-buto")
+level = 5
 team = 1
 
-[node name="Ai Ally2" parent="." unique_id=676523751 instance=ExtResource("2_sk5k4")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4.440161, 0.8042636, 7.8723297)
-warning_time = 5.0
-unit_data = ExtResource("7_5f3p6")
+[node name="Y-ite" parent="Allies" instance=ExtResource("ai")]
+transform = Transform3D(-0.2873, 0, 0.9578, 0, 1.0, 0, -0.9578, 0, -0.2873, -1.5325, 0.83, 0.4598)
+unit_data = ExtResource("B_y-ite")
+level = 5
 team = 1
 
-[node name="Ai Enemy" parent="." unique_id=384499397 instance=ExtResource("2_sk5k4")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.0506911, 0.8042636, -7.852749)
-warning_time = 5.0
-unit_data = ExtResource("5_xgxfi")
+[node name="Mantis" parent="Allies" instance=ExtResource("ai")]
+transform = Transform3D(-0.2873, 0, 0.9578, 0, 1.0, 0, -0.9578, 0, -0.2873, -0.8333, 0.81, -2.7777)
+unit_data = ExtResource("B_mantis")
+level = 5
+team = 1
 
-[node name="Ai Enemy2" parent="." unique_id=1345342503 instance=ExtResource("2_sk5k4")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5.980723, 0.80426455, -7.4199038)
-warning_time = 5.0
-unit_data = ExtResource("5_xgxfi")
+[node name="Section South Causeway" type="Node3D" parent="."]
+transform = Transform3D(1.0, 0, 0.0, 0, 1.0, 0, 0.0, 0, 1.0, -12.0, 1.59, 21.0)
+script = ExtResource("section")
+aggro_range = 13.0
+starts_after = 2.0
 
-[node name="Ai Enemy3" parent="." unique_id=1335974532 instance=ExtResource("2_sk5k4")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.7034693, 0.80426455, -7.4199038)
-warning_time = 5.0
-unit_data = ExtResource("7_5f3p6")
+[node name="K-buto" parent="Section South Causeway" instance=ExtResource("ai")]
+transform = Transform3D(0.2017, 0, -0.9795, 0, 1.0, 0, 0.9795, 0, 0.2017, -0.2924, 0.66, -1.4202)
+unit_data = ExtResource("S_k-buto")
+level = 3
 
-[node name="Ai Neutral" parent="." unique_id=1150206210 instance=ExtResource("2_sk5k4")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 32.161064, 0.8042636, 0.09794569)
-warning_time = 5.0
-unit_data = ExtResource("5_xgxfi")
+[node name="H-achi" parent="Section South Causeway" instance=ExtResource("ai")]
+transform = Transform3D(0.2017, 0, -0.9795, 0, 1.0, 0, 0.9795, 0, 0.2017, 1.8595, 0.39, 1.0976)
+unit_data = ExtResource("S_h-achi")
+level = 3
+
+[node name="Section West Shore" type="Node3D" parent="."]
+transform = Transform3D(1.0, 0, 0.0, 0, 1.0, 0, 0.0, 0, 1.0, -20.0, 0.0, -15.0)
+script = ExtResource("section")
+aggro_range = 13.0
+starts_after = 10.0
+
+[node name="Mantis" parent="Section West Shore" instance=ExtResource("ai")]
+transform = Transform3D(0.8557, 0, -0.5174, 0, 1.0, 0, 0.5174, 0, 0.8557, -2.4816, 0.8, -1.5005)
+unit_data = ExtResource("S_mantis")
+level = 3
+
+[node name="A-Geeto" parent="Section West Shore" instance=ExtResource("ai")]
+transform = Transform3D(0.8557, 0, -0.5174, 0, 1.0, 0, 0.5174, 0, 0.8557, 0.8279, 0.8, -1.3692)
+unit_data = ExtResource("S_a-geeto")
+level = 3
+
+[node name="Y-ite" parent="Section West Shore" instance=ExtResource("ai")]
+transform = Transform3D(0.8557, 0, -0.5174, 0, 1.0, 0, 0.5174, 0, 0.8557, 2.4816, 0.8, 1.5005)
+unit_data = ExtResource("S_y-ite")
+level = 3
+
+[node name="Section Hill" type="Node3D" parent="."]
+transform = Transform3D(1.0, 0, 0.0, 0, 1.0, 0, 0.0, 0, 1.0, 14.0, 2.02, -6.0)
+script = ExtResource("section")
+aggro_range = 13.0
+starts_after = 18.0
+
+[node name="T-ombo" parent="Section Hill" instance=ExtResource("ai")]
+transform = Transform3D(0.493, 0, -0.87, 0, 1.0, 0, 0.87, 0, 0.493, -0.7149, 0.62, -1.2615)
+unit_data = ExtResource("S_t-ombo")
+level = 3
+
+[node name="Mantis" parent="Section Hill" instance=ExtResource("ai")]
+transform = Transform3D(0.493, 0, -0.87, 0, 1.0, 0, 0.87, 0, 0.493, 2.1069, 0.7, 0.4727)
+unit_data = ExtResource("S_mantis")
+level = 3
+
+[node name="Section Far Camp" type="Node3D" parent="."]
+transform = Transform3D(1.0, 0, 0.0, 0, 1.0, 0, 0.0, 0, 1.0, 40.0, 0.0, -27.0)
+script = ExtResource("section")
+aggro_range = 14.0
+starts_after = 26.0
+
+[node name="H-achi" parent="Section Far Camp" instance=ExtResource("ai")]
+transform = Transform3D(0.5388, 0, -0.8424, 0, 1.0, 0, 0.8424, 0, 0.5388, -1.5624, 0.8, -2.4431)
+unit_data = ExtResource("S_h-achi")
+level = 3
+
+[node name="A-Geeto" parent="Section Far Camp" instance=ExtResource("ai")]
+transform = Transform3D(0.5388, 0, -0.8424, 0, 1.0, 0, 0.8424, 0, 0.5388, 1.3479, 0.8, -0.862)
+unit_data = ExtResource("S_a-geeto")
+level = 3
+
+[node name="K-buto" parent="Section Far Camp" instance=ExtResource("ai")]
+transform = Transform3D(0.5388, 0, -0.8424, 0, 1.0, 0, 0.8424, 0, 0.5388, 1.5624, 0.8, 2.4431)
+unit_data = ExtResource("S_k-buto")
+level = 3
+
+[node name="Neutral Camp" type="Node3D" parent="."]
+transform = Transform3D(1.0, 0, 0.0, 0, 1.0, 0, 0.0, 0, 1.0, 39.0, 0.0, 30.0)
+
+[node name="K-buto" parent="Neutral Camp" instance=ExtResource("ai")]
+transform = Transform3D(-0.0235, 0, -0.9997, 0, 1.0, 0, 0.9997, 0, -0.0235, 0.0682, 0.8, -2.8992)
+unit_data = ExtResource("W_k-buto")
+level = 3
 team = 2
 aggro_radius = 15.0
-
-[node name="Ai Neutral2" parent="." unique_id=1246724784 instance=ExtResource("2_sk5k4")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 33.321304, 0.8042636, 6.7510448)
 warning_time = 5.0
-unit_data = ExtResource("7_5f3p6")
+
+[node name="Mantis" parent="Neutral Camp" instance=ExtResource("ai")]
+transform = Transform3D(-0.0235, 0, -0.9997, 0, 1.0, 0, 0.9997, 0, -0.0235, 1.5996, 0.8, 0.0376)
+unit_data = ExtResource("W_mantis")
+level = 3
 team = 2
 aggro_radius = 15.0
+warning_time = 5.0
 
-[editable path="Camera Position"]
+[node name="Spider" parent="Neutral Camp" instance=ExtResource("ai")]
+transform = Transform3D(-0.0235, 0, -0.9997, 0, 1.0, 0, 0.9997, 0, -0.0235, -0.0682, 0.8, 2.8992)
+unit_data = ExtResource("W_spider")
+level = 3
+team = 2
+aggro_radius = 15.0
+warning_time = 5.0

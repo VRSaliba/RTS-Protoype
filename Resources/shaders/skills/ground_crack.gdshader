@@ -15,6 +15,10 @@ instance uniform float variation = 0.0;
 uniform vec3 hot_color : source_color = vec3(1.0, 0.42, 0.1);
 uniform vec3 crest_color : source_color = vec3(1.0, 0.86, 0.62);
 uniform vec3 burnt_color : source_color = vec3(0.07, 0.05, 0.04);
+// How far the cracks reach, compared to the radius.
+uniform float reach = 1.0;
+// Higher = more and thinner cracks.
+uniform float detail = 1.15;
 // Seconds the blast takes to reach the edge of the area.
 uniform float spread_time = 0.32;
 // Seconds until the cracks stop glowing.
@@ -26,12 +30,12 @@ uniform float duration = 1.9;
 const float MARGIN = 1.25;
 
 void vertex() {
-	VERTEX.xz *= radius * MARGIN;
+	VERTEX.xz *= radius * reach * MARGIN;
 }
 
 void fragment() {
 	vec2 p = (UV * 2.0 - 1.0) * MARGIN;
-	vec2 meters = p * radius + variation;
+	vec2 meters = p * radius * reach + variation;
 	float r = length(p);
 	float spread = clamp(age / spread_time, 0.0, 1.0);
 	float front = 1.0 - pow(1.0 - spread, 3.0);
@@ -41,7 +45,7 @@ void fragment() {
 
 	// Cracks: wide in the middle, hair-thin at the edge.
 	float opening = mix(0.085, 0.0, smoothstep(0.1, 1.05, r + rough * 0.35));
-	float d = crack_distance(meters * 1.15 + rough * 0.7);
+	float d = crack_distance(meters * detail + rough * 0.7);
 	float crack = (1.0 - smoothstep(opening * 0.5, opening + 0.012, d)) * step(0.002, opening) * reached;
 	float heat = pow(1.0 - clamp(age / cooling_time, 0.0, 1.0), 1.5) * (1.0 - smoothstep(0.3, 1.05, r));
 	float halo = exp(-d * 9.0) * reached * heat;

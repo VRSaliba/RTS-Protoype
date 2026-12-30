@@ -26,4 +26,7 @@ name = "Field Repair"
 icon = ExtResource("8_icon")
 description = "Repairs the ally with the lowest health within {cast_range} m, the unit itself included: {1.flat_amount} plus {1.attack_multiplier} times the unit's skill power{1.result}, plus {1.target_max_health_multiplier%} of the target's maximum health."
 allowed_roles = 24
+role_points = Dictionary[int, float]({
+4: 2.0
+})
 metadata/_custom_type_script = "uid://c36qxocnjc4dj"

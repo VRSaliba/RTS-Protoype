@@ -1,0 +1,30 @@
+[gd_resource type="Resource" script_class="UnitData" format=3]
+
+[ext_resource type="Resource" path="res://Resources/Units/Skills/Actives/active_skill_web_burst.tres" id="1_nugl5"]
+[ext_resource type="Resource" path="res://Resources/Weapons/weapon_focus_dish.tres" id="2_d5wv1"]
+[ext_resource type="Resource" path="res://Resources/Units/Level Units/Elites/elite_spider_stats.tres" id="3_nbc20"]
+[ext_resource type="Script" path="res://Scripts/Units/Skills/Base Resource/passive_skill_data.gd" id="4_e2f3f"]
+[ext_resource type="Resource" path="res://Resources/Weapons/weapon_laser_gun.tres" id="5_sov3p"]
+[ext_resource type="Script" path="res://Scripts/base resources/item_data.gd" id="6_ls3oq"]
+[ext_resource type="Resource" path="res://Resources/Weapons/weapon_fangs.tres" id="7_8w1lt"]
+[ext_resource type="PackedScene" path="res://Scenes/Imported 3D Models/spider.tscn" id="8_hukxe"]
+[ext_resource type="Resource" path="res://Resources/Units/Skills/Passives/passive_venom.tres" id="9_lgtwq"]
+[ext_resource type="Script" path="res://Scripts/base resources/unit_data.gd" id="10_aogh3"]
+
+[resource]
+script = ExtResource("10_aogh3")
+display_name = "Elite Spider"
+model_scene = ExtResource("8_hukxe")
+base_stats = ExtResource("3_nbc20")
+role = 3
+movement = 0
+active_skill = ExtResource("1_nugl5")
+passive_skill = ExtResource("9_lgtwq")
+melee_item = ExtResource("7_8w1lt")
+gun_item = ExtResource("5_sov3p")
+artillery_item = ExtResource("2_d5wv1")
+item_choices = Array[ExtResource("6_ls3oq")]([])
+enhancer_passives = Dictionary[int, ExtResource("4_e2f3f")]({})
+preferred_weapon = 0
+weapon_targeting = Dictionary[int, int]({})
+metadata/_custom_type_script = "uid://ua6b30uhdqnw"

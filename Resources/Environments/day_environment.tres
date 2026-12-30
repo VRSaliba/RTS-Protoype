@@ -1,0 +1,30 @@
+[gd_resource type="Environment" format=3 uid="uid://dqfp016x6oxuc"]
+
+[ext_resource type="Shader" uid="uid://deuw6r2ugvvig" path="res://Resources/shaders/day_sky.gdshader" id="1_sky"]
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_sky"]
+shader = ExtResource("1_sky")
+shader_parameter/top_color = Color(0.16, 0.36, 0.68, 1)
+shader_parameter/horizon_color = Color(0.66, 0.79, 0.88, 1)
+shader_parameter/ground_color = Color(0.66, 0.79, 0.88, 1)
+shader_parameter/cloud_color = Color(1, 0.99, 0.97, 1)
+shader_parameter/cloud_shade_color = Color(0.62, 0.69, 0.78, 1)
+shader_parameter/cloud_cover = 0.5
+shader_parameter/cloud_scale = 1.1
+shader_parameter/cloud_offset = Vector2(0, 0)
+
+[sub_resource type="Sky" id="Sky_day"]
+sky_material = SubResource("ShaderMaterial_sky")
+
+[resource]
+background_mode = 2
+sky = SubResource("Sky_day")
+ambient_light_source = 3
+ambient_light_energy = 0.6
+fog_enabled = true
+fog_mode = 1
+fog_light_color = Color(0.66, 0.79, 0.88, 1)
+fog_density = 1.0
+fog_sky_affect = 0.0
+fog_depth_begin = 60.0
+fog_depth_end = 220.0

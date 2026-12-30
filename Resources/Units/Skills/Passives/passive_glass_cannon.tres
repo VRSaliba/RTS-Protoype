@@ -17,4 +17,7 @@ name = "Glass Cannon"
 icon = ExtResource("8_icon")
 description = "The unit has {1.melee_attack}% more melee, gun and artillery attack and skill power for the whole battle, but {1.max_health_points}% less maximum health."
 allowed_roles = 6
+role_points = Dictionary[int, float]({
+2: 2.0
+})
 metadata/_custom_type_script = "uid://dmu845bi3fbg4"

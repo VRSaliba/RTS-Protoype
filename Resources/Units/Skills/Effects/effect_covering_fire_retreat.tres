@@ -1,0 +1,9 @@
+[gd_resource type="Resource" script_class="RetreatEffect" format=3]
+
+[ext_resource type="Script" path="res://Scripts/Units/Skills/Effects/retreat_effect.gd" id="1_effect"]
+
+[resource]
+script = ExtResource("1_effect")
+distance = 4.0
+move_time = 0.7
+affects_caster = true

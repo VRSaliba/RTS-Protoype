@@ -23,9 +23,10 @@ var stun_time: float:
 	get:
 		return push_time + extra_stun_time
 
-func apply_once(caster: BaseUnit, unit: BaseUnit, _amount: float, _from_passive: bool) -> void:
+func apply_once(caster: BaseUnit, unit: BaseUnit, _amount: float, _from_passive: bool,
+		credit: UnitBattleStats.Source) -> void:
 	unit.knock_back(get_push(caster, unit), push_time)
-	unit.statuses.add(STUN, 0.0, caster, stun_time)
+	unit.statuses.add(STUN, 0.0, caster, credit, stun_time)
 	if unit != caster:
 		Diplomacy.report_attack(caster.team, unit.team)
 

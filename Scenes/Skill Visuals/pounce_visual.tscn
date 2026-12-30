@@ -1,0 +1,180 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://Scripts/Units/Skills/Base Resource/skill_visual.gd" id="1_visual"]
+[ext_resource type="Shader" path="res://Resources/shaders/skills/air_blast.gdshader" id="shader_air_blast"]
+[ext_resource type="Shader" path="res://Resources/shaders/skills/dust_puff.gdshader" id="shader_dust_puff"]
+[ext_resource type="Shader" path="res://Resources/shaders/skills/energy_wave.gdshader" id="shader_energy_wave"]
+[ext_resource type="Shader" path="res://Resources/shaders/skills/slash.gdshader" id="shader_slash"]
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_1"]
+render_priority = 2
+shader = ExtResource("shader_slash")
+shader_parameter/core_color = Color(1, 0.88, 0.9, 1)
+shader_parameter/flatness = 0.5
+shader_parameter/glow_color = Color(1, 0.12, 0.35, 1)
+shader_parameter/size = 1.7
+shader_parameter/width = 0.42
+
+[sub_resource type="QuadMesh" id="Mesh_2"]
+material = SubResource("ShaderMaterial_1")
+size = Vector2(2, 2)
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_3"]
+render_priority = 2
+shader = ExtResource("shader_slash")
+shader_parameter/core_color = Color(1, 0.88, 0.9, 1)
+shader_parameter/flatness = 0.5
+shader_parameter/glow_color = Color(1, 0.12, 0.35, 1)
+shader_parameter/size = 1.6
+shader_parameter/width = 0.36
+
+[sub_resource type="QuadMesh" id="Mesh_4"]
+material = SubResource("ShaderMaterial_3")
+size = Vector2(2, 2)
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_5"]
+render_priority = 1
+shader = ExtResource("shader_air_blast")
+shader_parameter/duration = 0.32
+
+[sub_resource type="SphereMesh" id="Mesh_6"]
+material = SubResource("ShaderMaterial_5")
+radius = 1.0
+height = 1.0
+is_hemisphere = true
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_7"]
+render_priority = -1
+shader = ExtResource("shader_energy_wave")
+shader_parameter/core_color = Color(1, 0.88, 0.9, 1)
+shader_parameter/glow_color = Color(1, 0.12, 0.35, 1)
+shader_parameter/reach = 2.2
+shader_parameter/run_time = 0.35
+shader_parameter/trail = 0.3
+
+[sub_resource type="PlaneMesh" id="Mesh_8"]
+material = SubResource("ShaderMaterial_7")
+
+[sub_resource type="StandardMaterial3D" id="Std_9"]
+transparency = 1
+blend_mode = 1
+shading_mode = 0
+vertex_color_use_as_albedo = true
+
+[sub_resource type="CapsuleMesh" id="Mesh_9"]
+material = SubResource("Std_9")
+radius = 0.014
+height = 0.26
+radial_segments = 5
+rings = 1
+
+[sub_resource type="Curve" id="Curve_shrink"]
+_data = [Vector2(0, 1), 0.0, 0.0, 0, 0, Vector2(1, 0), -1.5, 0.0, 0, 0]
+point_count = 2
+
+[sub_resource type="Gradient" id="Gradient_10"]
+offsets = PackedFloat32Array(0, 0.35, 1)
+colors = PackedColorArray(1, 0.65, 0.725, 1, 1, 0.3, 0.45, 1, 0.65, 0.195, 0.2925, 0)
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_11"]
+shader = ExtResource("shader_dust_puff")
+
+[sub_resource type="QuadMesh" id="Mesh_12"]
+material = SubResource("ShaderMaterial_11")
+size = Vector2(0.8, 0.8)
+
+[sub_resource type="Curve" id="Curve_grow"]
+_data = [Vector2(0, 0.35), 0.0, 2.5, 0, 0, Vector2(1, 1), 0.2, 0.0, 0, 0]
+point_count = 2
+
+[sub_resource type="Gradient" id="Gradient_13"]
+offsets = PackedFloat32Array(0, 0.1, 0.6, 1)
+colors = PackedColorArray(0.8, 0.68, 0.5, 0, 0.8, 0.68, 0.5, 0.7, 0.8, 0.68, 0.5, 0.56, 0.8, 0.68, 0.5, 0)
+
+[node name="Pounce" type="Node3D"]
+script = ExtResource("1_visual")
+lifetime = 1.2
+fit_to_area = false
+
+[node name="Cut" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.75, 0)
+cast_shadow = 0
+extra_cull_margin = 10.0
+instance_shader_parameters/turn = -48.0
+instance_shader_parameters/delay = 0.12
+mesh = SubResource("Mesh_2")
+
+[node name="Cross Cut" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.75, 0)
+cast_shadow = 0
+extra_cull_margin = 10.0
+instance_shader_parameters/turn = 48.0
+instance_shader_parameters/delay = 0.2
+instance_shader_parameters/side = -1.0
+mesh = SubResource("Mesh_4")
+
+[node name="Shock" type="MeshInstance3D" parent="." groups=["vfx_detail"]]
+transform = Transform3D(1.6, 0, 0, 0, 1.6, 0, 0, 0, 1.6, 0, 0, 0)
+cast_shadow = 0
+extra_cull_margin = 10.0
+mesh = SubResource("Mesh_6")
+
+[node name="Ring" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.05, 0)
+cast_shadow = 0
+extra_cull_margin = 10.0
+mesh = SubResource("Mesh_8")
+
+[node name="Sparks" type="CPUParticles3D" parent="."]
+physics_interpolation_mode = 2
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.6, 0)
+cast_shadow = 0
+emitting = false
+amount = 40
+lifetime = 0.55
+one_shot = true
+explosiveness = 1
+randomness = 0.3
+mesh = SubResource("Mesh_9")
+emission_shape = 1
+emission_sphere_radius = 0.2
+particle_flag_align_y = true
+direction = Vector3(0, 1, 0)
+spread = 75
+gravity = Vector3(0, -9, 0)
+initial_velocity_min = 4
+initial_velocity_max = 8.5
+scale_amount_min = 0.6
+scale_amount_max = 1.3
+scale_amount_curve = SubResource("Curve_shrink")
+color_ramp = SubResource("Gradient_10")
+
+[node name="Dust" type="CPUParticles3D" parent="."]
+physics_interpolation_mode = 2
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.18, 0)
+cast_shadow = 0
+emitting = false
+amount = 16
+lifetime = 0.9
+one_shot = true
+explosiveness = 1
+randomness = 0.3
+mesh = SubResource("Mesh_12")
+emission_shape = 6
+emission_ring_axis = Vector3(0, 1, 0)
+emission_ring_height = 0.2
+emission_ring_radius = 0.6
+emission_ring_inner_radius = 0.3
+emission_ring_cone_angle = 90.0
+direction = Vector3(1, 0, 0)
+spread = 180
+gravity = Vector3(0, 0.2, 0)
+initial_velocity_min = 3.5
+initial_velocity_max = 5.5
+flatness = 0.9
+damping_min = 8.0
+damping_max = 11.0
+scale_amount_min = 0.6
+scale_amount_max = 1.3
+scale_amount_curve = SubResource("Curve_grow")
+color_ramp = SubResource("Gradient_13")

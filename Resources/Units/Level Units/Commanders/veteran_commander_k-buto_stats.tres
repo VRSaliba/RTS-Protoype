@@ -1,0 +1,26 @@
+[gd_resource type="Resource" script_class="UnitBaseStats" format=3]
+
+[ext_resource type="Script" path="res://Scripts/base resources/unit_base_stats.gd" id="1_g2guu"]
+
+[resource]
+script = ExtResource("1_g2guu")
+max_health_points = 800.0
+current_health_points = 800.0
+mana_points = 100.0
+max_mana_points = 100.0
+mana_regen = 10.0
+movement_speed = 2.0
+melee_attack = 66
+gun_attack = 36
+artillery_attack = 42
+physical_defense = 30
+max_health_points_per_level = 40.0
+max_mana_points_per_level = 2.0
+mana_regen_per_level = 0.1
+melee_attack_per_level = 3.0
+gun_attack_per_level = 1.8
+artillery_attack_per_level = 1.8
+skill_power_per_level = 1.2000000000000002
+physical_defense_per_level = 1.5
+magic_defense_per_level = 1.0
+metadata/_custom_type_script = "uid://c6r5jtj10c3ie"

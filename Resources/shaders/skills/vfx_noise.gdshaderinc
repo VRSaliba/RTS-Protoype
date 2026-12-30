@@ -1,4 +1,4 @@
-// Random patterns shared by the skill visual shaders.
+// Random patterns shared by the skill visual shaders and the sky (day_sky.gdshader).
 
 float hash(vec2 p) {
 	vec3 q = fract(vec3(p.xyx) * 0.1031);
@@ -62,4 +62,12 @@ float crack_distance(vec2 p) {
 		}
 	}
 	return border;
+}
+
+// Smooth noise in 3D from 0 to 1, for patterns that go around a body without a seam.
+float noise3(vec3 p) {
+	float level = floor(p.z);
+	float f = fract(p.z);
+	f = f * f * (3.0 - 2.0 * f);
+	return mix(noise(p.xy + level * 37.7), noise(p.xy + (level + 1.0) * 37.7), f);
 }

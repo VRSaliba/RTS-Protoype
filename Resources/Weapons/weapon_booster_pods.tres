@@ -12,4 +12,8 @@ description = "Boosters in place of the guns. The unit moves faster, and its att
 type = 1
 slot = 1
 scene = ExtResource("2_scene")
+role_points = Dictionary[int, float]({
+1: 3.0,
+2: 3.0
+})
 stat_effects = Array[ExtResource("3_effect_script")]([ExtResource("4_effect")])

@@ -1,0 +1,28 @@
+[gd_resource type="Resource" script_class="UnitData" format=3]
+
+[ext_resource type="Resource" path="res://Resources/Units/Skills/Actives/active_skill_pollen_cloud.tres" id="1_1aayg"]
+[ext_resource type="Resource" path="res://Resources/Units/Level Units/Rusty/rusty_y-ite_stats.tres" id="2_7out0"]
+[ext_resource type="Script" path="res://Scripts/Units/Skills/Base Resource/passive_skill_data.gd" id="3_ohv6v"]
+[ext_resource type="Resource" path="res://Resources/Weapons/weapon_y-ite_machine_gun.tres" id="4_fy0kp"]
+[ext_resource type="Script" path="res://Scripts/base resources/item_data.gd" id="5_b2f3v"]
+[ext_resource type="Resource" path="res://Resources/Weapons/weapon_proboscis.tres" id="6_b0o1b"]
+[ext_resource type="PackedScene" path="res://Scenes/Imported 3D Models/y-ite.tscn" id="7_2225f"]
+[ext_resource type="Resource" path="res://Resources/Units/Skills/Passives/passive_scale_dust.tres" id="8_kkpnx"]
+[ext_resource type="Script" path="res://Scripts/base resources/unit_data.gd" id="9_q80fq"]
+
+[resource]
+script = ExtResource("9_q80fq")
+display_name = "Rusty Y-ite"
+model_scene = ExtResource("7_2225f")
+base_stats = ExtResource("2_7out0")
+role = 4
+movement = 1
+active_skill = ExtResource("1_1aayg")
+passive_skill = ExtResource("8_kkpnx")
+melee_item = ExtResource("6_b0o1b")
+gun_item = ExtResource("4_fy0kp")
+item_choices = Array[ExtResource("5_b2f3v")]([])
+enhancer_passives = Dictionary[int, ExtResource("3_ohv6v")]({})
+preferred_weapon = 1
+weapon_targeting = Dictionary[int, int]({})
+metadata/_custom_type_script = "uid://ua6b30uhdqnw"

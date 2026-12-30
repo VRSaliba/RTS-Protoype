@@ -1,0 +1,30 @@
+[gd_resource type="Resource" script_class="UnitData" format=3]
+
+[ext_resource type="Resource" path="res://Resources/Units/Skills/Actives/active_skill_raptorial_strike.tres" id="1_l7jck"]
+[ext_resource type="Resource" path="res://Resources/Weapons/weapon_fury_pump.tres" id="2_78cv1"]
+[ext_resource type="Resource" path="res://Resources/Units/Level Units/Elites/elite_mantis_stats.tres" id="3_xu4bo"]
+[ext_resource type="Script" path="res://Scripts/Units/Skills/Base Resource/passive_skill_data.gd" id="4_281ta"]
+[ext_resource type="Resource" path="res://Resources/Weapons/weapon_booster_pods.tres" id="5_6a07g"]
+[ext_resource type="Script" path="res://Scripts/base resources/item_data.gd" id="6_730kf"]
+[ext_resource type="Resource" path="res://Resources/Weapons/weapon_raptorial_arms.tres" id="7_j8kyq"]
+[ext_resource type="PackedScene" path="res://Scenes/Imported 3D Models/mantis.tscn" id="8_56q53"]
+[ext_resource type="Resource" path="res://Resources/Units/Skills/Passives/passive_devour.tres" id="9_akpq8"]
+[ext_resource type="Script" path="res://Scripts/base resources/unit_data.gd" id="10_5kkw5"]
+
+[resource]
+script = ExtResource("10_5kkw5")
+display_name = "Elite Mantis"
+model_scene = ExtResource("8_56q53")
+base_stats = ExtResource("3_xu4bo")
+role = 2
+movement = 0
+active_skill = ExtResource("1_l7jck")
+passive_skill = ExtResource("9_akpq8")
+melee_item = ExtResource("7_j8kyq")
+gun_item = ExtResource("5_6a07g")
+artillery_item = ExtResource("2_78cv1")
+item_choices = Array[ExtResource("6_730kf")]([])
+enhancer_passives = Dictionary[int, ExtResource("4_281ta")]({})
+preferred_weapon = 0
+weapon_targeting = Dictionary[int, int]({})
+metadata/_custom_type_script = "uid://ua6b30uhdqnw"

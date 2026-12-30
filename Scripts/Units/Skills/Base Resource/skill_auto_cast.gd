@@ -52,7 +52,7 @@ static func try_cast(unit: BaseUnit) -> bool:
 	var best_score: float = 0.0
 	for candidate in SkillTargeting.living_units(unit):
 		# The unit does not leave its fight to walk to somebody else.
-		if skill.needs_unit_choice() and unit.edge_distance_to(candidate) > skill.get_range():
+		if skill.needs_unit_choice() and not SkillTargeting.can_reach(skill, unit, candidate):
 			continue
 		var score := _get_score(unit, candidate)
 		if score > best_score:
@@ -111,7 +111,7 @@ static func _get_score(unit: BaseUnit, target: BaseUnit) -> float:
 				var health := affected.get_health_ratio()
 				if health < Settings.auto_heal_threshold:
 					help += help_factor * (1.0 - health) * (zone_tactics.get_heal_factor(affected) if zone_tactics else 1.0)
-			elif fighting and not effect.is_harmful():
+			elif fighting and not effect.is_harmful() and effect.is_useful_for(affected):
 				help += help_factor
 	# Stopping for any other skill would let the target get away.
 	if unit.is_chasing() and not enemies_hit.has(unit.attack_target):

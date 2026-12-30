@@ -12,7 +12,8 @@ extends Node
 ##   teammates most (see SkillAutoCast).
 ## - Supports stay close to the others, walk to hurt teammates to heal them and step away from enemies
 ##   that reach them (see SupportWalk).
-## - Fighters fight, and prefer enemies that their teammates attack, like disrupters and supports.
+## - Gunners and bombardiers fight from a distance, and step away from enemies that reach them (see SupportWalk).
+## - Fighters fight, and prefer enemies that their teammates attack, like all the others but tanks and assassins.
 ## The victory conditions can change how the player's units do that (see BattleStyle).
 ##
 ## It works out who hunts and guards the objective units when the battle starts, and again only when a
@@ -30,7 +31,8 @@ extends Node
 ## The roles that suit each job, the best first. The others only fill in.
 const ROLES: Dictionary[BaseUnit.Job, Array] = {
 	BaseUnit.Job.GUARD: [UnitTypes.Role.TANK, UnitTypes.Role.SUPPORT],
-	BaseUnit.Job.HUNTER: [UnitTypes.Role.ASSASSIN, UnitTypes.Role.FIGHTER],
+	BaseUnit.Job.HUNTER: [UnitTypes.Role.ASSASSIN, UnitTypes.Role.FIGHTER, UnitTypes.Role.GUNNER,
+			UnitTypes.Role.BOMBARDIER],
 }
 
 # How often tanks check who to guard, in seconds.
@@ -128,6 +130,8 @@ const ROLE_JOBS: Dictionary[UnitTypes.Role, BaseUnit.Job] = {
 	UnitTypes.Role.ASSASSIN: BaseUnit.Job.ASSASSIN,
 	UnitTypes.Role.DISRUPTER: BaseUnit.Job.DISRUPTER,
 	UnitTypes.Role.SUPPORT: BaseUnit.Job.SUPPORT,
+	UnitTypes.Role.GUNNER: BaseUnit.Job.RANGED,
+	UnitTypes.Role.BOMBARDIER: BaseUnit.Job.RANGED,
 }
 
 # What a unit does when no objective unit needs it.

@@ -1,0 +1,27 @@
+[gd_resource type="Resource" script_class="UnitBaseStats" format=3]
+
+[ext_resource type="Script" path="res://Scripts/base resources/unit_base_stats.gd" id="1_ojwx6"]
+
+[resource]
+script = ExtResource("1_ojwx6")
+max_health_points = 248.0
+current_health_points = 248.0
+mana_points = 100.0
+max_mana_points = 100.0
+mana_regen = 10.0
+movement_speed = 3.0
+melee_attack = 41
+gun_attack = 35
+artillery_attack = 29
+skill_power = 46
+max_health_points_per_level = 12.5
+max_mana_points_per_level = 2.0
+mana_regen_per_level = 0.1
+melee_attack_per_level = 2.0
+gun_attack_per_level = 1.7000000000000002
+artillery_attack_per_level = 1.4000000000000001
+skill_power_per_level = 2.3000000000000003
+physical_defense_per_level = 0.5
+magic_defense_per_level = 0.5
+attack_hit_delay = 0.42
+metadata/_custom_type_script = "uid://c6r5jtj10c3ie"

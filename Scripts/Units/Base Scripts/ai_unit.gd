@@ -8,7 +8,7 @@ class_name AIUnit
 signal threat_warning_started(threat_team: Teams.Id)
 ## Emitted on EVERY unit of a team the moment that team turns hostile because of
 ## a threat (the unit that triggered it and all its teammates). It comes right
-## before threat_warning_ended on the unit that triggered it.
+## before threat_warning_ended on the unit that triggered it. Also when the alarm wakes up a waiting enemy.
 signal threat_triggered(threat_team: Teams.Id)
 ## Emitted when that warning ends, either because the intruders left or because
 ## the warning ran out and the unit's team turned hostile.
@@ -86,10 +86,9 @@ const THREAT_SCAN_INTERVAL: float = 0.25
 @export_range(0.0, 1.0, 0.01) var zone_fill_alpha: float = 0.15
 ## Thickness of the ring, in meters.
 @export var zone_ring_width: float = 0.15
-## How far above the unit's origin the disc floats, in meters. It can be negative:
-## if the unit's origin is 0.8 m above the ground, -0.75 puts the disc just above it.
-## Raise it a little if the ground hides parts of the disc.
-@export var zone_height_offset: float = -0.75
+
+## Whether it stands still until the alarm of its section goes off (see UnitSection, which sets it).
+var is_waiting: bool = false
 
 var _threat_scan_timer: float = 0.0
 # Teams.Id -> seconds that team has been inside the threat radius
@@ -119,7 +118,7 @@ func _create_threat_zone() -> void:
 	fill_color.a = zone_fill_alpha
 	var zone := ThreatZone.new()
 	zone.setup(self, should_show_threat_zone, func() -> float: return threat_radius,
-			ring_color, fill_color, zone_ring_width, func() -> float: return zone_height_offset)
+			ring_color, fill_color, zone_ring_width)
 	add_child(zone)
 
 ## Whether this unit's threat zone should be drawn right now: only while the unit
@@ -150,10 +149,22 @@ func _physics_process(delta: float) -> void:
 	_update_threat_detection(delta)
 
 func _acts_by_itself() -> bool:
-	return true
+	return not is_waiting
 
 func _casts_by_itself() -> bool:
-	return uses_skill
+	return uses_skill and not is_waiting
+
+# While it waits, nobody is worth attacking, not even for its guns.
+func get_hostile_units() -> Array[BaseUnit]:
+	if is_waiting:
+		return []
+	return super()
+
+## The alarm of its section went off. Enemies show it with the red icon of a warning that ran out.
+func wake_up() -> void:
+	is_waiting = false
+	if current_state != UnitState.DEAD and Diplomacy.is_hostile(team, Teams.Id.PLAYER):
+		threat_triggered.emit(Teams.Id.PLAYER)
 
 # --- Goal zone ---------------------------------------------------------------
 
@@ -168,6 +179,8 @@ func get_distance_to_goal(from: Vector3 = global_position) -> float:
 	return maxf(Vector2(offset.x, offset.z).length() - goal_zone.radius, 0.0)
 
 func _update_target_scan(delta: float) -> void:
+	if is_waiting:
+		return
 	if goal_zone == null:
 		super(delta)
 	elif not paused and current_state != UnitState.DEAD:
@@ -221,7 +234,7 @@ func _start_fight(target: BaseUnit) -> void:
 
 # Whether fighting `unit` on the way does not take this unit off its way.
 func _is_close_to_fight(unit: BaseUnit) -> bool:
-	return edge_distance_to(unit) <= fight_back_range or (main_weapon and main_weapon.is_in_range(unit))
+	return edge_distance_to(unit) <= fight_back_range or (main_weapon and main_weapon.can_reach(unit))
 
 # A unit with a goal zone does not go far for a target. In the zone it fights who is there too or who
 # its main weapon reaches, and on the way only who is close.
@@ -231,7 +244,7 @@ func _find_target() -> BaseUnit:
 	var is_inside := goal_zone.has_unit(self)
 	var too_far: Array[BaseUnit] = []
 	for unit in get_hostile_units():
-		var in_reach := goal_zone.has_unit(unit) or (main_weapon and main_weapon.is_in_range(unit)) \
+		var in_reach := goal_zone.has_unit(unit) or (main_weapon and main_weapon.can_reach(unit)) \
 				if is_inside else _is_close_to_fight(unit)
 		if not in_reach:
 			too_far.append(unit)
@@ -247,9 +260,9 @@ func attack_best_target() -> void:
 	else:
 		clear_attack_target()
 
-func take_damage(amount: float, physical_part: float,
+func take_damage(amount: float, physical_part: float, credit: UnitBattleStats.Source,
 		attacker: BaseUnit = null, is_direct: bool = true, is_crit: bool = false) -> float:
-	var damage := super(amount, physical_part, attacker, is_direct, is_crit)
+	var damage := super(amount, physical_part, credit, attacker, is_direct, is_crit)
 	if goal_zone and is_alive(attacker) and Diplomacy.is_hostile(team, attacker.team):
 		_react_to_attack(attacker)
 	return damage
@@ -267,6 +280,7 @@ func _react_to_attack(attacker: BaseUnit) -> void:
 ## Leaves the battle alive. From here on everybody treats the unit like a dead one, and it stays
 ## hidden for a moment because shots and effects can still be about it.
 func leave_battle() -> void:
+	battle_stats.add_escape()
 	change_state(UnitState.DEAD)
 	_on_death_started()
 	hide()

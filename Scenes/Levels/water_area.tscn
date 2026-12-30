@@ -1,0 +1,16 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://Scripts/Levels/Terrain/water_area.gd" id="1_6pbx5"]
+
+[sub_resource type="Curve3D" id="Curve3D_apkqh"]
+resource_local_to_scene = true
+closed = true
+_data = {
+"points": PackedVector3Array(0, 0, -0.8061017, 0, 0, 0.8061017, 3, 0, 0, 0.57, 0, -0.57, -0.57, 0, 0.57, 2.1213202, 0, 2.1213202, 0.8061017, 0, 0, -0.8061017, 0, 0, 1.8369095e-16, 0, 3, 0.57, 0, 0.57, -0.57, 0, -0.57, -2.1213202, 0, 2.1213202, 0, 0, 0.8061017, 0, 0, -0.8061017, -3, 0, 3.673819e-16, -0.57, 0, 0.57, 0.57, 0, -0.57, -2.1213202, 0, -2.1213202, -0.8061017, 0, 0, 0.8061017, 0, 0, -5.5107286e-16, 0, -3, -0.57, 0, -0.57, 0.57, 0, 0.57, 2.1213202, 0, -2.1213202),
+"tilts": PackedFloat32Array(0, 0, 0, 0, 0, 0, 0, 0)
+}
+point_count = 8
+
+[node name="Water Area" type="Path3D" unique_id=1568786501]
+curve = SubResource("Curve3D_apkqh")
+script = ExtResource("1_6pbx5")

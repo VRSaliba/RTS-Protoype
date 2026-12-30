@@ -17,4 +17,7 @@ name = "Light Frame"
 icon = ExtResource("8_icon")
 description = "The unit moves {1.movement_speed}% and turns {1.turn_speed}% faster for the whole battle, but has {1.max_health_points}% less maximum health."
 allowed_roles = 6
+role_points = Dictionary[int, float]({
+2: 2.0
+})
 metadata/_custom_type_script = "uid://dmu845bi3fbg4"

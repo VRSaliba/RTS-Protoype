@@ -13,6 +13,8 @@ class Status:
 	# Who put it there last, who may be gone by now, and their team. Null for the unit's own items.
 	var caster: BaseUnit
 	var caster_team: Teams.Id
+	# The skill it came from, for the statistics.
+	var credit: UnitBattleStats.Source
 
 # Frames never add up to exactly one tick, so a tick this close already counts. Without
 # it, the last tick could come just after the effect has ended.
@@ -29,9 +31,14 @@ func setup(owner_unit: BaseUnit) -> void:
 	_normal_stats = unit.base_stats.duplicate() as UnitBaseStats
 
 ## Puts `effect` on the unit. If it is already there, its duration restarts and it gains a
-## stack (up to its max_stacks). `caster` is the unit whose skill did it.
+## stack (up to its max_stacks). `caster` is the unit whose skill did it, and
+## `credit` that skill, for the statistics.
 ## `time` replaces the effect's own duration, in seconds.
-func add(effect: SkillEffect, amount: float, caster: BaseUnit = null, time: float = 0.0) -> void:
+func add(effect: SkillEffect, amount: float, caster: BaseUnit = null,
+		credit: UnitBattleStats.Source = null, time: float = 0.0) -> void:
+	var control_before := _get_time_left(effect.get_script()) if effect is ControlEffect else 0.0
+	var is_debuff := effect is StatEffect and effect.is_harmful() and effect.has_duration
+	var debuff_before := _get_debuff_time_left(effect, credit) if is_debuff else 0.0
 	var status: Status = null
 	for other in statuses:
 		if other.effect == effect:
@@ -47,11 +54,38 @@ func add(effect: SkillEffect, amount: float, caster: BaseUnit = null, time: floa
 	if caster:
 		status.caster = caster
 		status.caster_team = caster.team
+		status.credit = credit
 	status.time_left = effect.duration if effect.has_duration else INF
 	if time > 0.0:
 		status.time_left = time
+	if effect is ControlEffect:
+		# Only the time it adds to a control of the same kind that is already there.
+		var added := _get_time_left(effect.get_script()) - control_before
+		if added > 0.0:
+			unit.record_control(effect.get_script().get_global_name().trim_suffix("Effect"), added, credit)
+	if is_debuff:
+		unit.battle_stats.add_debuff_taken(maxf(status.time_left - debuff_before, 0.0), credit)
 	_update_stats_of(effect)
 	effect.on_added(unit)
+
+## Takes `effect` off the unit, with all its stacks.
+func remove(effect: SkillEffect) -> void:
+	statuses = statuses.filter(func(status: Status) -> bool: return status.effect != effect)
+	_update_stats_of(effect)
+
+## Takes off everything harmful that comes from units that are not allied with this one.
+func cleanse() -> void:
+	for status: Status in statuses.filter(_is_hostile_status):
+		remove(status.effect)
+
+## Whether cleanse() would take something off.
+func can_be_cleansed() -> bool:
+	return statuses.any(_is_hostile_status)
+
+# Items and terrains have no credit.
+func _is_hostile_status(status: Status) -> bool:
+	return status.credit != null and status.effect.is_harmful() \
+			and not Diplomacy.is_allied(unit.team, status.caster_team)
 
 func _physics_process(delta: float) -> void:
 	# Time stands still while the battle is paused, and dead units do nothing.
@@ -67,7 +101,7 @@ func _physics_process(delta: float) -> void:
 				status.tick_left += tick_interval
 				# The amount is per second, so a tick only applies its own share of it.
 				unit.number_source = status.effect
-				status.effect.tick(unit, status.amount * status.stacks * tick_interval)
+				status.effect.tick(unit, status.amount * status.stacks * tick_interval, status.credit)
 				unit.number_source = null
 				if unit.current_state == BaseUnit.UnitState.DEAD:
 					return
@@ -83,6 +117,30 @@ func is_full(effect: SkillEffect) -> bool:
 ## Whether an effect of this kind is on the unit (for example StunEffect).
 func has_kind(kind: Script) -> bool:
 	return statuses.any(func(status: Status) -> bool: return is_instance_of(status.effect, kind))
+
+## The effect that lets the unit shoot while it moves, or null.
+func get_strafe() -> StrafeEffect:
+	for status in statuses:
+		if status.effect is StrafeEffect:
+			return status.effect
+	return null
+
+# How long effects of this kind stay on the unit.
+func _get_time_left(kind: Script) -> float:
+	var longest := 0.0
+	for status in statuses:
+		if is_instance_of(status.effect, kind):
+			longest = maxf(longest, status.time_left)
+	return longest
+
+# How long the unit's stats stay lowered by this effect, or by others from the same weapon or skill.
+func _get_debuff_time_left(effect: SkillEffect, credit: UnitBattleStats.Source) -> float:
+	var longest := 0.0
+	for status in statuses:
+		if status.effect == effect or (status.credit == credit and status.effect is StatEffect \
+				and status.effect.is_harmful()):
+			longest = maxf(longest, status.time_left)
+	return longest
 
 ## Who the unit has to attack because of a taunt, or null.
 func get_taunter() -> BaseUnit:

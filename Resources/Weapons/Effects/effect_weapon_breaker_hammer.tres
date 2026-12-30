@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="StatEffect" format=3]
+
+[ext_resource type="Script" uid="uid://cihy1wotmmw2j" path="res://Scripts/Units/Skills/Effects/stat_effect.gd" id="1_effect"]
+
+[resource]
+script = ExtResource("1_effect")
+flat_changes = Dictionary[int, float]({
+0: 10.0
+})
+metadata/_custom_type_script = "uid://cihy1wotmmw2j"

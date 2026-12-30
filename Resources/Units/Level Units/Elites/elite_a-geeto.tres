@@ -1,0 +1,28 @@
+[gd_resource type="Resource" script_class="UnitData" format=3]
+
+[ext_resource type="Resource" path="res://Resources/Units/Skills/Actives/active_skill_pincer_crush.tres" id="1_1bnwl"]
+[ext_resource type="Resource" path="res://Resources/Weapons/weapon_fury_pump.tres" id="2_gn2od"]
+[ext_resource type="Resource" path="res://Resources/Units/Level Units/Elites/elite_a-geeto_stats.tres" id="3_q85p1"]
+[ext_resource type="Script" path="res://Scripts/Units/Skills/Base Resource/passive_skill_data.gd" id="4_i3h5h"]
+[ext_resource type="Script" path="res://Scripts/base resources/item_data.gd" id="5_ms736"]
+[ext_resource type="Resource" path="res://Resources/Weapons/weapon_pincers.tres" id="6_ml1p6"]
+[ext_resource type="PackedScene" path="res://Scenes/Imported 3D Models/a-geeto.tscn" id="7_npdoh"]
+[ext_resource type="Resource" path="res://Resources/Units/Skills/Passives/passive_revving_up.tres" id="8_3m1ou"]
+[ext_resource type="Script" path="res://Scripts/base resources/unit_data.gd" id="9_aajt3"]
+
+[resource]
+script = ExtResource("9_aajt3")
+display_name = "Elite A-Geeto"
+model_scene = ExtResource("7_npdoh")
+base_stats = ExtResource("3_q85p1")
+role = 1
+movement = 0
+active_skill = ExtResource("1_1bnwl")
+passive_skill = ExtResource("8_3m1ou")
+melee_item = ExtResource("6_ml1p6")
+artillery_item = ExtResource("2_gn2od")
+item_choices = Array[ExtResource("5_ms736")]([])
+enhancer_passives = Dictionary[int, ExtResource("4_i3h5h")]({})
+preferred_weapon = 0
+weapon_targeting = Dictionary[int, int]({})
+metadata/_custom_type_script = "uid://ua6b30uhdqnw"

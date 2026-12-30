@@ -19,4 +19,7 @@ name = "Retaliation"
 icon = ExtResource("8_icon")
 description = "Whoever damages the unit takes {1.event_damage_multiplier%} of that damage back as physical damage. It can happen once every {cooldown} seconds."
 allowed_roles = 3
+role_points = Dictionary[int, float]({
+0: 2.0
+})
 metadata/_custom_type_script = "uid://dmu845bi3fbg4"

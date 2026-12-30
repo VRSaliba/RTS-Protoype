@@ -1,96 +1,136 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://Scripts/Units/Skills/Base Resource/skill_visual.gd" id="1_visual"]
-[ext_resource type="Texture2D" path="res://Resources/Skill Visuals/web_ground.svg" id="2_web"]
+[ext_resource type="Shader" path="res://Resources/shaders/skills/web_ground.gdshader" id="shader_web_ground"]
+[ext_resource type="Shader" path="res://Resources/shaders/skills/impact_flash.gdshader" id="shader_impact_flash"]
+[ext_resource type="Shader" path="res://Resources/shaders/skills/dust_puff.gdshader" id="shader_dust_puff"]
 
-[sub_resource type="Gradient" id="Gradient_dot"]
-colors = PackedColorArray(1, 1, 1, 1, 1, 1, 1, 0)
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_Web"]
+render_priority = -1
+shader = ExtResource("shader_web_ground")
 
-[sub_resource type="GradientTexture2D" id="Texture_dot"]
-gradient = SubResource("Gradient_dot")
-width = 32
-height = 32
-fill = 1
-fill_from = Vector2(0.5, 0.5)
-fill_to = Vector2(0.5, 0)
+[sub_resource type="PlaneMesh" id="PlaneMesh_Web"]
+material = SubResource("ShaderMaterial_Web")
 
-[sub_resource type="StandardMaterial3D" id="Material_dot"]
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_Flash"]
+render_priority = 2
+shader = ExtResource("shader_impact_flash")
+shader_parameter/glow_color = Color(0.8, 0.88, 1, 1)
+shader_parameter/core_color = Color(1, 1, 1, 1)
+shader_parameter/size = 0.7
+shader_parameter/ray_count = 14
+shader_parameter/ring = 0
+shader_parameter/push = 0
+
+[sub_resource type="QuadMesh" id="QuadMesh_Flash"]
+material = SubResource("ShaderMaterial_Flash")
+size = Vector2(2, 2)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_streak"]
 transparency = 1
+blend_mode = 1
 shading_mode = 0
 vertex_color_use_as_albedo = true
-albedo_texture = SubResource("Texture_dot")
-billboard_mode = 3
 
-[sub_resource type="StandardMaterial3D" id="Material_web"]
-transparency = 1
-cull_mode = 2
-shading_mode = 0
-vertex_color_use_as_albedo = true
-albedo_texture = ExtResource("2_web")
+[sub_resource type="CapsuleMesh" id="CapsuleMesh_streak"]
+material = SubResource("StandardMaterial3D_streak")
+radius = 0.01
+height = 0.42
+radial_segments = 5
+rings = 1
 
-[sub_resource type="PlaneMesh" id="Mesh_web"]
-material = SubResource("Material_web")
-size = Vector2(5, 5)
-
-[sub_resource type="Curve" id="Curve_web"]
-_data = [Vector2(0, 0.2), 0.0, 0.0, 0, 0, Vector2(0.05, 1), 0.0, 0.0, 0, 0, Vector2(1, 1), 0.0, 0.0, 0, 0]
-point_count = 3
-
-[sub_resource type="Gradient" id="Gradient_web"]
-offsets = PackedFloat32Array(0, 0.8, 1)
-colors = PackedColorArray(1, 1, 1, 0.9, 1, 1, 1, 0.8, 1, 1, 1, 0)
-
-[sub_resource type="QuadMesh" id="Mesh_silk"]
-material = SubResource("Material_dot")
-size = Vector2(0.12, 0.12)
-
-[sub_resource type="Curve" id="Curve_silk"]
-_data = [Vector2(0, 1), 0.0, 0.0, 0, 0, Vector2(1, 0.2), 0.0, 0.0, 0, 0]
+[sub_resource type="Curve" id="Curve_shrink"]
+_data = [Vector2(0, 1), 0.0, 0.0, 0, 0, Vector2(1, 0), -1.5, 0.0, 0, 0]
 point_count = 2
 
-[sub_resource type="Gradient" id="Gradient_silk"]
-offsets = PackedFloat32Array(0, 0.6, 1)
-colors = PackedColorArray(1, 1, 0.95, 1, 1, 1, 0.95, 0.8, 1, 1, 0.95, 0)
+[sub_resource type="Gradient" id="Gradient_streak"]
+offsets = PackedFloat32Array(0, 0.35, 1)
+colors = PackedColorArray(0.97, 0.98, 1, 1, 0.92, 0.95, 1, 1, 0.6, 0.62, 0.65, 0)
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_dust_Silk_Puffs"]
+shader = ExtResource("shader_dust_puff")
+shader_parameter/shadow_tint = Color(0.75, 0.78, 0.88, 1)
+
+[sub_resource type="QuadMesh" id="QuadMesh_dust_Silk_Puffs"]
+material = SubResource("ShaderMaterial_dust_Silk_Puffs")
+size = Vector2(0.8, 0.8)
+
+[sub_resource type="Curve" id="Curve_grow"]
+_data = [Vector2(0, 0.35), 0.0, 2.5, 0, 0, Vector2(1, 1), 0.2, 0.0, 0, 0]
+point_count = 2
+
+[sub_resource type="Gradient" id="Gradient_dust_Silk_Puffs"]
+offsets = PackedFloat32Array(0, 0.08, 0.5, 1)
+colors = PackedColorArray(0.93, 0.95, 1, 0, 0.93, 0.95, 1, 0.4, 0.76, 0.78, 0.82, 0.28, 0.76, 0.78, 0.82, 0)
 
 [node name="Web Burst" type="Node3D"]
 script = ExtResource("1_visual")
-lifetime = 4.2
+lifetime = 4.3
+fit_to_area = true
 
-[node name="Web" type="CPUParticles3D" parent="."]
-physics_interpolation_mode = 2
+[node name="Web" type="MeshInstance3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.05, 0)
 cast_shadow = 0
-emitting = false
-one_shot = true
-explosiveness = 1.0
-amount = 1
-lifetime = 4.0
-mesh = SubResource("Mesh_web")
-gravity = Vector3(0, 0, 0)
-scale_amount_curve = SubResource("Curve_web")
-color_ramp = SubResource("Gradient_web")
+extra_cull_margin = 10.0
+mesh = SubResource("PlaneMesh_Web")
+
+[node name="Flash" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.3, 0)
+cast_shadow = 0
+extra_cull_margin = 10.0
+mesh = SubResource("QuadMesh_Flash")
 
 [node name="Silk" type="CPUParticles3D" parent="."]
 physics_interpolation_mode = 2
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.3, 0)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.25, 0)
 cast_shadow = 0
 emitting = false
-one_shot = true
-explosiveness = 1.0
 amount = 60
-lifetime = 0.7
+lifetime = 0.6
+one_shot = true
+explosiveness = 1
 randomness = 0.3
-mesh = SubResource("Mesh_silk")
+mesh = SubResource("CapsuleMesh_streak")
 emission_shape = 6
 emission_ring_axis = Vector3(0, 1, 0)
-emission_ring_height = 0.2
+emission_ring_height = 0.1
 emission_ring_radius = 2.5
-emission_ring_inner_radius = 0.0
+emission_ring_inner_radius = 0
+emission_ring_cone_angle = 90.0
+particle_flag_align_y = true
+direction = Vector3(0, 1, 0)
+spread = 60
+gravity = Vector3(0, -8, 0)
+initial_velocity_min = 1.8
+initial_velocity_max = 4
+scale_amount_min = 0.6
+scale_amount_max = 1.3
+scale_amount_curve = SubResource("Curve_shrink")
+color_ramp = SubResource("Gradient_streak")
+
+[node name="Silk Puffs" type="CPUParticles3D" parent="."]
+physics_interpolation_mode = 2
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.2, 0)
+cast_shadow = 0
+emitting = false
+amount = 16
+lifetime = 0.8
+one_shot = true
+explosiveness = 1
+randomness = 0.3
+mesh = SubResource("QuadMesh_dust_Silk_Puffs")
+emission_shape = 6
+emission_ring_axis = Vector3(0, 1, 0)
+emission_ring_height = 0.1
+emission_ring_radius = 2.5
+emission_ring_inner_radius = 0
 emission_ring_cone_angle = 90.0
 direction = Vector3(0, 1, 0)
-spread = 60.0
-gravity = Vector3(0, -8, 0)
-initial_velocity_min = 1.5
-initial_velocity_max = 3.5
-scale_amount_curve = SubResource("Curve_silk")
-color_ramp = SubResource("Gradient_silk")
+spread = 70
+gravity = Vector3(0, 0, 0)
+initial_velocity_min = 0.4
+initial_velocity_max = 1
+scale_amount_min = 0.6
+scale_amount_max = 1.3
+scale_amount_curve = SubResource("Curve_grow")
+color_ramp = SubResource("Gradient_dust_Silk_Puffs")

@@ -5,12 +5,16 @@ const REINFORCEMENT_ROW = preload("res://Scenes/Levels/reinforcement_row.tscn")
 ## Color of the skill button while Auto is on: the player cannot press it, but the unit still uses the skill.
 const AUTO_SKILL_COLOR: Color = Color(0.8, 0.8, 0.8)
 
+## How fast the battle runs while the speed button is on: 2 is twice the normal speed.
+@export var fast_speed: float = 2.0
+
 @onready var pause_label: Label = $"MarginContainer/Pause Label"
 @onready var time_label: Label = $"MarginContainer/Objectives/Margin/VBoxContainer/Time Label"
 @onready var objectives_list: VBoxContainer = $"MarginContainer/Objectives/Margin/VBoxContainer"
 
 @onready var attack_button: Button = $"MarginContainer/VBoxContainer/Actions/Margin/HBoxContainer/Attack Button"
 @onready var auto_button: Button = $"MarginContainer/VBoxContainer/Actions/Margin/HBoxContainer/Auto Button"
+@onready var speed_button: Button = $"MarginContainer/VBoxContainer/Actions/Margin/HBoxContainer/Speed Button"
 @onready var unit_info_panel: UnitInfoPanel = $"Unit Info Panel"
 @onready var skill_button: Button = unit_info_panel.skill_button
 @onready var confirm_target_button: Button = $"MarginContainer/VBoxContainer/Confirm Target Button"
@@ -110,6 +114,12 @@ func _on_auto_button_toggled(is_on: bool) -> void:
 	_set_button_color(auto_button, Color.GREEN if is_on else Color.WHITE)
 	reset_buttons_colors()
 	GlobalSignals.auto_button_toggled.emit(is_on)
+
+func _on_speed_button_toggled(is_on: bool) -> void:
+	var speed := fast_speed if is_on else 1.0
+	speed_button.text = "Speed: x%s" % String.num(speed).trim_suffix(".0")
+	_set_button_color(speed_button, Color.GREEN if is_on else Color.WHITE)
+	GlobalSignals.game_speed_changed.emit(speed)
 
 func _on_confirm_target_button_pressed() -> void:
 	GlobalSignals.confirm_target_pressed.emit()

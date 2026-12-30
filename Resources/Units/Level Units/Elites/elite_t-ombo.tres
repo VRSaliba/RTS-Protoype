@@ -1,0 +1,28 @@
+[gd_resource type="Resource" script_class="UnitData" format=3]
+
+[ext_resource type="Resource" path="res://Resources/Units/Skills/Actives/active_skill_downdraft.tres" id="1_6xmbr"]
+[ext_resource type="Resource" path="res://Resources/Weapons/weapon_long_rifle.tres" id="2_lstd6"]
+[ext_resource type="Resource" path="res://Resources/Units/Level Units/Elites/elite_t-ombo_stats.tres" id="3_vmwun"]
+[ext_resource type="Script" path="res://Scripts/Units/Skills/Base Resource/passive_skill_data.gd" id="4_pevpe"]
+[ext_resource type="Resource" path="res://Resources/Weapons/weapon_t-ombo_rotary_guns.tres" id="5_sjntv"]
+[ext_resource type="Script" path="res://Scripts/base resources/item_data.gd" id="6_hi16w"]
+[ext_resource type="PackedScene" path="res://Scenes/Imported 3D Models/t-ombo.tscn" id="7_reaou"]
+[ext_resource type="Resource" path="res://Resources/Units/Skills/Passives/passive_strafing_flight.tres" id="8_e6myj"]
+[ext_resource type="Script" path="res://Scripts/base resources/unit_data.gd" id="9_ew47i"]
+
+[resource]
+script = ExtResource("9_ew47i")
+display_name = "Elite T-ombo"
+model_scene = ExtResource("7_reaou")
+base_stats = ExtResource("3_vmwun")
+role = 5
+movement = 1
+active_skill = ExtResource("1_6xmbr")
+passive_skill = ExtResource("8_e6myj")
+gun_item = ExtResource("5_sjntv")
+artillery_item = ExtResource("2_lstd6")
+item_choices = Array[ExtResource("6_hi16w")]([])
+enhancer_passives = Dictionary[int, ExtResource("4_pevpe")]({})
+preferred_weapon = 1
+weapon_targeting = Dictionary[int, int]({})
+metadata/_custom_type_script = "uid://ua6b30uhdqnw"

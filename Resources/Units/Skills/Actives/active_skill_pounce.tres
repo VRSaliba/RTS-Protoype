@@ -1,0 +1,38 @@
+[gd_resource type="Resource" script_class="ActiveSkillData" format=3]
+
+[ext_resource type="Script" uid="uid://c36qxocnjc4dj" path="res://Scripts/Units/Skills/Base Resource/active_skill_data.gd" id="0_skill"]
+[ext_resource type="Script" uid="uid://cr78jjmfm21m1" path="res://Scripts/Units/Skills/Base Resource/skill_effect_entry.gd" id="1_entry"]
+[ext_resource type="Resource" path="res://Resources/Units/Skills/Effects/effect_pounce_lunge.tres" id="1_effect"]
+[ext_resource type="Resource" path="res://Resources/Units/Skills/Effects/effect_pounce_damage.tres" id="2_effect"]
+[ext_resource type="Texture2D" path="res://Resources/Icons/Skills/icon_pounce.svg" id="8_icon"]
+[ext_resource type="PackedScene" path="res://Scenes/Skill Visuals/pounce_visual.tscn" id="9_visual"]
+
+[sub_resource type="Resource" id="Resource_entry1"]
+script = ExtResource("1_entry")
+effect = ExtResource("1_effect")
+wait_after = 0.2
+metadata/_custom_type_script = "uid://cr78jjmfm21m1"
+
+[sub_resource type="Resource" id="Resource_entry2"]
+script = ExtResource("1_entry")
+effect = ExtResource("2_effect")
+metadata/_custom_type_script = "uid://cr78jjmfm21m1"
+
+[resource]
+script = ExtResource("0_skill")
+target_mode = 0
+cast_range = 3.5
+cooldown = 8.0
+has_cost = true
+mana_cost = 35.0
+visual = ExtResource("9_visual")
+effects = Array[ExtResource("1_entry")]([SubResource("Resource_entry1"), SubResource("Resource_entry2")])
+name = "Pounce"
+icon = ExtResource("8_icon")
+description = "Choose an enemy within {cast_range} m. The unit leaps {1.distance} m toward it and strikes: {2.attack_multiplier} times its melee attack in physical damage{2.result}."
+allowed_roles = 6
+allowed_weapons = 1
+role_points = Dictionary[int, float]({
+2: 2.0
+})
+metadata/_custom_type_script = "uid://c36qxocnjc4dj"
